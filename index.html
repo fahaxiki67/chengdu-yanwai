@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=37" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=37" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=38" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=38" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=38">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -146,7 +146,7 @@
         </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
-            <span id="walkHintText" class="walk-hint">WASD 移动 · Shift 小跑 · 拖动环视 · 轻点路面自动走</span>
+            <span id="walkHintText" class="walk-hint">左下摇杆 / WASD 移动 · 拖动环视 · 轻点路面自动走</span>
             <div class="walk-top-btns">
               <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换稍微拉高的肩后背影视角或纯人眼第一视角">👁 第一视角</button>
               <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启盐外怀旧故事路线打卡">🧭 路线</button>
@@ -187,6 +187,17 @@
             <p id="walkNpcText"></p>
             <div class="walk-npc-foot">
               <button id="walkNpcPhotoBtn" type="button" class="walk-act-btn">📷 看这里老照片</button>
+            </div>
+          </div>
+
+          <!-- 左下角漫步专属虚拟小摇杆（支持边推边高俯角朝前漫步，与轻点路面/WASD/右侧划屏环视完美共存） -->
+          <div id="walkJoystick" class="walk-joystick" aria-label="漫步方向虚拟小摇杆">
+            <div class="walk-joy-base">
+              <span class="walk-joy-arr up">▲</span>
+              <span class="walk-joy-arr dn">▼</span>
+              <span class="walk-joy-arr lt">◀</span>
+              <span class="walk-joy-arr rt">▶</span>
+              <div id="walkJoyKnob" class="walk-joy-knob"></div>
             </div>
           </div>
 
@@ -457,6 +468,6 @@
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=37"></script>
+<script type="module" src="app.js?v=38"></script>
 </body>
 </html>

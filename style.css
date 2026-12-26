@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=37") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=38") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=37") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=38") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -708,6 +708,72 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
   cursor: pointer;
 }
 .walk-mini-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+/* 左下角漫步虚拟小摇杆（磨砂通透防遮挡，与点选路面/WASD并存） */
+.walk-joystick {
+  position: absolute;
+  left: 16px;
+  bottom: 72px;
+  width: 96px;
+  height: 96px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 6;
+}
+.walk-joy-base {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(25, 28, 32, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(255, 250, 240, 0.34);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), inset 0 0 12px rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.walk-joystick.active .walk-joy-base {
+  background: rgba(25, 28, 32, 0.56);
+  border-color: rgba(247, 220, 120, 0.72);
+}
+.walk-joy-arr {
+  position: absolute;
+  font-size: 9px;
+  line-height: 1;
+  color: rgba(255, 250, 240, 0.48);
+  pointer-events: none;
+}
+.walk-joy-arr.up { top: 7px; left: 50%; transform: translateX(-50%); }
+.walk-joy-arr.dn { bottom: 7px; left: 50%; transform: translateX(-50%); }
+.walk-joy-arr.lt { left: 8px; top: 50%; transform: translateY(-50%); }
+.walk-joy-arr.rt { right: 8px; top: 50%; transform: translateY(-50%); }
+.walk-joy-knob {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 252, 244, 0.96), rgba(226, 218, 202, 0.84));
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+  transition: transform 0.06s linear;
+  pointer-events: none;
+}
+.walk-joystick.active .walk-joy-knob {
+  background: radial-gradient(circle at 35% 30%, #FFF9E4, #F0C75E);
+  transition: none;
+}
+@media (max-width: 720px) {
+  .walk-joystick {
+    left: 10px;
+    bottom: 122px;
+    width: 82px;
+    height: 82px;
+  }
+  .walk-joy-knob { width: 34px; height: 34px; }
+}
 .walk-mini-btn.active {
   background: #FAF6EE;
   color: #244F45;
