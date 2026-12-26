@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成都盐外 · 时光影集</title>
+<meta name="description" content="成都盐道街中学外语学校 3D 校园与十余年时光影集：昔日盐外 2011–2020 / 今日盐外 2021–2026">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
+</script>
+</head>
+<body data-theme="light">
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <div class="brand-text">
+        <div class="brand-sub">成都市盐道街中学外语学校</div>
+        <h1>成都盐外 · 时光影集</h1>
+        <p class="brand-tagline">从林荫道到操场跑道，翻开十余年间的校园记忆</p>
+      </div>
+      <div class="header-tools">
+        <form id="searchForm" class="search-box" role="search">
+          <input id="searchInput" type="search" placeholder="搜活动，如：运动会 / 成人礼" aria-label="搜索照片标题">
+          <button type="submit" class="btn-soft">搜索</button>
+        </form>
+        <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
+        <a id="submitPhotoBtn" class="btn-soft btn-submit" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener" title="分享你珍藏的盐外老照片">投稿老照片</a>
+        <button id="themeBtn" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
+      </div>
+    </div>
+    <nav id="mainNav" class="main-tabs" aria-label="主视图">
+      <button data-view="campus" class="active">3D 校园</button>
+      <button data-view="timeline">时光轴</button>
+      <button data-view="places">逛地方</button>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+  <!-- 3D 校园（默认首屏） -->
+  <section id="view-campus" class="view active">
+    <div class="campus-head">
+      <div class="campus-head-left">
+        <h2>3D 校园</h2>
+        <span class="campus-tip">支持手动拖动旋转 · 滚轮缩放 · 切换昔日/今日与周一至周日 · 点击建筑看老照片</span>
+      </div>
+      <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
+        <button id="bgmToggle" type="button" class="bgm-btn" title="点击开启或暂停背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">♪ 轻音乐 · 水边的阿狄丽娜</button>
+        <button id="bgmNext" type="button" class="bgm-next" title="切换下一首轻音乐" aria-label="切换下一首">⏭</button>
+      </div>
+    </div>
+    <div class="campus-frame">
+      <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡 -->
+      <div class="campus-toolbar">
+        <div class="tb-row1">
+          <div class="pill-group" role="group" aria-label="镜头操作">
+            <button id="btnReset" title="回到默认全景">归位</button>
+            <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
+            <button id="btnPan" title="左键拖动平移">平移</button>
+          </div>
+          <div class="pill-group era-group" role="group" aria-label="年代切换">
+            <button id="eraOld" class="active" title="点击切换至昔日盐外 2011–2020">昔日盐外 2011–2020</button>
+            <button id="eraNew" title="点击切换至今日盐外 2021–2026">今日盐外 2021–2026</button>
+          </div>
+          <div class="clock-wrap">
+            <div class="clock-pill" aria-label="实时校园时钟与星期">
+              <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看周五拖箱放学与周日返校）">周一▾</button>
+              <span id="clockTime">07:15</span>
+              <span class="clock-dot">·</span>
+              <span id="clockStatus">上学路上</span>
+            </div>
+            <div id="dayMenu" class="day-menu" role="menu" aria-hidden="true">
+              <button type="button" data-day="1" class="active">周一 · 上学日</button>
+              <button type="button" data-day="2">周二 · 刮风雷雨</button>
+              <button type="button" data-day="3">周三 · 上学日</button>
+              <button type="button" data-day="4">周四 · 上学日</button>
+              <button type="button" data-day="5">周五 · 下午放学接娃车队</button>
+              <button type="button" data-day="6">周六 · 周末空校</button>
+              <button type="button" data-day="7">周日 · 下午家长送娃返校</button>
+            </div>
+          </div>
+          <button id="pauseBtn" class="btn-pill">暂停</button>
+          <div class="pill-group speed-group" role="group" aria-label="播放倍速">
+            <button data-speed="1" class="active" title="正常速度">1×</button>
+            <button data-speed="2" title="2 倍速观察">2×</button>
+            <button data-speed="5" title="5 倍速快览">5×</button>
+          </div>
+          <button id="tourBtn" class="btn-pill active" title="自动巡游展示校园各建筑全貌，拖动或缩放随时接管">自动导览</button>
+          <button id="fpvBtn" class="btn-pill btn-fpv" title="切换学生第一视角体验盐外一天">第一视角</button>
+          <button id="pinsBtn" class="btn-pill active">标签</button>
+        </div>
+        <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
+      </div>
+
+      <div id="stage">
+        <canvas id="gl"></canvas>
+        <div id="danmuLayer" aria-hidden="true"></div>
+        <div id="pinsLayer" aria-hidden="true"></div>
+        <div id="loading">正在还原盐外校园…</div>
+      </div>
+
+      <!-- 外部底栏：导览站台提示、手动跳站与发弹幕（100% 在 3D 画布外零遮挡） -->
+      <div class="campus-footerbar">
+        <div class="tour-bar">
+          <button id="tourPrev" class="mini-nav" title="上一处建筑" aria-label="上一处建筑">‹</button>
+          <button id="tourNext" class="mini-nav" title="下一处建筑" aria-label="下一处建筑">›</button>
+          <span id="tourText" class="tour-text">自动导览中 · 拖动旋转或滚轮缩放可随时接管</span>
+        </div>
+        <form id="danmuForm" class="danmu-bar">
+          <button id="weatherBtn" type="button" class="mini-pill weather-btn" title="点击切换晴朗与刮风雷雨（周二默认雷雨，雨天师生自动撑伞并伴随电闪轻雷）">☀ 晴朗</button>
+          <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
+          <input id="danmuInput" type="text" maxlength="36" placeholder="发条弹幕留念，回车即飘出…" aria-label="输入弹幕内容">
+          <button type="submit" class="mini-pill mini-send">发送</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 3D 框外最下方：成都盐外真实校史时间轴（多行统一字号、缓速纵向滚动，鼠标悬停或轻触可暂停细读） -->
+    <div id="historyTicker" class="history-ticker" title="鼠标悬停或轻触可暂停阅读校史">
+      <div class="history-head">
+        <span class="history-badge">盐外校史</span>
+        <span class="history-sub">2002–2026 办学大事记（悬停或轻触暂停）</span>
+      </div>
+      <div class="history-viewport">
+        <div id="historyTrack" class="history-track"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 时光轴 -->
+  <section id="view-timeline" class="view">
+    <div class="section-head section-head-row">
+      <div>
+        <h2>时光轴</h2>
+        <p id="timelineMeta">按年份回顾校园活动，点开拼贴看那一场的完整照片。</p>
+      </div>
+      <button id="orderToggle" class="btn-soft">正序 2014→2026</button>
+    </div>
+    <div id="yearChips" class="year-chips"></div>
+    <div id="timelineBody"></div>
+  </section>
+
+  <!-- 逛地方 -->
+  <section id="view-places" class="view">
+    <div class="section-head">
+      <h2>逛地方</h2>
+      <p>按校园地标慢慢逛，每一处都是真景实拍。</p>
+    </div>
+    <div id="placeGrid" class="place-grid"></div>
+  </section>
+
+  <!-- 通用相册（事件 / 地标 / 搜索 / 收藏） -->
+  <section id="view-gallery" class="view">
+    <div class="section-head">
+      <button id="galleryBack" class="btn-soft">← 返回</button>
+      <h2 id="galleryTitle">相册</h2>
+      <p id="galleryMeta"></p>
+    </div>
+    <div id="galleryGrid" class="photo-grid"></div>
+    <button id="galleryMore" class="btn-more">加载更多</button>
+  </section>
+</main>
+
+<!-- 建筑照片抽屉 -->
+<aside id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <h3 id="drawerTitle">建筑</h3>
+      <p id="drawerMeta"></p>
+    </div>
+    <button id="drawerClose" class="btn-icon" aria-label="关闭">✕</button>
+  </div>
+  <div id="drawerGrid" class="drawer-grid"></div>
+  <button id="drawerMore" class="btn-more">加载更多</button>
+  <div class="drawer-foot">
+    <a class="drawer-submit" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">有这里的校园老照片？点此投稿补充 →</a>
+  </div>
+</aside>
+
+<!-- 灯箱 -->
+<div id="lightbox" aria-hidden="true">
+  <button id="lbClose" class="lb-btn lb-close" aria-label="关闭">✕</button>
+  <button id="lbPrev" class="lb-btn lb-prev" aria-label="上一张">‹</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption>
+      <strong id="lbTitle"></strong>
+      <span id="lbMeta"></span>
+      <button id="lbFav" class="btn-soft">♡ 收藏</button>
+    </figcaption>
+  </figure>
+  <button id="lbNext" class="lb-btn lb-next" aria-label="下一张">›</button>
+</div>
+
+<footer class="site-footer">
+  <p class="footer-motto">成都盐外 · 时光影集 · 知而获智，智达高远，修身立德，德识双馨 · <a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">校友老照片投稿 / 联系我们</a></p>
+  <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
