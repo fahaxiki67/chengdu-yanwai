@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=35" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=35" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=36" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=36" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=36">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -129,13 +129,73 @@
         <canvas id="gl"></canvas>
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
+        <!-- 左上角全模式通用校园 2D 小地图（漫步、导览、自由全景均可随时查看当前位置与视角朝向，并支持点建筑金线导航或飞往） -->
+        <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起校园小地图（查看当前位置与视角朝向，快捷键 M）">🗺 地图</button>
+        <div id="walkMinimapBox" class="walk-minimap-box" hidden>
+          <div class="walk-panel-head">
+            <strong>盐外小地图</strong>
+            <span class="walk-panel-sub" id="walkMapSub">点建筑导航/定位</span>
+            <button id="walkMapClose" type="button" class="walk-panel-x" aria-label="收起小地图">✕</button>
+          </div>
+          <canvas id="walkMinimap" width="188" height="216"></canvas>
+          <div id="walkMapSelBar" class="walk-map-selbar" hidden>
+            <span id="walkMapSelName">选择建筑</span>
+            <button id="walkMapNavBtn" type="button" class="walk-act-btn">🧭 金线导航</button>
+            <button id="walkMapTpBtn" type="button" class="walk-act-btn alt">⚡ 前往</button>
+          </div>
+        </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
             <span id="walkHintText" class="walk-hint">WASD 移动 · Shift 小跑 · 拖动环视 · 轻点路面自动走</span>
-            <button id="walkExitBtn" type="button" class="walk-exit-btn">退出漫步</button>
+            <div class="walk-top-btns">
+              <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换稍微拉高的肩后背影视角或纯人眼第一视角">👁 第一视角</button>
+              <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启盐外怀旧故事路线打卡">🧭 路线</button>
+              <button id="walkStampBtn" type="button" class="walk-mini-btn" title="查看 6 枚地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
+              <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
+            </div>
           </div>
+
+          <!-- 右侧折叠式 3 条盐外怀旧故事路线面板 -->
+          <div id="walkRoutePanel" class="walk-side-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🧭 重走盐外故事路线</strong>
+              <button id="walkRouteClose" type="button" class="walk-panel-x" aria-label="关闭路线面板">✕</button>
+            </div>
+            <div id="walkRouteTabs" class="walk-route-tabs"></div>
+            <div id="walkRouteBody" class="walk-route-body"></div>
+          </div>
+
+          <!-- 右侧折叠式 6 枚地标摄影集章图鉴 -->
+          <div id="walkStampPanel" class="walk-side-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🏅 盐外摄影集章（<span id="walkStampCount">0</span>/6）</strong>
+              <button id="walkStampClose" type="button" class="walk-panel-x" aria-label="关闭集章图鉴">✕</button>
+            </div>
+            <p class="walk-panel-note">漫步时对准地标点「📷 拍照」或按 P 键即可解锁对应朱砂红章；点击未集印章可开启地面金线导航。</p>
+            <div id="walkStampGrid" class="walk-stamp-grid"></div>
+          </div>
+
+          <!-- 居中轻量打卡/集章提示 Toast -->
+          <div id="walkToast" class="walk-toast" hidden></div>
+
+          <!-- 走近 6 处回忆人物时浮现的盐外回忆小卡片 -->
+          <div id="walkNpcModal" class="walk-npc-modal" hidden>
+            <div class="walk-npc-head">
+              <strong id="walkNpcTitle">校门保安大叔</strong>
+              <button id="walkNpcClose" type="button" class="walk-panel-x" aria-label="关闭回忆卡片">✕</button>
+            </div>
+            <p id="walkNpcText"></p>
+            <div class="walk-npc-foot">
+              <button id="walkNpcPhotoBtn" type="button" class="walk-act-btn">📷 看这里老照片</button>
+            </div>
+          </div>
+
           <div class="walk-hud-bottom">
-            <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看老照片 →</button>
+            <div class="walk-bottom-pills">
+              <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
+              <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden>💬 <span id="walkNpcPillName"></span> · 听听回忆</button>
+              <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看老照片 →</button>
+            </div>
             <div id="walkSpots" class="walk-spots" role="group" aria-label="漫步快捷地标">
               <button type="button" data-spot="gate">校门</button>
               <button type="button" data-spot="avenue">林荫道</button>
@@ -158,8 +218,9 @@
         </div>
         <form id="danmuForm" class="danmu-bar">
           <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
+          <input id="danmuNick" class="danmu-nick" type="text" maxlength="8" placeholder="你的昵称" aria-label="你的昵称（发弹幕必填，用来区分真人留言）">
           <input id="danmuGrade" class="danmu-grade" type="text" maxlength="10" placeholder="届别(选填)" aria-label="你的届别，如高2011届">
-          <input id="danmuInput" type="text" maxlength="36" placeholder="写一句给盐外的话，回车飘出…" aria-label="输入弹幕内容">
+          <input id="danmuInput" type="text" maxlength="36" placeholder="写一句文明温暖的话，回车飘出…" aria-label="输入弹幕内容">
           <button type="submit" class="mini-pill mini-send">发送</button>
         </form>
       </div>
@@ -396,6 +457,6 @@
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
 </body>
 </html>
