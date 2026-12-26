@@ -390,8 +390,8 @@ controls.target.copy(DEFAULT_TGT);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.enablePan = true;
-controls.screenSpacePanning = true;
-controls.panSpeed = 1.1;
+controls.screenSpacePanning = false;
+controls.panSpeed = 1.05;
 controls.maxPolarAngle = Math.PI * 0.478;
 controls.minDistance = 14;
 controls.maxDistance = 380;
@@ -1694,8 +1694,35 @@ let flagRed, flagSchool, flagGate;
   treeOnTerrace(-19.8, -13.0, { whitewash: true, r: 1.32, h: 2.3 });
   treeOnTerrace(-19.8, 13.0, { whitewash: true, r: 1.32, h: 2.3 });
 
-  // 足球（仅体育课/放学活动时显示）
-  const soccer = sphere(playBalls, 0, 1.0, 0, 0.40, 0xF8F8F8);
+  // 足球（真实比例 r=0.17 配经典黑白五边形足球纹路，仅体育课/放学踢球时显示！）
+  const soccerTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#FAF8F4'; ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = '#20242A';
+    const drawPatch = (cx, cy, r) => {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+    };
+    for (const [px, py] of [[16, 16], [48, 16], [80, 16], [112, 16], [32, 34], [64, 34], [96, 34], [0, 34], [128, 34], [16, 50], [48, 50], [80, 50], [112, 50]]) {
+      drawPatch(px, py, 6.4);
+    }
+    ctx.strokeStyle = 'rgba(38,42,48,0.45)'; ctx.lineWidth = 1.2;
+    for (let x = 0; x <= 128; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 16, 64); ctx.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const soccer = new THREE.Mesh(
+    new THREE.SphereGeometry(0.17, 14, 10),
+    new THREE.MeshStandardMaterial({ map: soccerTex, roughness: 0.52 })
+  );
+  soccer.position.set(0, 0.84, 0);
+  soccer.castShadow = !IS_MOBILE;
+  playBalls.add(soccer);
   soccer.userData.isSoccer = true;
   // 1:1 实景「东北角延伸直跑道尽头等宽长方形立定跳远沙坑」（不加任何突兀红板子！直接紧接东北延长红跑道 x=10.36..15.14 中心 12.75、精确等宽 4.80 接出白起跳板与细沙池！）
   box(tg, 12.75, 0.08, -27.05, 4.56, 0.04, 0.32, 0xFFFFFF, { cast: false }); // 与跑道等宽的白色起跳板
@@ -1733,12 +1760,85 @@ let flagRed, flagSchool, flagGate;
   cyl(campus, -0.5, 0.91, 36.5, 3.45, 3.55, 0.14, 0xE2DBD0, { seg: 28, cast: false }); // 十字中心碎拼鹅卵石外环
   cyl(campus, -0.5, 0.96, 36.5, 2.45, 2.50, 0.12, 0x8F969E, { seg: 28, cast: false }); // 中心浅灰石内圆坪
   const fntG = new THREE.Group();
-  cyl(fntG, -0.5, 1.18, 36.5, 1.15, 1.32, 0.40, 0xB55A44, { seg: 8 }); // 航拍实景暖红褐八角石基座
-  cyl(fntG, -0.5, 1.56, 36.5, 0.68, 0.82, 0.42, 0xC66A52, { seg: 8 }); // 二层收分红石座
-  cyl(fntG, -0.5, 2.15, 36.5, 0.28, 0.36, 0.88, 0xEAE4D8, { seg: 12 }); // 中央浅石纪念立柱雕塑
-  sphere(fntG, -0.5, 2.74, 36.5, 0.34, 0xF4EFE6);
+  // 高中部前十字广场中央八角红石喷水池（红褐八角池壁 + 浅石压顶外沿 + 清晰碧蓝池水 + 池心二层暖石喷头 + 中心起伏主水柱 + 6 股抛物线水弧与水面扩散涟漪！）
+  cyl(fntG, -0.5, 1.18, 36.5, 2.38, 2.50, 0.46, 0xB55A44, { seg: 8 }); // 外八角红石池壁
+  cyl(fntG, -0.5, 1.43, 36.5, 2.46, 2.46, 0.08, 0xE6DFD2, { seg: 8, cast: false }); // 池沿浅石压顶
+  const fntWater = new THREE.Mesh(
+    new THREE.CircleGeometry(2.06, 24),
+    MAT(0x3CA6CC, { roughness: 0.14, metalness: 0.22, emissive: 0x164E66, emissiveIntensity: 0.22 })
+  );
+  fntWater.rotation.x = -Math.PI / 2; fntWater.position.set(-0.5, 1.482, 36.5); fntG.add(fntWater);
+  const fntIce = new THREE.Mesh(new THREE.CircleGeometry(2.06, 20), MAT(0xDCEAF4, { roughness: 0.32, transparent: true, opacity: 0.90 }));
+  fntIce.rotation.x = -Math.PI / 2; fntIce.position.set(-0.5, 1.495, 36.5); fntIce.visible = false; fntG.add(fntIce);
+  cyl(fntG, -0.5, 1.60, 36.5, 0.52, 0.68, 0.34, 0xC66A52, { seg: 8 }); // 池心一层红石基座
+  cyl(fntG, -0.5, 1.92, 36.5, 0.22, 0.32, 0.40, 0xEAE4D8, { seg: 10 }); // 池心喷头立柱
+  const fntSprayG = new THREE.Group();
+  fntSprayG.position.set(-0.5, 2.12, 36.5);
+  fntG.add(fntSprayG);
+  const fntWaterMat = MAT(0xEEF9FF, { transparent: true, opacity: 0.78, roughness: 0.12, emissive: 0xB8E4F8, emissiveIntensity: 0.22 });
+  const fntDropGeo = new THREE.SphereGeometry(0.062, 6, 5);
+  const fntCore = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.11, 1.45, 8), fntWaterMat);
+  fntCore.position.y = 0.72; fntSprayG.add(fntCore);
+  const fntCenterDrops = [];
+  for (let i = 0; i < 8; i++) {
+    const d = new THREE.Mesh(fntDropGeo, fntWaterMat);
+    fntSprayG.add(d);
+    fntCenterDrops.push({ mesh: d, phase: i / 8, ox: (Math.cos(i * 2.1)) * 0.12, oz: (Math.sin(i * 2.1)) * 0.12 });
+  }
+  const fntArcDrops = [];
+  for (let arm = 0; arm < 6; arm++) {
+    const ang = (arm / 6) * Math.PI * 2;
+    for (let k = 0; k < 5; k++) {
+      const d = new THREE.Mesh(fntDropGeo, fntWaterMat);
+      fntSprayG.add(d);
+      fntArcDrops.push({ mesh: d, ang, phase: (k / 5) + arm * 0.11 });
+    }
+  }
+  const fntRipples = [];
+  const fntRipGeo = new THREE.RingGeometry(0.28, 0.37, 20);
+  fntRipGeo.rotateX(-Math.PI / 2);
+  for (let ri = 0; ri < 2; ri++) {
+    const rm = new THREE.Mesh(fntRipGeo, MAT(0xF2FBFF, { transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }));
+    rm.position.set(0, -0.625, 0);
+    fntSprayG.add(rm);
+    fntRipples.push({ mesh: rm, phase: ri * 0.5 });
+  }
+  window.__updateFountain = (secT, isSnowNow, isRainNow, duskNow) => {
+    fntIce.visible = isSnowNow;
+    fntSprayG.visible = !isSnowNow;
+    if (isSnowNow) return;
+    const hScale = isRainNow ? 0.58 : 1.0;
+    const breath = 0.90 + 0.14 * Math.sin(secT * 2.6);
+    const windX = isRainNow ? 0.24 * Math.sin(secT * 3.4) : 0;
+    fntWaterMat.emissive.setHex(duskNow > 0.35 ? 0xFFE2A8 : 0xB8E4F8);
+    fntWaterMat.emissiveIntensity = duskNow > 0.35 ? (0.35 + duskNow * 0.45) : 0.20;
+    const coreH = 1.42 * hScale * breath;
+    fntCore.scale.set(1, coreH / 1.45, 1);
+    fntCore.position.set(windX * 0.25, coreH * 0.5, 0);
+    for (let i = 0; i < fntCenterDrops.length; i++) {
+      const cd = fntCenterDrops[i];
+      const u = (secT * 1.35 + cd.phase) % 1;
+      const y = (4 * u * (1 - u)) * (1.72 * hScale * breath);
+      cd.mesh.position.set(cd.ox * (0.6 + u * 1.4) + windX * u, Math.max(-0.62, y - 0.12), cd.oz * (0.6 + u * 1.4));
+      cd.mesh.scale.setScalar(0.8 + (1 - u) * 0.45);
+    }
+    for (let i = 0; i < fntArcDrops.length; i++) {
+      const ad = fntArcDrops[i];
+      const u = (secT * 1.05 + ad.phase) % 1;
+      const dist = 0.14 + u * (1.58 * (isRainNow ? 0.85 : 1.0));
+      const y = (1.05 * hScale * breath) * Math.sin(u * Math.PI) - u * u * 0.66;
+      ad.mesh.position.set(Math.cos(ad.ang) * dist + windX * u, y, Math.sin(ad.ang) * dist);
+      ad.mesh.scale.setScalar(0.65 + Math.sin(u * Math.PI) * 0.42);
+    }
+    for (let i = 0; i < fntRipples.length; i++) {
+      const rp = fntRipples[i];
+      const u = (secT * 0.72 + rp.phase) % 1;
+      rp.mesh.scale.setScalar(0.9 + u * 4.5);
+      rp.mesh.material.opacity = (1 - u) * 0.52;
+    }
+  };
   campus.add(fntG);
-  registerClickable(fntG, { title: '十字景观广场', filter: F.lm('campus'), pinName: '十字广场', pinPos: [-0.5, 4.4, 36.5], pinColor: '#B55A44', priority: 6, tier: 2 });
+  registerClickable(fntG, { title: '十字广场喷水池', filter: F.lm('campus'), pinName: '十字喷水池', pinPos: [-0.5, 4.4, 36.5], pinColor: '#B55A44', priority: 6, tier: 2 });
 
   // 1:1 2023 4K 航拍：十字架右手边（正东紧连十字横臂！）的「圆形英语角广场」（鹅卵石拼花圆坪 + 弧形阶梯白石围坐席！）
   const engG = new THREE.Group(); engG.position.set(8.8, 0.55, 36.5);
@@ -2146,7 +2246,7 @@ let flagRed, flagSchool, flagGate;
     }
     miniG.add(washG);
   }
-  const miniBall = sphere(playBalls, -42.0, 1.0, 4.6, 0.30, 0xE57A35);
+  const miniBall = sphere(playBalls, -42.0, 0.90, 4.6, 0.18, 0xE57A35);
   miniBall.userData.isMiniBball = true; miniBall.visible = false;
   priG.add(miniG);
   registerClickable(miniG, { title: '小学部小操场 · 露天洗手台', filter: F.primary, pinName: '小学部小操场', pinPos: [-42.5, 4.6, 6.2], pinColor: '#3E7EA8', priority: 6, tier: 2 });
@@ -2266,7 +2366,7 @@ let flagRed, flagSchool, flagGate;
     for (const hz of [-4.0, 4.0]) addBasketballHoop(courtG, hx, hz, ry, 0x3B6B58, 1.0);
   }
   for (const [bx, bz, tag] of [[-7, -45, 'northL'], [7, -51, 'northR']]) {
-    const b = sphere(playBalls, bx, 1.0, bz, 0.38, 0xE07935);
+    const b = sphere(playBalls, bx, 0.92, bz, 0.21, 0xE07935);
     b.userData.isBball = true; b.userData.court = tag; b.userData.baseX = bx; b.userData.baseZ = bz;
   }
   // 1:1 卫星图 & 2014 规划图：紧围着 4 片篮球场群外缘一周的「修剪矮草垛/绿篱」（四面各留清晰进出开口，不挡通道与幼儿园大门！）
@@ -2549,7 +2649,7 @@ const staffParkingCars = [];
       cyl(scG, gx, 1.82, gz, 0.03, 0.03, 1.75, 0, { mat: gymMat, seg: 6, rx: Math.PI / 2, cast: false });
     }
   }
-  const sb = sphere(playBalls, 33.6, 1.0, 99, 0.36, 0xE07935);
+  const sb = sphere(playBalls, 33.6, 0.92, 99, 0.20, 0xE07935);
   sb.userData.isBball = true; sb.userData.court = 'south'; sb.userData.baseX = 33.6; sb.userData.baseZ = 99;
   campus.add(scG);
 
@@ -2957,11 +3057,11 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   for (let rz = -15.4; rz <= 12.2; rz += 1.1) cyl(poolG, 7.6, 1.12, rz, 0.032, 0.032, 0.92, 0x26292E, { seg: 5, cast: false });
   box(poolG, 7.6, 1.56, -1.6, 0.08, 0.08, 28.6, 0x26292E, { cast: false });
   box(poolG, 7.6, 1.05, -1.6, 0.05, 0.05, 28.6, 0x26292E, { cast: false });
-  // 栏杆外侧齐整厚实深绿矮草垛/冬青绿篱墙（紧贴东栏杆外缘，四季变色+冬雪顶霜）
-  registerShrub(box(poolG, 8.12, 0.62, -1.6, 0.72, 1.12, 28.8, 0x2A5832));
-  addSnowBox(poolG, 8.12, 1.24, -1.6, 0.74, 0.14, 28.8);
+  // 栏杆外侧齐整厚实深绿矮草垛/冬青绿篱墙（紧贴东栏杆外缘，四季变色+冬雪顶霜，东侧留足硬化马路宽度绝不挤占路人！）
+  registerShrub(box(poolG, 8.00, 0.62, -1.6, 0.66, 1.12, 28.8, 0x2A5832));
+  addSnowBox(poolG, 8.00, 1.24, -1.6, 0.68, 0.14, 28.8);
   for (let hz = -15.2; hz <= 12.0; hz += 1.7) {
-    registerShrub(sphere(poolG, 8.12, 1.16, hz, 0.42, hz % 2 ? 0x35693B : 0x2E5E35, { sx: 0.85, sy: 0.62, cast: false }));
+    registerShrub(sphere(poolG, 8.00, 1.16, hz, 0.38, hz % 2 ? 0x35693B : 0x2E5E35, { sx: 0.82, sy: 0.62, cast: false }));
   }
   // 西侧靠风雨走廊：完整闭合围栏（在 z=1.5..4.5 处设一扇安全入口小铁门！）
   for (const [z1, z2] of [[-15.8, 1.2], [4.6, 12.6]]) {
@@ -3107,8 +3207,7 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   box(eraOld, 6, 4.25, -62.6, 7.6, 0.42, 2.8, 0xFAF6EE); // 正常平檐门厅顶
   addSnowBox(eraOld, 6, 4.58, -62.6, 7.72, 0.24, 2.92);
   for (const px of [2.5, 9.5]) cyl(eraOld, px, 2.55, -61.6, 0.16, 0.16, 3.05, 0xFAF6EE, { seg: 8 });
-  box(eraOld, 6, 2.45, -63.4, 5.2, 3.0, 0.22, 0x6AA2BE, { matOpts: { transparent: true, opacity: 0.78, roughness: 0.14 } }); // 宽大透明玻璃大门
-  box(eraOld, 6, 2.45, -63.26, 0.10, 2.9, 0.10, 0xF5F2EB); // 双开门中缝立框
+  // 幼儿园正门统一由 addRealisticDoor 构建微敞双开玻璃大门 + 暖亮幼儿园门厅（告别关死的平板玻璃！）
   const kdSign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.88), new THREE.MeshStandardMaterial({ map: makeSignTex(['美 乐 幼 儿 园'], { bg: '#C86B4E', fg: '#FFF9EC', cw: 512, ch: 96, font: 'bold 52px "Songti SC", serif' }) }));
   kdSign.position.set(6, 4.86, -61.22); eraOld.add(kdSign);
   // 幼儿园门前西侧多彩儿童活动地垫 + 东侧连接操场东主道的「校车接送车道与黄线停靠区」
@@ -3375,8 +3474,8 @@ function addGateBarrier(parent, x, z, len = 3.6) {
     cyl(libG, 8.55, 1.92, rz, 0.035, 0.035, 1.0, 0, { mat: railSteelMat, seg: 6, cast: false });
   }
   for (let pz = -10.5; pz <= 11.5; pz += 4.4) {
-    box(libG, 8.92, 0.98, pz, 0.62, 0.72, 1.65, 0x7A4E2E); // 暖深棕防腐木箱花坛
-    registerShrub(sphere(libG, 8.92, 1.46, pz, 0.46, 0x3D7A42, { sy: 0.62, sz: 1.45, cast: false }));
+    box(libG, 8.76, 0.98, pz, 0.54, 0.72, 1.60, 0x7A4E2E); // 暖深棕防腐木箱花坛（紧贴玻璃栏杆留足东马路空间！）
+    registerShrub(sphere(libG, 8.76, 1.44, pz, 0.36, 0x3D7A42, { sy: 0.62, sz: 1.40, cast: false }));
   }
   // 阶梯广场边缘白色立体标志大字雕塑「YDJFS」（1:1 `lm_018.webp` 左侧灵魂地标！）
   const ydjfsSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.15), new THREE.MeshStandardMaterial({ map: makeSignTex(['Y D J F S'], { bg: '#EAE6DE', fg: '#FFFFFF', cw: 512, ch: 160, font: 'bold 92px "PingFang SC", sans-serif' }), transparent: true }));
@@ -3817,11 +3916,11 @@ for (const [bx, bz] of [[-4, 92], [11, 109], [43.8, 118.5], [-10, 76], [8, 66], 
   const bnr = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.85), new THREE.MeshStandardMaterial({ map: makeSignTex(['欢迎回到成都盐外 · 青春不散场'], { bg: '#C82F26', fg: '#FFE98A', cw: 768, ch: 112, font: 'bold 42px "Songti SC", serif' }), side: THREE.DoubleSide }));
   bnr.position.set(17.5, 4.75, 84); campus.add(bnr);
 }
-// 林荫道树下木长凳（紧贴绿篱内沿，绝不穿墙）
+// 林荫道树下木长凳（紧贴绿篱内沿，绝不重叠进东侧绿篱草丛）
 bench(campus, 14.4, 68, Math.PI / 2);
 bench(campus, 14.4, 77, Math.PI / 2);
 bench(campus, 14.4, 86, Math.PI / 2);
-bench(campus, 21.3, 72, -Math.PI / 2);
+bench(campus, 20.42, 72, -Math.PI / 2);
 
 // 第一视角街道生活微细节：蓝绿双分类垃圾桶 + 路口校园指示牌 + 操场南发光宣传橱窗
 function addTrashBin(x, z, ry = 0) {
@@ -3921,14 +4020,15 @@ for (const c of [
   [  4.2, 12.8, 123.0, 129.8, 'old'],  // 老校门左门房
   [ 28.0, 38.6, 122.4, 129.6, 'old'],  // 老校门右门房
   [ 14.2, 25.4, 122.6, 125.6, 'old'],  // 老校门棕褐影壁墙
-  [-39.2,-22.6, -40.2, -10.8, 'old'],  // 露天老泳池与围栏
+  [-39.2,-22.5, -40.2, -10.8, 'old'],  // 露天老泳池与东侧绿篱围栏
   [-41.2,-26.8, -45.4, -39.4, 'old'],  // 昔日小卖部
   [ -5.4, 17.4, -74.6, -63.4, 'old'],  // 原美乐幼儿园
-  // 今日盐外专属（新校门门房、下沉图书馆主楼与阅览厅、后勤配套房、盐外附小北楼群）
+  // 今日盐外专属（新校门门房、下沉图书馆主楼与阅览厅与东侧木箱花坛、后勤配套房、盐外附小北楼群）
   [  6.4, 12.6, 122.2, 127.8, 'new'],  // 新校门左门房
   [ 27.6, 33.8, 122.2, 127.8, 'new'],  // 新校门右门房
   [-39.6,-32.0, -38.4,  -9.6, 'new'],  // 下沉图书馆西主楼
   [-31.6,-22.8, -37.8, -22.0, 'new'],  // 下沉图书馆蓝顶半地下厅
+  [-22.6,-21.8, -35.8, -11.4, 'new'],  // 下沉图书馆东侧木箱花坛绿篱
   [-40.8,-27.2, -45.6, -39.2, 'new'],  // 后勤配套房
   [-10.0, 21.0, -74.2, -60.8, 'new'],  // 盐外附小北楼群
 ]) addWalkCollider(c[0], c[1], c[2], c[3], c[4]);
@@ -4391,18 +4491,19 @@ function makeUmbrella(color, transparent = false) {
   umbrellas.push(u);
   return u;
 }
-// 全校 38 扇数学零误差对齐的真实 3D 外推活页窗扇（严丝合缝贴合立面真实窗格 + 深色敞开窗洞底板 + 真正向室外 +Z 推开 + 雷雨大风砰砰外拍震动绝不穿墙！）
+// 全校 36 扇 1:1 严丝合缝贴合模型窗户尺寸的真实 3D 外推双扇活页窗（整窗宽高与立面贴图 0 误差重合 + 深色完整窗洞 + 顶部固定上亮窗 + 左右双扇外推玻璃窗扇 + 雷雨大风双扇呼呼向外拍打绝不穿墙！）
 {
   const wFrameMat = MAT(0xF0ECE2, { roughness: 0.48 });
   const wHoleMat = MAT(0x18222C, { roughness: 0.92 });
   const wStayMat = MAT(0xB8C2CC, { roughness: 0.35, metalness: 0.65 });
+  const wTopGlassMat = MAT(0x467498, { roughness: 0.14, metalness: 0.25 });
   const wPaneMat = MAT(0x5282A8, { roughness: 0.12, metalness: 0.28, transparent: true, opacity: 0.84, side: THREE.DoubleSide });
-  const addAlignedSwingWin = (spec, face, floorFromBottom, colIdx, hingeSide = 'left', phase = 0, keepWinterCrack = false) => {
+  const addAlignedSwingWin = (spec, face, floorFromBottom, colIdx, primarySide = 'left', phase = 0, keepWinterCrack = false) => {
     const { x, z, w, h, d, floors, cols, endCols = null, tealStripes = false, grid = false } = spec;
     const isEnd = face === 'east' || face === 'west';
     const faceCols = isEnd ? (endCols !== null ? endCols : Math.max(3, Math.min(18, Math.round(cols * (d / w))))) : cols;
     const faceSpan = isEnd ? d : w;
-    // 与 makeFacadeMat 100% 一致的像素/UV 映射公式（保证每一扇都精准落在对应窗格正中，绝不贴到墙柱上！）
+    // 与 makeFacadeMat 100% 一致的像素/UV 映射公式（整扇窗框宽高 winW × winH 与中心 cy 毫米级完全咬合，不再缩水或偏移！）
     const W = 1024, H = 512;
     const fh = H / floors, cw = W / faceCols;
     const padX = Math.min(11, cw * 0.16);
@@ -4411,13 +4512,10 @@ function makeUmbrella(color, transparent = false) {
     const wx = colIdx * cw + padX, ww = cw - padX * 2;
     const wy = fTop * fh + padY, wh = fh - padY * 1.55;
     const uCenter = (wx + ww * 0.5) / W;
-    // 取上亮窗横挺（wy + wh * 0.26）下方的真实可开启主窗扇区（占整窗高度 72%！）
-    const openTopY = wy + wh * 0.28, openHpx = wh * 0.70;
-    const vCenter = 1 - (openTopY + openHpx * 0.5) / H;
+    const vCenter = 1 - (wy + wh * 0.5) / H;
     const winW = faceSpan * (ww / W);
-    const sashW = Math.max(0.42, winW * 0.46);
-    const sashH = Math.max(0.72, h * (openHpx / H));
-    const cy = 0.55 + h * vCenter - 0.10;
+    const winH = h * (wh / H);
+    const cy = 0.55 + h * vCenter;
 
     let cx = x, cz = z, rotY = 0;
     const offU = uCenter - 0.5;
@@ -4430,35 +4528,55 @@ function makeUmbrella(color, transparent = false) {
     base.position.set(cx, cy, cz);
     base.rotation.y = rotY;
 
-    // 紧贴选中的半扇窗位垫一块深色「敞开室内窗洞底板」，盖住原贴图假玻璃，一眼看出窗户真的打开了！
-    const isLeft = hingeSide === 'left';
-    const halfOffsetX = isLeft ? -(winW * 0.5 - sashW * 0.5) : (winW * 0.5 - sashW * 0.5);
-    box(base, halfOffsetX, 0, 0.025, sashW - 0.03, sashH - 0.03, 0.02, 0, { mat: wHoleMat, cast: false });
+    // 1) 完整整窗深色室内窗洞底板 + 1:1 四边白色铝合金外窗框 + 与贴图 0.26 处 100% 对齐的上亮窗横挺与固定上亮窗玻璃！
+    const fT = 0.068;
+    const topBandH = winH * 0.26;
+    const mainH = winH - topBandH;
+    const mainCenterY = -topBandH * 0.5;
+    const topCenterY = winH * 0.5 - topBandH * 0.5;
+    const barY = winH * 0.5 - topBandH;
+    box(base, 0, mainCenterY, 0.024, winW - fT, mainH - fT * 0.6, 0.02, 0, { mat: wHoleMat, cast: false });
+    box(base, 0, topCenterY, 0.028, winW - fT, Math.max(0.10, topBandH - fT), 0.02, 0, { mat: wTopGlassMat, cast: false });
+    box(base, 0,  winH * 0.5 - fT * 0.5, 0.04, winW, fT, 0.075, 0, { mat: wFrameMat, cast: false });
+    box(base, 0, -winH * 0.5 + fT * 0.5, 0.04, winW, fT, 0.075, 0, { mat: wFrameMat, cast: false });
+    box(base, -winW * 0.5 + fT * 0.5, 0, 0.04, fT, winH, 0.075, 0, { mat: wFrameMat, cast: false });
+    box(base,  winW * 0.5 - fT * 0.5, 0, 0.04, fT, winH, 0.075, 0, { mat: wFrameMat, cast: false });
+    box(base, 0, barY, 0.045, winW, fT * 0.85, 0.075, 0, { mat: wFrameMat, cast: false });
 
-    // 外推铰链枢轴（位于半扇窗外边框）：左铰链绕 Y 负角(-θ)、右铰链绕 Y 正角(+θ)，严格向局部 +Z（室外）推开！
-    const piv = new THREE.Group();
-    const hingeX = isLeft ? -(winW * 0.5) : (winW * 0.5);
-    const dirX = isLeft ? 1 : -1;
-    const openDir = isLeft ? -1 : 1;
-    piv.position.set(hingeX, 0, 0.045);
-
-    const scx = dirX * (sashW * 0.5);
-    const bT = 0.062;
-    // 3D 白色铝合金四边框 + 中透亮反光蓝玻璃扇面 + 底部金属防风撑杆（全复用共享几何体！）
-    box(piv, scx,  sashH * 0.5 - bT * 0.5, 0, sashW, bT, 0.06, 0, { mat: wFrameMat, cast: false });
-    box(piv, scx, -sashH * 0.5 + bT * 0.5, 0, sashW, bT, 0.06, 0, { mat: wFrameMat, cast: false });
-    box(piv, dirX * (bT * 0.5), 0, 0, bT, sashH, 0.06, 0, { mat: wFrameMat, cast: false });
-    box(piv, dirX * (sashW - bT * 0.5), 0, 0, bT, sashH, 0.06, 0, { mat: wFrameMat, cast: false });
-    box(piv, scx, 0, 0, Math.max(0.24, sashW - bT * 1.8), Math.max(0.45, sashH - bT * 1.8), 0.024, 0, { mat: wPaneMat, cast: false });
-    // 外推限位金属撑杆（让立体外开层次更一目了然！）
-    box(piv, dirX * (sashW * 0.42), -sashH * 0.42, -0.05, sashW * 0.55, 0.028, 0.028, 0, { mat: wStayMat, cast: false });
-    base.add(piv);
+    // 2) 左右两扇完整 1:1 对开外推窗扇（各宽 50% 严丝合缝铺满整窗宽度、高 100% 顶齐上亮窗横挺与底框！）
+    const sashW = (winW - fT * 1.4) * 0.5;
+    const sashH = mainH - fT * 0.8;
+    const bT = 0.055;
+    const buildLeaf = (isLeft) => {
+      const piv = new THREE.Group();
+      const hingeX = isLeft ? -(winW * 0.5 - fT * 0.7) : (winW * 0.5 - fT * 0.7);
+      const dirX = isLeft ? 1 : -1;
+      piv.position.set(hingeX, mainCenterY, 0.055);
+      const scx = dirX * (sashW * 0.5);
+      box(piv, scx,  sashH * 0.5 - bT * 0.5, 0, sashW, bT, 0.058, 0, { mat: wFrameMat, cast: false });
+      box(piv, scx, -sashH * 0.5 + bT * 0.5, 0, sashW, bT, 0.058, 0, { mat: wFrameMat, cast: false });
+      box(piv, dirX * (bT * 0.5), 0, 0, bT, sashH, 0.058, 0, { mat: wFrameMat, cast: false });
+      box(piv, dirX * (sashW - bT * 0.5), 0, 0, bT, sashH, 0.058, 0, { mat: wFrameMat, cast: false });
+      box(piv, scx, 0, 0, Math.max(0.18, sashW - bT * 1.7), Math.max(0.36, sashH - bT * 1.7), 0.022, 0, { mat: wPaneMat, cast: false });
+      box(piv, dirX * (sashW * 0.42), -sashH * 0.42, -0.045, sashW * 0.52, 0.026, 0.026, 0, { mat: wStayMat, cast: false });
+      base.add(piv);
+      return piv;
+    };
+    const pivL = buildLeaf(true);
+    const pivR = buildLeaf(false);
     campus.add(base);
+    const isPrimL = primarySide === 'left';
     openWindows.push({
-      piv, openDir, phase,
-      restAngle: 0.72 + (phase % 3) * 0.16, // 晴/春/秋优雅外推 41°~66°
-      gustSpeed: 5.2 + (phase % 4) * 1.35,
-      keepWinterCrack,
+      piv: pivL, openDir: -1, phase,
+      restAngle: isPrimL ? (0.76 + (phase % 3) * 0.14) : (0.28 + (phase % 2) * 0.10),
+      gustSpeed: 5.0 + (phase % 4) * 1.30,
+      keepWinterCrack: keepWinterCrack && isPrimL,
+    });
+    openWindows.push({
+      piv: pivR, openDir: 1, phase: phase + 0.85,
+      restAngle: !isPrimL ? (0.76 + (phase % 3) * 0.14) : (0.26 + (phase % 2) * 0.10),
+      gustSpeed: 5.4 + ((phase + 1) % 4) * 1.25,
+      keepWinterCrack: keepWinterCrack && !isPrimL,
     });
   };
 
@@ -4485,11 +4603,11 @@ function makeUmbrella(color, transparent = false) {
     addAlignedSwingWin(sp, 'west', fl, col, side, i * 1.6 + 11, false);
   });
 
-  // ④ 女生公寓南主楼北立面（面向内院水池）+ 西立面（面向林荫大道）
+  // ④ 女生公寓南主楼北立面（面向内院水池）+ 西立面（仅放真实有窗的 0..2 列，严格避开 3..4 列竖排校训字区！）
   const girlsSpec = { x: 32.0, z: 83.5, w: 20, h: 15.6, d: 9.0, floors: 6, cols: 10, endCols: 5, grid: true };
   [
     ['north', 1, 2, 'left'], ['north', 2, 4, 'right'], ['north', 2, 7, 'left'], ['north', 3, 3, 'left'], ['north', 4, 6, 'right'], ['north', 4, 8, 'left'],
-    ['west', 1, 1, 'left'], ['west', 2, 3, 'right'], ['west', 3, 2, 'left'], ['west', 4, 1, 'right'], ['west', 4, 3, 'left'], ['west', 5, 2, 'right'],
+    ['west', 1, 1, 'left'], ['west', 2, 2, 'right'], ['west', 3, 0, 'left'], ['west', 4, 1, 'right'], ['west', 5, 2, 'left'],
   ].forEach(([face, fl, col, side], i) => addAlignedSwingWin(girlsSpec, face, fl, col, side, i * 1.35 + 16, i === 1));
 }
 
@@ -4581,6 +4699,7 @@ const buildingDoors = [];
   addRealisticDoor({ x: -23.16,y: 0.62, z: -66.0, rotY: -Math.PI/2,  w: 3.8, h: 2.72, name: '一食堂西门',   msg: '🚪 已到一食堂西侧干饭大门！目前暂不支持进食堂打菜，点下方可看食堂实拍老照片～', style: 'canteen' });
   addRealisticDoor({ x: -23.15,y: 0.62, z: -83.2, rotY: -Math.PI/2,  w: 3.2, h: 2.55, name: '二食堂',       msg: '🚪 已到二食堂门口！目前暂不支持进室内打菜，点下方可看食堂实拍老照片～', style: 'canteen' });
   addRealisticDoor({ x: 8.18,  y: 1.03, z: 113.4, rotY: Math.PI/2,   w: 3.6, h: 2.72, name: '音乐厅',       msg: '🚪 已到音乐厅大门厅！里面暂时不开放进入，点下方可翻看文艺汇演实拍老照片～' });
+  addRealisticDoor({ x: 6.0,   y: 1.03, z: -63.70,rotY: 0,           w: 4.4, h: 2.75, name: '原美乐幼儿园', msg: '🚪 已到原美乐幼儿园大门口！室内教室暂未开放，可以绕到楼后去逛逛幼儿园彩色游乐场和滑滑梯～', era: 'old' });
   addRealisticDoor({ x: 4.2,   y: 0.62, z: -62.32,rotY: 0,           w: 3.6, h: 2.65, name: '盐外附小',     msg: '🚪 已到盐外附小主楼大门口！目前仅支持室外漫步，点下方可看小学部实拍老照片～', era: 'new' });
   addRealisticDoor({ x: -34.0, y: 0.62, z: -45.36,rotY: Math.PI,     w: 2.8, h: 2.40, name: '后勤服务部',   msg: '🚪 已到后勤服务部门口！目前仅支持室外校园漫步～', era: 'new' });
 }
@@ -5037,7 +5156,7 @@ const campusLifeActors = [];
   makeSeatedPerson(0x4E7A9C, 14.52, 86.55, Math.PI / 2 + 0.18, 'chat', false);
   {
     const ly = makePerson(0xDCE5EE, 0.88, false);
-    ly.position.set(21.3, 1.18, 72.0);
+    ly.position.set(20.42, 1.18, 72.0);
     ly.rotation.set(Math.PI / 2, 0, 0);
     ly.userData.armL.rotation.x = -2.4; ly.userData.armR.rotation.x = -2.4;
     ly.userData.customPose = true;
@@ -5097,22 +5216,73 @@ for (let i = 0; i < 3; i++) {
   winterStrollers.push({ g, angle: i * 2.1 + 0.4, speed: 0.085 + i * 0.012, rx: 14.2, rz: 24.5 });
 }
 
-// 6 名背书包上下学走读小人 + 校园主干道常驻流动师生（严格限定在硬化主道安全边界内，绝不穿进操场东高台花坛或任何绿篱草垛！）
+// 6 名背书包上下学走读小人 + 校园主干道常驻流动师生（严格限定在硬化主道正中，彻底避开泳池/下沉馆东侧绿篱草丛、操场高台与建筑！）
 const roamZones = [
-  { zx: 21.8, zz: -4, rx: 0.8, rz: 32, role: 'road' },
-  { zx: 17.5, zz: 76, rx: 1.5, rz: 14, role: 'road' },
-  { zx: -25.5, zz: -66, rx: 1.6, rz: 14, role: 'canteen' },
-  { zx: -22.0, zz: -26, rx: 1.1, rz: 12, role: 'dorm' },
+  { zx: 21.8, zz: -4, rx: 0.75, rz: 32, role: 'road' },
+  { zx: 17.5, zz: 76, rx: 1.45, rz: 14, role: 'road' },
+  { zx: -26.2, zz: -66, rx: 1.25, rz: 14, role: 'canteen' },
+  { zx: -21.12, zz: -26, rx: 0.28, rz: 12, role: 'dorm' },
 ];
+const isStaticBlockedAnyEra = (x, z, pad = 0.36) => walkColliders.some((c) => x > c.x1 - pad && x < c.x2 + pad && z > c.z1 - pad && z < c.z2 + pad);
 for (let i = 0; i < 28; i++) {
   const zn = roamZones[i % roamZones.length];
   // 第 2 位非主流彩蛋（i===5 混在林荫道常驻路人里，一眼惊喜不突兀！）
   const g = makePerson(shirtCols[i % shirtCols.length], 0.85 + rnd() * 0.16, null, null, i === 5 ? { altHair: true } : {});
   const bag = i < 8 ? box(g, 0, 0.92, -0.30, 0.42, 0.50, 0.22, i % 2 ? 0x2B5446 : 0x35597A) : null;
-  const sx = zn.zx + (rnd() - 0.5) * zn.rx * 2, sz = zn.zz + (rnd() - 0.5) * zn.rz * 2;
+  let sx = zn.zx + (rnd() - 0.5) * zn.rx * 2, sz = zn.zz + (rnd() - 0.5) * zn.rz * 2;
+  // 出生点双年代全量安全检测：绝不让任何人初始掉进昔日/今日任一草丛/绿篱/碰撞体！
+  for (let tries = 0; tries < 8 && isStaticBlockedAnyEra(sx, sz, 0.36); tries++) {
+    sx = zn.zx + (rnd() - 0.5) * zn.rx * 0.8;
+    sz = zn.zz + (rnd() - 0.5) * zn.rz * 1.4;
+  }
+  if (isStaticBlockedAnyEra(sx, sz, 0.36)) { sx = zn.zx; sz = zn.zz; }
   g.position.set(sx, 0.58, sz);
   students.push({ g, bag, ...zn, tx: sx, tz: sz, speed: 2.0 + rnd() * 1.6, phase: rnd() * 10 });
 }
+
+// 操场 16 人真实迷你 7v7 校园足球赛 AI（独立随机无球跑位 + 真实带球变向 + 空位传球/起脚射门 + 门将横移扑救 + 防扎堆排斥，彻底告别克隆人齐步同一轨迹！）
+const soccerPlayers = students.filter((s) => s.role === 'pe');
+{
+  const formations = [
+    // Team 0（攻北门 z=-16.5）：1 门将 + 2 后卫 + 3 中场 + 2 前锋
+    { team: 0, pos: 'gk',  ax:  0.0, az:  14.8 },
+    { team: 0, pos: 'def', ax: -4.2, az:   9.2 },
+    { team: 0, pos: 'def', ax:  4.2, az:   9.0 },
+    { team: 0, pos: 'mid', ax: -5.8, az:   3.2 },
+    { team: 0, pos: 'mid', ax:  0.2, az:   2.4 },
+    { team: 0, pos: 'mid', ax:  5.8, az:   3.0 },
+    { team: 0, pos: 'fwd', ax: -3.4, az:  -4.8 },
+    { team: 0, pos: 'fwd', ax:  3.6, az:  -5.2 },
+    // Team 1（攻南门 z=+16.5）：1 门将 + 2 后卫 + 3 中场 + 2 前锋
+    { team: 1, pos: 'gk',  ax:  0.0, az: -14.8 },
+    { team: 1, pos: 'def', ax: -4.2, az:  -9.2 },
+    { team: 1, pos: 'def', ax:  4.2, az:  -9.0 },
+    { team: 1, pos: 'mid', ax: -5.8, az:  -3.2 },
+    { team: 1, pos: 'mid', ax: -0.2, az:  -2.4 },
+    { team: 1, pos: 'mid', ax:  5.8, az:  -3.0 },
+    { team: 1, pos: 'fwd', ax: -3.4, az:   4.8 },
+    { team: 1, pos: 'fwd', ax:  3.6, az:   5.2 },
+  ];
+  soccerPlayers.forEach((p, idx) => {
+    const f = formations[idx % formations.length];
+    p.sTeam = f.team;
+    p.sPos = f.pos;
+    p.sAx = f.ax; p.sAz = f.az;
+    p.sX = f.ax + (rnd() - 0.5) * 2.2;
+    p.sZ = f.az + (rnd() - 0.5) * 2.2;
+    p.sTx = p.sX; p.sTz = p.sZ;
+    p.sSpeed = f.pos === 'gk' ? 3.2 : (2.7 + rnd() * 1.45);
+    p.sWait = rnd() * 1.2;
+    p.sRethink = 0.6 + rnd() * 2.2;
+    p.sKickT = 0;
+    p.sYaw = f.team === 0 ? Math.PI : 0;
+  });
+}
+const soccerMatch = {
+  bx: 0, bz: 0, by: 0.84, vx: 0, vz: 0, vy: 0,
+  mode: 'dribble', carrier: 4, dribbleT: 1.8, dribbleAng: Math.PI,
+  lastKicker: -1, kickCool: 0, resetT: 0, activePrev: false,
+};
 
 // 6 位高挑鲜明的男女校园老师（男老师夹深棕公文包+西裤皮鞋、女老师穿优雅过膝长裙+黑长直长发！）
 const teachers = [
@@ -5477,12 +5647,13 @@ let walkThirdPerson = true; // 默认稍微拉高拉远的肩后背影视角，�
 let walkActiveSpot = 'avenue', walkNearbyRef = null, walkNearbyTick = 0;
 let walkDoorCooldown = 0, walkLastDoorName = '';
 const walkKeys = Object.create(null);
-// 左下角虚拟小摇杆状态（支持多点触控独立 pointerId；推摇杆自动启用略高俯角背影朝前观察，与轻点路面/WASD/右侧划屏环视完全共存！）
+// 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平移镜头，漫步模式操控人物略高俯角朝前观察；多指独立 pointerId 与主屏旋转/缩放完美共存！）
 const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0 };
+const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
 {
   const joyEl = $('#walkJoystick'), knobEl = $('#walkJoyKnob');
   if (joyEl && knobEl) {
-    const MAX_R = 30;
+    const MAX_R = 28;
     const setJoyVec = (clientX, clientY) => {
       const r = joyEl.getBoundingClientRect();
       const cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
@@ -5500,11 +5671,15 @@ const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0 };
     };
     joyEl.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); e.preventDefault();
-      if (!walkOn) return;
       walkJoy.active = true; walkJoy.pointerId = e.pointerId;
       joyEl.classList.add('active');
-      walkTarget = null; walkMarker.visible = false;
-      if (!walkThirdPerson) setWalkViewMode(true);
+      if (walkOn) {
+        walkTarget = null; walkMarker.visible = false;
+        if (!walkThirdPerson) setWalkViewMode(true);
+      } else {
+        if (tourOn) setTour(false, true);
+        if (fpvOn) setFpv(false);
+      }
       try { joyEl.setPointerCapture(e.pointerId); } catch {}
       setJoyVec(e.clientX, e.clientY);
     });
@@ -6280,6 +6455,8 @@ function setWalk(on, spotKey = null) {
   }
   const stg = $('#stage');
   if (stg) stg.classList.toggle('is-walking', on);
+  const joyLbl = $('#walkJoyLbl');
+  if (joyLbl) joyLbl.textContent = on ? '漫步' : '移动';
   const hint = $('#walkHintText');
   if (hint) {
     const isTouch = (window.innerWidth <= 760) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
@@ -6457,7 +6634,7 @@ function updateTourBar() {
   } else if (fpvOn) {
     el.innerHTML = `<strong>第一视角跟拍中</strong> · 拖动画面可随时退出跟拍并自由环视`;
   } else {
-    el.innerHTML = `<strong>自由操控中</strong> · 左键拖动旋转 / 滚轮放大缩小 / 点「🚶 漫步」落到地面逛盐外 / 点击建筑看老照片`;
+    el.innerHTML = `<strong>自由操控中</strong> · 左下摇杆前后左右移镜头 / 拖动旋转 / 滚轮或双指缩放 / 点「🚶 漫步」落到地面逛盐外`;
   }
 }
 
@@ -6709,16 +6886,6 @@ $('#btnReset').addEventListener('click', () => {
   if (walkOn) setWalk(false);
   if (fpvOn) setFpv(false);
   camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update();
-});
-$('#btnRotate').addEventListener('click', () => {
-  if (walkOn) setWalk(false);
-  controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE;
-  $('#btnRotate').classList.add('active'); $('#btnPan').classList.remove('active');
-});
-$('#btnPan').addEventListener('click', () => {
-  if (walkOn) setWalk(false);
-  controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.touches.ONE = THREE.TOUCH.PAN;
-  $('#btnPan').classList.add('active'); $('#btnRotate').classList.remove('active');
 });
 
 let ptrDown = null, ptrId = null, walkLastX = 0, walkLastY = 0, walkDragged = false;
@@ -7718,25 +7885,256 @@ function animate(now) {
   const isLunch = isWeekday && m >= 720 && m < 760;
   const isNightWalk = hasNightStudy && m >= 1320 && m < 1335;
   const isDaytimeCampus = isWeekday && m >= 435 && m < 1155 && !isFriEmptyNight;
+  // 高中部前十字广场喷水池实时动画（晴/春/秋/夜优雅喷水，冬雪结薄霜停喷，雷雨微压水柱）
+  if (typeof window.__updateFountain === 'function') {
+    window.__updateFountain(animMs * 0.001, isSnow, isRain, dusk);
+  }
+
+  // 操场 16 人真实迷你 7v7 足球赛实时物理 + 独立随机自主跑位 AI（彻底告别齐步同一轨迹！）
+  const isSoccerLive = !isFlagPhase && (isPE || isPlay);
+  if (isSoccerLive && soccerPlayers.length) {
+    if (!soccerMatch.activePrev) {
+      soccerMatch.bx = 0; soccerMatch.bz = 0; soccerMatch.by = 0.84;
+      soccerMatch.vx = 0; soccerMatch.vz = 0; soccerMatch.vy = 0;
+      soccerMatch.mode = 'dribble'; soccerMatch.carrier = 4; soccerMatch.dribbleT = 1.6;
+      soccerPlayers.forEach((p) => {
+        p.sX = p.sAx + (Math.random() - 0.5) * 2.4;
+        p.sZ = p.sAz + (Math.random() - 0.5) * 2.4;
+        p.sTx = p.sX; p.sTz = p.sZ; p.sRethink = 0.5 + Math.random() * 1.8; p.sWait = 0;
+      });
+    }
+    const sdt = Math.min(0.08, dtSim);
+    if (sdt > 0) {
+      if (soccerMatch.kickCool > 0) soccerMatch.kickCool = Math.max(0, soccerMatch.kickCool - sdt);
+      const kickBall = (kickerIdx, tx, tz, spd, loft = 0) => {
+        const dx = tx - soccerMatch.bx, dz = tz - soccerMatch.bz;
+        const d = Math.max(0.1, Math.hypot(dx, dz));
+        soccerMatch.vx = (dx / d) * spd;
+        soccerMatch.vz = (dz / d) * spd;
+        soccerMatch.vy = loft;
+        soccerMatch.mode = 'flight';
+        soccerMatch.carrier = -1;
+        soccerMatch.lastKicker = kickerIdx;
+        soccerMatch.kickCool = 0.42;
+        if (kickerIdx >= 0 && soccerPlayers[kickerIdx]) soccerPlayers[kickerIdx].sKickT = 0.32;
+      };
+      if (soccerMatch.mode === 'kickoff') {
+        soccerMatch.resetT -= sdt;
+        soccerMatch.bx += (0 - soccerMatch.bx) * Math.min(1, sdt * 6);
+        soccerMatch.bz += (0 - soccerMatch.bz) * Math.min(1, sdt * 6);
+        soccerMatch.by = 0.84;
+        if (soccerMatch.resetT <= 0) {
+          soccerMatch.bx = 0; soccerMatch.bz = 0;
+          soccerMatch.mode = 'dribble';
+          soccerMatch.carrier = Math.random() < 0.5 ? 4 : 12;
+          soccerMatch.dribbleT = 1.3 + Math.random() * 1.4;
+        }
+      } else if (soccerMatch.mode === 'dribble') {
+        const c = soccerPlayers[soccerMatch.carrier];
+        const atkDir = c.sTeam === 0 ? -1 : 1; // 队0攻北(-Z)，队1攻南(+Z)
+        soccerMatch.dribbleT -= sdt;
+        // 持球人随机小幅度变向晃人推进，脚前 0.44m 处带球滚动
+        if (Math.random() < sdt * 1.8) {
+          const baseAng = atkDir < 0 ? Math.PI : 0;
+          soccerMatch.dribbleAng = baseAng + (Math.random() - 0.5) * 1.35;
+        }
+        const dSpd = c.sPos === 'gk' ? 2.4 : 4.25;
+        let nx = c.sX + Math.sin(soccerMatch.dribbleAng) * dSpd * sdt;
+        let nz = c.sZ + Math.cos(soccerMatch.dribbleAng) * dSpd * sdt;
+        if (nx < -8.0 || nx > 8.0) { soccerMatch.dribbleAng = -soccerMatch.dribbleAng; nx = Math.max(-8.0, Math.min(8.0, nx)); }
+        if (nz < -14.2 || nz > 14.2) { nz = Math.max(-14.2, Math.min(14.2, nz)); soccerMatch.dribbleT = 0; }
+        c.sX = nx; c.sZ = nz; c.sYaw = soccerMatch.dribbleAng;
+        soccerMatch.bx = c.sX + Math.sin(c.sYaw) * 0.44;
+        soccerMatch.bz = c.sZ + Math.cos(c.sYaw) * 0.44;
+        soccerMatch.by = 0.84;
+        soccerMatch.vx = Math.sin(c.sYaw) * dSpd;
+        soccerMatch.vz = Math.cos(c.sYaw) * dSpd;
+        // 定时决策：进入前场随机起脚抽射球门，或精准斜传给空位队友！
+        if (soccerMatch.dribbleT <= 0) {
+          const goalZ = atkDir < 0 ? -16.4 : 16.4;
+          const distGoal = Math.abs(goalZ - c.sZ);
+          if (c.sPos !== 'gk' && distGoal < 10.5 && Math.random() < 0.48) {
+            kickBall(soccerMatch.carrier, (Math.random() - 0.5) * 4.2, goalZ, 12.5 + Math.random() * 3.5, 2.2 + Math.random() * 1.8);
+          } else {
+            const mates = [];
+            for (let j = 0; j < soccerPlayers.length; j++) {
+              if (j === soccerMatch.carrier || soccerPlayers[j].sTeam !== c.sTeam || soccerPlayers[j].sPos === 'gk') continue;
+              const d = Math.hypot(soccerPlayers[j].sX - c.sX, soccerPlayers[j].sZ - c.sZ);
+              if (d > 2.6 && d < 16.0) mates.push(j);
+            }
+            if (mates.length) {
+              const targetIdx = mates[Math.floor(Math.random() * mates.length)];
+              const tm = soccerPlayers[targetIdx];
+              const leadX = Math.max(-8.2, Math.min(8.2, tm.sX + (Math.random() - 0.5) * 2.2));
+              const leadZ = Math.max(-14.2, Math.min(14.2, tm.sZ + atkDir * (1.2 + Math.random() * 2.2)));
+              const d = Math.hypot(leadX - soccerMatch.bx, leadZ - soccerMatch.bz);
+              kickBall(soccerMatch.carrier, leadX, leadZ, Math.min(12.2, 6.2 + d * 0.55), d > 8.5 ? (1.8 + Math.random() * 1.4) : 0.45);
+            } else {
+              soccerMatch.dribbleT = 1.2;
+            }
+          }
+        }
+      } else {
+        // 足球自由飞行/草地滚动与弹跳物理
+        soccerMatch.bx += soccerMatch.vx * sdt;
+        soccerMatch.bz += soccerMatch.vz * sdt;
+        soccerMatch.by += soccerMatch.vy * sdt;
+        if (soccerMatch.by > 0.84) {
+          soccerMatch.vy -= 14.5 * sdt;
+        } else {
+          soccerMatch.by = 0.84;
+          soccerMatch.vy = Math.abs(soccerMatch.vy) > 1.1 ? -soccerMatch.vy * 0.46 : 0;
+          const drag = Math.exp(-1.75 * sdt);
+          soccerMatch.vx *= drag; soccerMatch.vz *= drag;
+        }
+        // 边线反弹 / 进球或底线出界重新中圈开球
+        if (soccerMatch.bx < -8.8 || soccerMatch.bx > 8.8) {
+          soccerMatch.bx = Math.max(-8.8, Math.min(8.8, soccerMatch.bx));
+          soccerMatch.vx *= -0.65;
+        }
+        if (Math.abs(soccerMatch.bz) > 16.2) {
+          soccerMatch.mode = 'kickoff'; soccerMatch.resetT = 0.9;
+          soccerMatch.vx = 0; soccerMatch.vz = 0; soccerMatch.vy = 0;
+        }
+      }
+
+      // 挑选离球最近的 1 名防守逼抢者与 1 名无球接应者，其余队员各自在职责区独立随机游走！
+      const carrierTeam = soccerMatch.carrier >= 0 ? soccerPlayers[soccerMatch.carrier].sTeam : -1;
+      let chaser0 = -1, bestD0 = 999, chaser1 = -1, bestD1 = 999;
+      for (let i = 0; i < soccerPlayers.length; i++) {
+        const p = soccerPlayers[i];
+        if (i === soccerMatch.carrier || p.sPos === 'gk') continue;
+        const d = Math.hypot(soccerMatch.bx - p.sX, soccerMatch.bz - p.sZ);
+        if (p.sTeam === 0 && d < bestD0) { bestD0 = d; chaser0 = i; }
+        if (p.sTeam === 1 && d < bestD1) { bestD1 = d; chaser1 = i; }
+      }
+
+      for (let i = 0; i < soccerPlayers.length; i++) {
+        const p = soccerPlayers[i];
+        if (p.sKickT > 0) p.sKickT = Math.max(0, p.sKickT - sdt);
+        if (i !== soccerMatch.carrier) {
+          let goalX = p.sTx, goalZ = p.sTz, spd = p.sSpeed;
+          if (p.sPos === 'gk') {
+            // 守门员沿门线随足球横移盯防，球进禁区果断出击扑球！
+            const gkZ = p.sTeam === 0 ? 15.1 : -15.1;
+            const inBox = Math.abs(soccerMatch.bz - gkZ) < 4.5 && Math.abs(soccerMatch.bx) < 3.6;
+            goalX = inBox ? soccerMatch.bx : Math.max(-2.2, Math.min(2.2, soccerMatch.bx * 0.42));
+            goalZ = inBox ? Math.max(-15.6, Math.min(15.6, soccerMatch.bz)) : gkZ;
+            spd = inBox ? 4.4 : 2.9;
+          } else if (i === chaser0 || i === chaser1) {
+            // 双方离球最近的球员主动追球逼抢/截球
+            const isDefending = carrierTeam !== -1 && p.sTeam !== carrierTeam;
+            goalX = soccerMatch.bx + (isDefending ? 0 : (p.sAx > 0 ? 2.6 : -2.6));
+            goalZ = soccerMatch.bz + (isDefending ? 0 : (p.sTeam === 0 ? -3.0 : 3.0));
+            spd = isDefending ? 4.35 : 3.75;
+          } else {
+            // 其余 12 名无球球员：独立随机选点、错峰停顿观察、随攻防起伏动态跑空当，绝不齐步走！
+            p.sRethink -= sdt;
+            if (p.sWait > 0) {
+              p.sWait -= sdt;
+              goalX = p.sX; goalZ = p.sZ;
+            } else if (p.sRethink <= 0 || Math.hypot(p.sTx - p.sX, p.sTz - p.sZ) < 0.75) {
+              if (Math.random() < 0.28) {
+                p.sWait = 0.45 + Math.random() * 1.1;
+                p.sRethink = 0.8 + Math.random() * 1.4;
+              } else {
+                const shiftZ = soccerMatch.bz * 0.34;
+                p.sTx = Math.max(-8.4, Math.min(8.4, p.sAx + (Math.random() - 0.5) * 7.2));
+                p.sTz = Math.max(-14.2, Math.min(14.2, p.sAz + shiftZ + (Math.random() - 0.5) * 6.8));
+                p.sSpeed = 2.1 + Math.random() * 2.1;
+                p.sRethink = 1.1 + Math.random() * 2.6;
+              }
+              goalX = p.sTx; goalZ = p.sTz;
+            }
+          }
+          // 轻量球员间距排斥防重叠
+          let repX = 0, repZ = 0;
+          for (let j = 0; j < soccerPlayers.length; j++) {
+            if (i === j) continue;
+            const ox = p.sX - soccerPlayers[j].sX, oz = p.sZ - soccerPlayers[j].sZ;
+            const od = Math.hypot(ox, oz);
+            if (od > 0.01 && od < 1.25) {
+              const push = (1.25 - od) * 1.8;
+              repX += (ox / od) * push; repZ += (oz / od) * push;
+            }
+          }
+          const dx = goalX - p.sX + repX * 0.45, dz = goalZ - p.sZ + repZ * 0.45;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.14) {
+            const step = Math.min(dist, spd * sdt);
+            p.sX = Math.max(-8.6, Math.min(8.6, p.sX + (dx / dist) * step));
+            p.sZ = Math.max(-15.5, Math.min(15.5, p.sZ + (dz / dist) * step));
+            const tgtYaw = Math.atan2(dx, dz);
+            let yd = tgtYaw - p.sYaw;
+            while (yd > Math.PI) yd -= Math.PI * 2;
+            while (yd < -Math.PI) yd += Math.PI * 2;
+            p.sYaw += yd * Math.min(1, sdt * 9);
+          } else {
+            // 停步观察时转头看向足球方向
+            const lookYaw = Math.atan2(soccerMatch.bx - p.sX, soccerMatch.bz - p.sZ);
+            let yd = lookYaw - p.sYaw;
+            while (yd > Math.PI) yd -= Math.PI * 2;
+            while (yd < -Math.PI) yd += Math.PI * 2;
+            p.sYaw += yd * Math.min(1, sdt * 6);
+          }
+          // 接球 / 抢断 / 门将扑救判定
+          const distBall = Math.hypot(soccerMatch.bx - p.sX, soccerMatch.bz - p.sZ);
+          if (soccerMatch.mode !== 'kickoff' && soccerMatch.by < 1.95) {
+            if (soccerMatch.mode === 'flight' && distBall < 0.85 && (i !== soccerMatch.lastKicker || soccerMatch.kickCool <= 0)) {
+              if (p.sPos === 'gk') {
+                // 门将扑救后立刻大脚开往中前场！
+                const outZ = p.sTeam === 0 ? (-2 - Math.random() * 6) : (2 + Math.random() * 6);
+                kickBall(i, (Math.random() - 0.5) * 11, outZ, 11.2, 2.4);
+              } else {
+                soccerMatch.mode = 'dribble'; soccerMatch.carrier = i;
+                soccerMatch.dribbleT = 1.2 + Math.random() * 1.8;
+                soccerMatch.dribbleAng = (p.sTeam === 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.9;
+              }
+            } else if (soccerMatch.mode === 'dribble' && p.sTeam !== carrierTeam && distBall < 0.68 && soccerMatch.kickCool <= 0) {
+              // 防守队员贴身抢断反击！
+              soccerMatch.carrier = i;
+              soccerMatch.dribbleT = 1.1 + Math.random() * 1.6;
+              soccerMatch.dribbleAng = (p.sTeam === 0 ? Math.PI : 0) + (Math.random() - 0.5) * 1.1;
+              soccerMatch.kickCool = 0.55;
+            }
+          }
+        }
+        // 同步到 3D 人物网格与起脚踢球动画
+        p.g.position.set(p.sX, 0.58 + (i === soccerMatch.carrier || p.sWait <= 0 ? Math.abs(Math.sin(animMs / 150 + p.phase)) * 0.08 : 0), p.sZ);
+        p.g.rotation.y = p.sYaw;
+        if (p.sKickT > 0 && p.g.userData.legR) {
+          p.g.userData.legR.rotation.x = -Math.sin((p.sKickT / 0.32) * Math.PI) * 1.15;
+        }
+      }
+    }
+  }
+  soccerMatch.activePrev = isSoccerLive;
+
   playBalls.visible = isPE || isPlay || bballNorthL || bballNorthR || bballSouth || isPrimaryBallActive;
   playBalls.children.forEach((b) => {
     if (b.userData.isSoccer) {
-      b.visible = isPE || isPlay;
-      if (b.visible) { b.position.x = Math.sin(animMs / 1100) * 5.5; b.position.z = Math.cos(animMs / 1300) * 10; }
+      b.visible = isSoccerLive;
+      if (b.visible) {
+        b.position.set(soccerMatch.bx, soccerMatch.by, soccerMatch.bz);
+        if (dtSim > 0) {
+          b.rotation.x += soccerMatch.vz * dtSim * 3.8;
+          b.rotation.z -= soccerMatch.vx * dtSim * 3.8;
+        }
+      }
     } else if (b.userData.isBball) {
       b.visible = b.userData.court === 'northL' ? bballNorthL : (b.userData.court === 'northR' ? bballNorthR : bballSouth);
       if (b.visible) {
         const ph = b.userData.court === 'south' ? 1.4 : (b.userData.court === 'northR' ? 0.7 : 0);
         b.position.x = b.userData.baseX + Math.sin(animMs / 750 + ph) * 2.2;
         b.position.z = b.userData.baseZ + Math.cos(animMs / 880 + ph) * 1.6;
-        b.position.y = 1.0 + Math.abs(Math.sin(animMs / 240 + ph)) * 1.15;
+        b.position.y = 0.88 + Math.abs(Math.sin(animMs / 240 + ph)) * 1.15;
       }
     } else if (b.userData.isMiniBball) {
       b.visible = isPrimaryBallActive;
       if (b.visible) {
         b.position.x = -42.0 + Math.sin(animMs / 680) * 1.8;
         b.position.z = 4.4 + Math.cos(animMs / 790) * 1.4;
-        b.position.y = 0.92 + Math.abs(Math.sin(animMs / 230)) * 0.95;
+        b.position.y = 0.84 + Math.abs(Math.sin(animMs / 230)) * 0.92;
       }
     }
   });
@@ -7917,10 +8315,14 @@ function animate(now) {
       }
       return;
     }
-    if (s.role === 'pe' && isPE) {
-      s.g.position.set(s.homeX + Math.sin(animMs / 900) * 1.4, 0.58 + Math.abs(Math.sin(animMs / 150 + s.phase)) * 0.09, s.homeZ + Math.cos(animMs / 900) * 2.5);
-      s.g.rotation.y = Math.sin(animMs / 900) > 0 ? 0 : Math.PI;
-      return;
+    if (s.role === 'pe' && isSoccerLive) {
+      return; // 操场足球赛 16 人已由上方真实迷你足球赛 AI 独立驱动！
+    }
+    // 防陷脱困自救：若因切年代等导致路人落入草丛/绿篱碰撞体，立即推回所属马路中心
+    if (s.role !== 'bball' && isWalkBlocked(s.g.position.x, s.g.position.z, 0.34, false)) {
+      s.g.position.x = s.zx ?? 0;
+      s.tx = s.zx ?? 0;
+      s.tz = (s.zz ?? 0) + (Math.random() - 0.5) * (s.rz ?? 10);
     }
     const dx = s.tx - s.g.position.x, dz = s.tz - s.g.position.z, d = Math.hypot(dx, dz);
     if (d < 0.8) {
@@ -7932,8 +8334,8 @@ function animate(now) {
       const nz = s.g.position.z + (dz / d) * step;
       // 严守草垛与绿篱边界：绝不让路人或打球同学直接穿进矮草垛或建筑里！
       if (s.role !== 'bball' && isWalkBlocked(nx, nz, 0.35, false)) {
-        const zx = s.zx ?? 0, zz = s.zz ?? 0, rx = s.rx ?? 1.2, rz = s.rz ?? 12;
-        s.tx = zx + (Math.random() - 0.5) * rx * 1.6; s.tz = zz + (Math.random() - 0.5) * rz * 1.6;
+        const zx = s.zx ?? 0, zz = s.zz ?? 0, rx = s.rx ?? 0.35, rz = s.rz ?? 12;
+        s.tx = zx + (Math.random() - 0.5) * rx * 1.4; s.tz = zz + (Math.random() - 0.5) * rz * 1.6;
       } else {
         s.g.position.x = nx; s.g.position.z = nz;
         s.g.rotation.y = Math.atan2(dx, dz);
@@ -8297,6 +8699,23 @@ function animate(now) {
       goTourStop(tourIdx + 1, true);
     }
   } else {
+    // 全局全景模式虚拟小摇杆：按当前镜头正朝向的水平前后左右平滑平移（高度与俯角稳如泰山，随时配合旋转与缩放！）
+    const joyMag = walkJoy.active ? Math.hypot(walkJoy.x, walkJoy.y) : 0;
+    if (joyMag > 0.08) {
+      _joyFwd.set(controls.target.x - camera.position.x, 0, controls.target.z - camera.position.z);
+      if (_joyFwd.lengthSq() < 1e-4) { camera.getWorldDirection(_joyFwd); _joyFwd.y = 0; }
+      _joyFwd.normalize();
+      _joyRight.set(-_joyFwd.z, 0, _joyFwd.x);
+      const dist = camera.position.distanceTo(controls.target);
+      const moveSpd = Math.max(16, Math.min(130, dist * 0.62));
+      const dx = (_joyFwd.x * walkJoy.y + _joyRight.x * walkJoy.x) * moveSpd * dt;
+      const dz = (_joyFwd.z * walkJoy.y + _joyRight.z * walkJoy.x) * moveSpd * dt;
+      const nextTx = Math.max(-135, Math.min(135, controls.target.x + dx));
+      const nextTz = Math.max(-155, Math.min(165, controls.target.z + dz));
+      const adx = nextTx - controls.target.x, adz = nextTz - controls.target.z;
+      controls.target.x = nextTx; controls.target.z = nextTz;
+      camera.position.x += adx; camera.position.z += adz;
+    }
     controls.update();
   }
 
@@ -8383,7 +8802,10 @@ window.__yanwaiDebug = {
     walkPos.set(x, 0, z); walkYaw = walkYawTarget = yaw; walkPitch = walkPitchTarget = pitch; walkTarget = null; walkMarker.visible = false;
   },
   setWalkView: (thirdPerson) => setWalkViewMode(thirdPerson),
-  setJoy: (x, y) => { walkJoy.active = (Math.hypot(x, y) > 0.05); walkJoy.x = x; walkJoy.y = y; },
+  setJoy: (x, y) => { walkJoy.active = (Math.hypot(x, y) > 0.05); walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active) { if (tourOn) setTour(false, true); if (fpvOn) setFpv(false); } },
+  getCam: () => ({ cam: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))], tgt: [Number(controls.target.x.toFixed(2)), Number(controls.target.y.toFixed(2)), Number(controls.target.z.toFixed(2))] }),
+  getSoccerState: () => ({ ball: [Number(soccerMatch.bx.toFixed(2)), Number(soccerMatch.by.toFixed(2)), Number(soccerMatch.bz.toFixed(2))], mode: soccerMatch.mode, carrier: soccerMatch.carrier, players: soccerPlayers.map((p) => ({ x: Number(p.sX.toFixed(2)), z: Number(p.sZ.toFixed(2)), yaw: Number(p.sYaw.toFixed(2)), pos: p.sPos })) }),
+  getDormRoadPeople: () => students.filter((s) => s.role === 'dorm').map((s) => ({ x: Number(s.g.position.x.toFixed(2)), z: Number(s.g.position.z.toFixed(2)), blocked: isWalkBlocked(s.g.position.x, s.g.position.z, 0.34, false) })),
   isBlocked: (x, z) => isWalkBlocked(x, z),
   setSimDay: (d) => { simDay = d; },
   setMapOpen: (on) => setMapOpen(on),

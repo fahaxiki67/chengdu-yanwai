@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=38" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=38" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=39" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=39" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=39">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -55,7 +55,7 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 点「漫步」WASD或点路面自由逛校园 · 点击建筑看老照片</span>
+        <span class="campus-tip">左下摇杆前后左右移 · 拖动旋转 · 滚轮/双指缩放 · 点「漫步」自由逛校园 · 点建筑看老照片</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">▶ 播放 · 水边的阿狄丽娜</button>
@@ -76,11 +76,7 @@
               <button type="button" data-weather="snow" class="w-snow" title="切换冬日雪景（冷褐冬树、全校屋顶与树冠积雪、雪花纷飞）">❄ 冬雪</button>
               <button type="button" data-weather="rain" class="w-rain" title="切换刮风雷雨（周二默认雷雨，雨天自动撑伞）">⛈ 雷雨</button>
             </div>
-            <div class="pill-group cam-group" role="group" aria-label="镜头操作">
-              <button id="btnReset" title="回到默认全景">归位</button>
-              <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
-              <button id="btnPan" title="左键拖动平移">平移</button>
-            </div>
+            <button id="btnReset" class="btn-pill btn-reset" title="回到默认全景">归位</button>
             <div class="pill-group era-group" role="group" aria-label="年代切换">
               <button id="eraOld" class="active" title="点击切换至昔日盐外 2011–2020">昔日盐外 2011–2020</button>
               <button id="eraNew" title="点击切换至今日盐外 2021–2026">今日盐外 2021–2026</button>
@@ -190,17 +186,6 @@
             </div>
           </div>
 
-          <!-- 左下角漫步专属虚拟小摇杆（支持边推边高俯角朝前漫步，与轻点路面/WASD/右侧划屏环视完美共存） -->
-          <div id="walkJoystick" class="walk-joystick" aria-label="漫步方向虚拟小摇杆">
-            <div class="walk-joy-base">
-              <span class="walk-joy-arr up">▲</span>
-              <span class="walk-joy-arr dn">▼</span>
-              <span class="walk-joy-arr lt">◀</span>
-              <span class="walk-joy-arr rt">▶</span>
-              <div id="walkJoyKnob" class="walk-joy-knob"></div>
-            </div>
-          </div>
-
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
               <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
@@ -216,6 +201,17 @@
               <button type="button" data-spot="canteen">食堂</button>
             </div>
           </div>
+        </div>
+        <!-- 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平平移镜头，漫步模式自动切为操控人物略高俯角漫步！） -->
+        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式按当前朝向前后左右移动，漫步模式操控人物行走">
+          <div class="walk-joy-base">
+            <span class="walk-joy-arr up">▲</span>
+            <span class="walk-joy-arr dn">▼</span>
+            <span class="walk-joy-arr lt">◀</span>
+            <span class="walk-joy-arr rt">▶</span>
+            <div id="walkJoyKnob" class="walk-joy-knob"></div>
+          </div>
+          <span class="walk-joy-lbl" id="walkJoyLbl">移动</span>
         </div>
         <div id="loading">正在还原盐外校园…</div>
       </div>
@@ -468,6 +464,6 @@
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=38"></script>
+<script type="module" src="app.js?v=39"></script>
 </body>
 </html>
