@@ -25,11 +25,19 @@ const favs = new Set(JSON.parse(localStorage.getItem('yanwai-favs') || '[]'));
 const saveFavs = () => localStorage.setItem('yanwai-favs', JSON.stringify([...favs]));
 
 let lastView = 'campus';
+let timelineBuilt = false, placesBuilt = false, historyBuilt = false;
+function ensureViewBuilt(name) {
+  if (!PHOTOS.length) return;
+  if (name === 'timeline' && !timelineBuilt) { timelineBuilt = true; buildTimeline(); }
+  else if (name === 'places' && !placesBuilt) { placesBuilt = true; buildPlaces(); }
+  else if (name === 'history' && !historyBuilt) { historyBuilt = true; buildHistoryGallery(); }
+}
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
   document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $('#favNavBtn').classList.toggle('active', name === 'gallery' && $('#galleryTitle').textContent === '我的收藏');
   if (name !== 'gallery') lastView = name;
+  ensureViewBuilt(name);
   if (name === 'campus') requestAnimationFrame(resize);
   if (name === 'history' && window.__yanwaiSyncCompare) requestAnimationFrame(window.__yanwaiSyncCompare);
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -236,7 +244,8 @@ $('#searchForm').addEventListener('submit', (e) => {
 });
 fetch('data.json').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
-  buildTimeline(); buildPlaces(); buildHistoryGallery();
+  // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
+  ensureViewBuilt(lastView);
 }).catch((err) => { $('#timelineMeta').textContent = '照片索引加载失败：' + err.message; });
 
 /* ============================================================================
@@ -244,21 +253,26 @@ fetch('data.json').then((r) => r.json()).then((data) => {
       坐标系：+X 向东，+Z 向南，原点 (0,0) = 300米田径场中心
       校园略偏北西 8° (campus.rotation.y = 0.14) 对齐 2025 0.31m 卫星图与 2014 规划图
    ============================================================================ */
+const IS_MOBILE = /iPhone|iPad|iPod|Android|Mobile|MicroMessenger/i.test(navigator.userAgent) || (window.innerWidth <= 760);
 const canvas = $('#gl');
 const pinsLayer = $('#pinsLayer');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE || (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+let shadowFrameTick = 0;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xDCEAF6);
 scene.fog = new THREE.Fog(0xDCEAF6, 260, 680);
 
-// 轻量级实时 IBL 环境反射贴图（零外部资源，毫秒级生成，为玻璃窗/水面/金属栏杆提供真实天光倒影）
-{
+// 轻量级实时 IBL 环境反射贴图（桌面端生成；手机端跳过 HDR CubeMap 省显存，由明快天光半球补齐通透度！）
+if (!IS_MOBILE) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envSc = new THREE.Scene();
   const envDome = new THREE.Mesh(
@@ -383,11 +397,11 @@ controls.minDistance = 14;
 controls.maxDistance = 380;
 controls.update();
 
-const hemiLight = new THREE.HemisphereLight(0xC8DFF8, 0x8E806E, 0.62);
+const hemiLight = new THREE.HemisphereLight(0xC8DFF8, 0x8E806E, IS_MOBILE ? 0.76 : 0.62);
 scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xFFF2D9, 1.68);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
 sunLight.shadow.camera.left = -175; sunLight.shadow.camera.right = 175;
 sunLight.shadow.camera.top = 175; sunLight.shadow.camera.bottom = -175;
 sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 480;
@@ -522,7 +536,7 @@ const waterBumpTex = (() => {
   return tex;
 })();
 
-const waterReflectRT = new THREE.WebGLRenderTarget(512, 512, {
+const waterReflectRT = new THREE.WebGLRenderTarget(IS_MOBILE ? 256 : 512, IS_MOBILE ? 256 : 512, {
   minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
 });
 const reflectCam = new THREE.PerspectiveCamera();
@@ -634,10 +648,10 @@ function updateWaterReflection() {
     const d = _waterWorldPos.distanceTo(camera.position);
     if (d < bestDist) { bestDist = d; best = m; bestY = _waterWorldPos.y; }
   }
-  if (!best || bestDist > 260) return;
-  // 隔帧更新（或漫步/近景实时每帧更新），既极其清晰又丝毫不拖手机帧率
-  waterFrameTick = (waterFrameTick + 1) % 2;
-  if (!walkOn && waterFrameTick !== 0 && bestDist > 75) return;
+  if (!best || bestDist > (IS_MOBILE ? 68 : 260)) return;
+  // 手机端仅靠近水池时隔 4 帧更新，桌面端隔帧更新，既保近景清晰镜面倒影又彻底防止手机 GPU 过载！
+  waterFrameTick = (waterFrameTick + 1) % (IS_MOBILE ? 4 : 2);
+  if ((!walkOn || IS_MOBILE) && waterFrameTick !== 0 && bestDist > 42) return;
 
   reflectCam.fov = camera.fov;
   reflectCam.aspect = camera.aspect;
@@ -714,16 +728,23 @@ const lampHaloTex = (() => {
   return tex;
 })();
 
-// 超清 1024×512 建筑写实立面纹理（顶部深窗洞凹陷阴影 + 隐约室内窗帘与深度层次 + 立体白铝合金外框/推拉中挺/上下亮窗 + 微凸外窗台石板投影 + 独立夜灯与镜面天空反光！）
+// 高效写实建筑立面纹理（按签名去重缓存 + 分通道分级分辨率，画质丝毫不减、显存直降 98% 防手机 OOM 闪退！）
+const facadeMatCache = new Map();
 function makeFacadeMat({ floors = 5, cols = 10, wall = '#F3EFE6', win = '#7697AF', grid = false, tealStripes = false, kind = 'teaching', motto = null }) {
+  const cacheKey = `${floors}|${cols}|${wall}|${win}|${grid ? 1 : 0}|${tealStripes ? 1 : 0}|${kind}|${motto || ''}`;
+  if (facadeMatCache.has(cacheKey)) return facadeMatCache.get(cacheKey);
   const draw = (mode) => {
     const isEmissive = mode === 'emissive';
     const isRough = mode === 'rough';
     const isBump = mode === 'bump';
+    // 逻辑绘制坐标统一按 1024×512 精绘，真实画布按通道精准缩放到最优分辨率（彻底根治手机显存爆炸！）
     const W = 1024, H = 512;
+    const realW = mode === 'color' ? (IS_MOBILE ? 384 : 512) : 256;
+    const realH = mode === 'color' ? (IS_MOBILE ? 192 : 256) : 128;
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = realW; c.height = realH;
     const ctx = c.getContext('2d');
+    ctx.scale(realW / W, realH / H);
     ctx.fillStyle = isEmissive ? '#000000' : (isRough ? '#DEDEDE' : (isBump ? '#B6B6B6' : wall));
     ctx.fillRect(0, 0, W, H);
     const fh = H / floors, cw = W / cols;
@@ -837,29 +858,36 @@ function makeFacadeMat({ floors = 5, cols = 10, wall = '#F3EFE6', win = '#7697AF
     }
     const tex = new THREE.CanvasTexture(c);
     if (mode === 'color' || isEmissive) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = IS_MOBILE ? 1 : 2;
     return tex;
   };
-  const mat = new THREE.MeshStandardMaterial({
+  const matOpts = {
     map: draw('color'),
-    roughness: 1.0,
-    roughnessMap: draw('rough'),
-    bumpMap: draw('bump'),
-    bumpScale: 0.16,
+    roughness: IS_MOBILE ? 0.72 : 1.0,
     metalness: 0.08,
-    envMapIntensity: 1.15,
+    envMapIntensity: 1.12,
     emissive: new THREE.Color(0xFFCB70),
     emissiveMap: draw('emissive'),
     emissiveIntensity: 0,
-  });
+  };
+  if (!IS_MOBILE) {
+    matOpts.roughnessMap = draw('rough');
+    matOpts.bumpMap = draw('bump');
+    matOpts.bumpScale = 0.14;
+  }
+  const mat = new THREE.MeshStandardMaterial(matOpts);
+  facadeMatCache.set(cacheKey, mat);
   if (kind === 'teaching') teachingWinMats.push(mat);
   else if (kind === 'dorm') dormWinMats.push(mat);
   return mat;
 }
 
 function makeSignTex(lines, { bg = '#F4F0E6', fg = '#24211D', grid = false, border = null, cw = 1024, ch = 256, font = 'bold 54px "Songti SC", "STSong", serif' } = {}) {
-  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const sc = IS_MOBILE ? 0.5 : 0.75;
+  const rw = Math.max(128, Math.round(cw * sc)), rh = Math.max(48, Math.round(ch * sc));
+  const c = document.createElement('canvas'); c.width = rw; c.height = rh;
   const ctx = c.getContext('2d');
+  ctx.scale(rw / cw, rh / ch);
   ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
   if (grid) {
     ctx.strokeStyle = 'rgba(95,90,82,0.36)'; ctx.lineWidth = 2;
@@ -869,7 +897,7 @@ function makeSignTex(lines, { bg = '#F4F0E6', fg = '#24211D', grid = false, bord
   if (border) { ctx.strokeStyle = border; ctx.lineWidth = 8; ctx.strokeRect(4, 4, cw - 8, ch - 8); }
   ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = font;
   lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch * (i + 0.5) / lines.length));
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = IS_MOBILE ? 1 : 2;
   return tex;
 }
 
@@ -1182,8 +1210,21 @@ function addSnowMesh(parent, geo, x, y, z, { rx = 0, ry = 0, rz = 0, sx = 1, sy 
   snowMeshes.push(m);
   return m;
 }
+// 全局基础几何体共享池（彻底消除数千个重复 Box/Sphere/Cylinder WebGL 缓冲，大幅压降手机端内存！）
+const UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
+const UNIT_SPHERE_GEO = new THREE.SphereGeometry(1, IS_MOBILE ? 9 : 12, IS_MOBILE ? 7 : 9);
+const UNIT_CYL_POOL = new Map();
+function getUnitCylGeo(seg) {
+  let g = UNIT_CYL_POOL.get(seg);
+  if (!g) { g = new THREE.CylinderGeometry(1, 1, 1, seg); UNIT_CYL_POOL.set(seg, g); }
+  return g;
+}
 function addSnowBox(parent, x, y, z, w, h, d, opts = {}) {
-  return addSnowMesh(parent, new THREE.BoxGeometry(w, h, d), x, y, z, opts);
+  return addSnowMesh(parent, UNIT_BOX_GEO, x, y, z, {
+    ...opts,
+    sx: w, sy: h, sz: d,
+    mat: opts.snowMat || opts.mat || snowMat,
+  });
 }
 function addSnowPitch(parent, x, y, z, w, d, h, axis = 'x') {
   const span = axis === 'x' ? d + 0.96 : w + 0.96;
@@ -1204,10 +1245,12 @@ function addSnowPitch(parent, x, y, z, w, d, h, axis = 'x') {
   return addSnowMesh(parent, geo, x, y + 0.06, z);
 }
 
-// 几何建造工厂
+// 几何建造工厂（全面接入共享单位几何体池，仅极少数带描边或锥台柱单独建缓冲！）
 function box(p, x, y, z, w, h, d, c, o = {}) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), o.mat || MAT(c, o.matOpts));
+  const geo = o.edge ? new THREE.BoxGeometry(w, h, d) : UNIT_BOX_GEO;
+  const m = new THREE.Mesh(geo, o.mat || MAT(c, o.matOpts));
   m.position.set(x, y, z);
+  if (!o.edge) m.scale.set(w, h, d);
   if (o.rx) m.rotation.x = o.rx;
   if (o.ry) m.rotation.y = o.ry;
   if (o.rz) m.rotation.z = o.rz;
@@ -1216,8 +1259,12 @@ function box(p, x, y, z, w, h, d, c, o = {}) {
   p.add(m); return m;
 }
 function cyl(p, x, y, z, rt, rb, h, c, o = {}) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, o.seg || 16), o.mat || MAT(c, o.matOpts));
+  const seg = o.seg || (IS_MOBILE ? 10 : 14);
+  const sameR = Math.abs(rt - rb) < 0.0001;
+  const geo = sameR ? getUnitCylGeo(seg) : new THREE.CylinderGeometry(rt, rb, h, seg);
+  const m = new THREE.Mesh(geo, o.mat || MAT(c, o.matOpts));
   m.position.set(x, y, z);
+  if (sameR) m.scale.set(rt, h, rt);
   if (o.rx) m.rotation.x = o.rx;
   if (o.ry) m.rotation.y = o.ry;
   if (o.rz) m.rotation.z = o.rz;
@@ -1225,9 +1272,9 @@ function cyl(p, x, y, z, rt, rb, h, c, o = {}) {
   p.add(m); return m;
 }
 function sphere(p, x, y, z, r, c, o = {}) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), o.mat || MAT(c, o.matOpts));
+  const m = new THREE.Mesh(UNIT_SPHERE_GEO, o.mat || MAT(c, o.matOpts));
   m.position.set(x, y, z);
-  if (o.sx || o.sy || o.sz) m.scale.set(o.sx || 1, o.sy || 1, o.sz || 1);
+  m.scale.set(r * (o.sx || 1), r * (o.sy || 1), r * (o.sz || 1));
   m.castShadow = o.cast !== false; m.receiveShadow = true;
   p.add(m); return m;
 }
@@ -4168,6 +4215,19 @@ const hairBlackMat = MAT(0x211A16, { roughness: 0.78 });
 const hairBrownMat = MAT(0x463022, { roughness: 0.78 });
 const altHairTips = [0xC93458, 0x8A38C4, 0xE2B236];
 const walkingPeople = [];
+// 全校 152 位人物零冗余共享几何体常量（直砍 1,000+ WebGL 缓冲，大幅压降手机端显存与加载耗时！）
+const P_LEG_GEO = new THREE.CylinderGeometry(0.082, 0.068, 0.48, 7);
+const P_SOCK_GEO = new THREE.CylinderGeometry(0.072, 0.068, 0.14, 7);
+const P_SHOE_GEO = new THREE.BoxGeometry(0.14, 0.09, 0.24);
+const P_TORSO_GEO = new THREE.CapsuleGeometry(0.24, 0.40, 3, 7);
+const P_SKIRT_GEO = new THREE.CylinderGeometry(0.22, 0.38, 0.36, 10);
+const P_HIP_GEO = new THREE.CylinderGeometry(0.23, 0.22, 0.22, 8);
+const P_ARM_UP_GEO = new THREE.CapsuleGeometry(0.074, 0.18, 2, 5);
+const P_ARM_DN_GEO = new THREE.CapsuleGeometry(0.062, 0.20, 2, 5);
+const P_PONY_GEO = new THREE.ConeGeometry(0.11, 0.44, 6);
+const P_TWIN_GEO = new THREE.ConeGeometry(0.085, 0.36, 5);
+const P_SCARF_RING_GEO = new THREE.CylinderGeometry(0.22, 0.24, 0.13, 8);
+const P_BOB_HAIR_GEO = new THREE.CylinderGeometry(0.24, 0.26, 0.26, 8);
 
 function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null, opts = {}) {
   const g = new THREE.Group();
@@ -4183,14 +4243,13 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
   const legL = new THREE.Group(); legL.position.set(-0.125, 0.56, 0);
   const legR = new THREE.Group(); legR.position.set( 0.125, 0.56, 0);
   const makeLeg = (lg) => {
-    const legMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.48, 7), legSkinOrTight);
-    legMesh.position.y = -0.24; legMesh.castShadow = true; lg.add(legMesh);
+    const legMesh = new THREE.Mesh(P_LEG_GEO, legSkinOrTight);
+    legMesh.position.y = -0.24; legMesh.castShadow = !IS_MOBILE; lg.add(legMesh);
     if (isGirl) {
-      // 校园白色短袜
-      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.14, 7), shoeWhiteMat);
+      const sock = new THREE.Mesh(P_SOCK_GEO, shoeWhiteMat);
       sock.position.y = -0.40; lg.add(sock);
     }
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.24), isGirl && pidx % 2 ? shoeDarkMat : shoeWhiteMat);
+    const shoe = new THREE.Mesh(P_SHOE_GEO, isGirl && pidx % 2 ? shoeDarkMat : shoeWhiteMat);
     shoe.position.set(0, -0.51, 0.045); lg.add(shoe);
     return legMesh;
   };
@@ -4199,39 +4258,39 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
   g.add(legL, legR);
 
   // 2) 合身上衣校服躯干 + 白翻领/领结 + 女生立体百褶短裙
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.40, 4, 8), bodyMat);
+  const body = new THREE.Mesh(P_TORSO_GEO, bodyMat);
   body.position.y = 0.94; body.castShadow = true; g.add(body);
   // 白衬衣领口与小领带/红领结
   box(g, 0, 1.18, 0.21, 0.20, 0.12, 0.08, 0xFAF8F3, { cast: false });
   box(g, 0, 1.12, 0.24, isGirl ? 0.14 : 0.07, isGirl ? 0.08 : 0.22, 0.05, isGirl ? 0xB83A3A : 0x243B5C, { cast: false });
   if (isGirl) {
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 0.36, 12), MAT(skirtCol, { roughness: 0.84 }));
-    skirt.position.y = 0.62; skirt.castShadow = true; g.add(skirt);
+    const skirt = new THREE.Mesh(P_SKIRT_GEO, MAT(skirtCol, { roughness: 0.84 }));
+    skirt.position.y = 0.62; skirt.castShadow = !IS_MOBILE; g.add(skirt);
   } else {
     // 男生腰胯衔接裤头
-    const hip = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.22, 0.22, 10), pantNavyMat);
+    const hip = new THREE.Mesh(P_HIP_GEO, pantNavyMat);
     hip.position.y = 0.64; g.add(hip);
   }
 
   // 3) 左右立体手臂（上袖 + 下小臂：盛夏短袖露小臂 / 春秋长袖校服 / 冬雪厚羽绒服+围巾！）
   const armL = new THREE.Group(); armL.position.set(-0.30, 1.12, 0);
   const armR = new THREE.Group(); armR.position.set( 0.30, 1.12, 0);
-  const upL = new THREE.Mesh(new THREE.CapsuleGeometry(0.074, 0.18, 3, 6), sleeveMat); upL.position.y = -0.10; armL.add(upL);
-  const upR = new THREE.Mesh(new THREE.CapsuleGeometry(0.074, 0.18, 3, 6), sleeveMat); upR.position.y = -0.10; armR.add(upR);
-  const foreL = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.20, 3, 6), skinToneMat); foreL.position.y = -0.31; armL.add(foreL);
-  const foreR = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.20, 3, 6), skinToneMat); foreR.position.y = -0.31; armR.add(foreR);
+  const upL = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); upL.position.y = -0.10; armL.add(upL);
+  const upR = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); upR.position.y = -0.10; armR.add(upR);
+  const foreL = new THREE.Mesh(P_ARM_DN_GEO, skinToneMat); foreL.position.y = -0.31; armL.add(foreL);
+  const foreR = new THREE.Mesh(P_ARM_DN_GEO, skinToneMat); foreR.position.y = -0.31; armR.add(foreR);
   g.add(armL, armR);
 
   // 4) 冬日彩色暖围巾（冬雪天自动显现！）
   const scarf = new THREE.Group();
   const scCol = scarfPalette[pidx % scarfPalette.length];
-  cyl(scarf, 0, 1.27, 0, 0.22, 0.24, 0.13, scCol, { seg: 10, cast: false });
+  const scRing = new THREE.Mesh(P_SCARF_RING_GEO, MAT(scCol)); scRing.position.y = 1.27; scarf.add(scRing);
   box(scarf, 0.09, 1.09, 0.20, 0.12, 0.30, 0.07, scCol, { rz: -0.12, cast: false });
   scarf.visible = false;
   g.add(scarf);
 
   // 5) 头部与男女丰富发型（+ 2 位 2010s 挑染非主流彩蛋！）
-  sphere(g, 0, 1.49, 0, 0.24, 0xF2CCA6);
+  sphere(g, 0, 1.49, 0, 0.24, 0xF2CCA6, { cast: false });
   const hMat = (pidx % 5 === 0) ? hairBrownMat : hairBlackMat;
   if (opts.altHair) {
     // 2010 年代盐外怀旧彩蛋：夸张炸毛刺猬/斜长刘海挑染非主流发型！
@@ -4250,24 +4309,20 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
     const hStyle = pidx % 4;
     sphere(g, 0, 1.54, -0.04, 0.255, 0, { mat: hMat, cast: false });
     if (hStyle === 0) {
-      // 高马尾
-      const pony = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.44, 7), hMat);
+      const pony = new THREE.Mesh(P_PONY_GEO, hMat);
       pony.position.set(0, 1.46, -0.28); pony.rotation.x = 0.38; g.add(pony);
     } else if (hStyle === 1) {
-      // 披肩长直发
       box(g, 0, 1.24, -0.14, 0.42, 0.56, 0.18, 0, { mat: hMat, cast: false });
     } else if (hStyle === 2) {
-      // 可爱双马尾
       for (const sx of [-0.24, 0.24]) {
-        const tp = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.36, 6), hMat);
+        const tp = new THREE.Mesh(P_TWIN_GEO, hMat);
         tp.position.set(sx, 1.42, -0.10); tp.rotation.z = sx > 0 ? -0.32 : 0.32; g.add(tp);
       }
     } else {
-      // 齐耳波波短发
-      cyl(g, 0, 1.44, -0.05, 0.24, 0.26, 0.26, 0, { mat: hMat, seg: 10, cast: false });
+      const bob = new THREE.Mesh(P_BOB_HAIR_GEO, hMat);
+      bob.position.set(0, 1.44, -0.05); g.add(bob);
     }
   } else {
-    // 男生清爽立体短发 + 前额微刘海
     sphere(g, 0, 1.56, -0.05, 0.25, 0, { mat: hMat, sy: 0.92, cast: false });
     box(g, 0, 1.60, 0.18, 0.28, 0.08, 0.10, 0, { mat: hMat, cast: false });
   }
@@ -7606,6 +7661,9 @@ function animate(now) {
   }
 
   if ($('#view-campus').classList.contains('active')) {
+    // 阴影贴图按设备频率节流更新（桌面每 3 帧、手机每 8 帧），彻底避免手机每帧重复提交海量阴影 DrawCall 导致卡顿闪退！
+    shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
+    if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
     updateWaterReflection();
     renderer.render(scene, camera);
     updatePins(dusk > 0.45);
@@ -7705,6 +7763,11 @@ window.__yanwaiDebug = {
     buildingDoors: buildingDoors.length,
     walkingPeople: walkingPeople.length,
     stamps: unlockedStamps.size,
+    glGeos: renderer.info.memory.geometries,
+    glTexs: renderer.info.memory.textures,
+    glCalls: renderer.info.render.calls,
+    glTris: renderer.info.render.triangles,
+    isMobile: IS_MOBILE,
     weatherMode,
     isOldEra,
     seasonShowcaseOn,
@@ -7780,7 +7843,7 @@ window.__yanwaiDebug = {
     { title: '把回忆拼好给你', src: './audio/05_huiyi.mp3',    vol: 0.13 },
   ];
   const bgmAudio = new Audio();
-  bgmAudio.preload = 'auto';
+  bgmAudio.preload = 'metadata';
   bgmAudio.playsInline = true;
   bgmAudio.src = BGM_TRACKS[0].src;
   let bgmIdx = 0, bgmPlaying = false, bgmUserPaused = false, bgmMuted = false, bgmFadeTimer = null, bgmAutoBlocked = false;

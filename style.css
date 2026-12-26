@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=36") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=37") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=36") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=37") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
