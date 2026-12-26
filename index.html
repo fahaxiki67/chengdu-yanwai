@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=34" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=34" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=35" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=35" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=35">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -55,7 +55,7 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 切换昔日/今日与四季五态 · 点击建筑看老照片</span>
+        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 点「漫步」WASD或点路面自由逛校园 · 点击建筑看老照片</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">▶ 播放 · 水边的阿狄丽娜</button>
@@ -109,7 +109,10 @@
               <button data-speed="5" title="5 倍速快览">5×</button>
             </div>
             <button id="tourBtn" class="btn-pill active" title="自动巡游展示校园各建筑全貌，拖动或缩放随时接管">自动导览</button>
-            <button id="fpvBtn" class="btn-pill btn-fpv" title="切换学生第一视角体验盐外一天">第一视角</button>
+            <div class="pill-group walk-group" role="group" aria-label="第一视角模式">
+              <button id="walkBtn" type="button" class="btn-walk" title="落到地面自由逛盐外：电脑 WASD/鼠标环视，手机拖动转头并轻点路面自动走">🚶 漫步</button>
+              <button id="fpvBtn" type="button" class="btn-fpv" title="第一视角自动跟随学生体验盐外一天">跟拍</button>
+            </div>
             <button id="pinsBtn" class="btn-pill active">标签</button>
             <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片">📷 拍照</button>
           </div>
@@ -126,6 +129,23 @@
         <canvas id="gl"></canvas>
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
+        <div id="walkHud" class="walk-hud" aria-hidden="true">
+          <div class="walk-hud-top">
+            <span id="walkHintText" class="walk-hint">WASD 移动 · Shift 小跑 · 拖动环视 · 轻点路面自动走</span>
+            <button id="walkExitBtn" type="button" class="walk-exit-btn">退出漫步</button>
+          </div>
+          <div class="walk-hud-bottom">
+            <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看老照片 →</button>
+            <div id="walkSpots" class="walk-spots" role="group" aria-label="漫步快捷地标">
+              <button type="button" data-spot="gate">校门</button>
+              <button type="button" data-spot="avenue">林荫道</button>
+              <button type="button" data-spot="middle">中学部</button>
+              <button type="button" data-spot="playground">操场</button>
+              <button type="button" data-spot="pool_lib" id="walkSpotPoolLib">老泳池</button>
+              <button type="button" data-spot="canteen">食堂</button>
+            </div>
+          </div>
+        </div>
         <div id="loading">正在还原盐外校园…</div>
       </div>
 
@@ -376,6 +396,6 @@
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=34"></script>
+<script type="module" src="app.js?v=35"></script>
 </body>
 </html>

@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=34") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=35") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=34") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=35") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -388,7 +388,7 @@ body[data-theme="dark"] .campus-tip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px;
+  gap: 2.5px;
 }
 .pill-group {
   display: inline-flex;
@@ -403,14 +403,20 @@ body[data-theme="dark"] .campus-tip {
 .era-group {
   border: 1.5px solid rgba(36, 79, 69, 0.45);
 }
+.walk-group {
+  border: 1.5px solid rgba(184, 74, 57, 0.42);
+}
 body[data-theme="dark"] .pill-group {
   border-color: rgba(210, 224, 216, 0.26);
+}
+body[data-theme="dark"] .walk-group {
+  border-color: rgba(224, 122, 98, 0.48);
 }
 .pill-group button {
   border: none;
   background: transparent;
-  padding: 4px 6px;
-  font-size: 11.5px;
+  padding: 4px 5px;
+  font-size: 11.2px;
   color: var(--text);
   font-weight: 500;
   white-space: nowrap;
@@ -512,8 +518,8 @@ body[data-theme="dark"] .weather-group button.w-rain { color: #A9C2D6; }
 #clockStatus { color: var(--muted); }
 
 .btn-pill {
-  padding: 4px 6.5px;
-  font-size: 11.5px;
+  padding: 4px 5.5px;
+  font-size: 11.2px;
   font-weight: 500;
   color: var(--text);
   background: var(--surface);
@@ -534,9 +540,13 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
   font-weight: 600;
   box-shadow: 0 1px 4px rgba(24, 52, 44, 0.24);
 }
-.btn-fpv.active {
-  background: var(--warm);
-  color: #FFFFFF;
+.btn-walk {
+  color: var(--warm) !important;
+  font-weight: 600 !important;
+}
+.btn-walk.active, .btn-fpv.active {
+  background: var(--warm) !important;
+  color: #FFFFFF !important;
   border-color: var(--warm);
 }
 
@@ -607,9 +617,13 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
 #gl {
   display: block;
   width: 100%;
-  height: min(65vh, 630px);
-  min-height: 430px;
+  height: min(61vh, 576px);
+  min-height: 420px;
   touch-action: none;
+}
+#stage.is-walking #danmuLayer {
+  top: 48px;
+  opacity: 0.62;
 }
 #pinsLayer {
   position: absolute;
@@ -617,6 +631,110 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
   pointer-events: none;
   overflow: hidden;
   z-index: 2;
+}
+
+/* 自由漫步极简边缘 HUD（仅漫步开启时显现，退出后 3D 画布保持零遮挡） */
+.walk-hud {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 12px 14px;
+}
+.walk-hud.open {
+  display: flex;
+}
+.walk-hud-top {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 96%;
+  padding: 5px 7px 5px 13px;
+  border-radius: 999px;
+  background: rgba(25, 28, 30, 0.64);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 250, 240, 0.22);
+  color: #FAF6EE;
+  font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+.walk-hint {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.walk-exit-btn {
+  border: none;
+  background: var(--warm);
+  color: #FFFFFF;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.walk-exit-btn:hover { filter: brightness(1.08); }
+.walk-hud-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  max-width: 98%;
+}
+.walk-nearby {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 245, 224, 0.34);
+  background: rgba(36, 79, 69, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #FFFDF8;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  cursor: pointer;
+}
+.walk-nearby:hover { filter: brightness(1.08); }
+.walk-spots {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(25, 28, 30, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 250, 240, 0.18);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+.walk-spots button {
+  border: none;
+  background: transparent;
+  color: rgba(255, 251, 244, 0.9);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.walk-spots button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.walk-spots button.active {
+  background: #FFFDF8;
+  color: #244F45;
+  font-weight: 700;
 }
 #danmuLayer {
   position: absolute;
@@ -1629,12 +1747,17 @@ body[data-theme="dark"] .danmu-item.mine {
   }
   .tb-row1::-webkit-scrollbar { display: none; }
   .tb-row1 > * { flex: 0 0 auto; order: 6; }
-  /* 手机端排位优化：五态四季天气 → 昔日/今日双年代 → 星期时钟 → 拍照 → 其余镜头控制 */
+  /* 手机端排位优化：醒目自由漫步/跟拍首位 → 五态四季天气 → 昔日/今日双年代 → 星期时钟 → 拍照 → 其余镜头控制 */
+  .tb-row1 .walk-group { order: 0; }
   .tb-row1 .weather-group { order: 1; }
   .tb-row1 .era-group { order: 2; }
   .tb-row1 .clock-wrap { order: 3; }
   .tb-row1 .btn-snap { order: 4; }
   .tb-row1 .cam-group { order: 7; }
+  .walk-hud { padding: 8px 8px 10px; }
+  .walk-hud-top { font-size: 11px; padding: 4px 6px 4px 10px; }
+  .walk-spots { border-radius: 14px; gap: 3px; padding: 4px; }
+  .walk-spots button { padding: 4px 8px; font-size: 11px; }
   .tb-row2 {
     display: flex;
     overflow-x: auto;
