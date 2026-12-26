@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=33" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=33" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=34" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=34" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=34">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -55,7 +55,7 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 切换昔日/今日与晴花雪雨 · 点击建筑看老照片</span>
+        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 切换昔日/今日与四季五态 · 点击建筑看老照片</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">▶ 播放 · 水边的阿狄丽娜</button>
@@ -64,53 +64,62 @@
       </div>
     </div>
     <div class="campus-frame">
-      <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡 -->
+      <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡（手机端配左右可点箭头与进页轻推回弹提示） -->
       <div class="campus-toolbar">
-        <div class="tb-row1">
-          <div class="pill-group weather-group" id="weatherGroup" role="group" aria-label="校园天气与四季氛围">
-            <button type="button" data-weather="sunny" class="active" title="晴朗校园">☀ 晴朗</button>
-            <button type="button" data-weather="blossom" class="w-blossom" title="切换春日樱花漫天飘落">🌸 飘花</button>
-            <button type="button" data-weather="snow" class="w-snow" title="切换冬日下雪与全校屋顶积雪">❄ 下雪</button>
-            <button type="button" data-weather="rain" class="w-rain" title="切换刮风雷雨（周二默认雷雨，雨天自动撑伞）">⛈ 雷雨</button>
-          </div>
-          <div class="pill-group" role="group" aria-label="镜头操作">
-            <button id="btnReset" title="回到默认全景">归位</button>
-            <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
-            <button id="btnPan" title="左键拖动平移">平移</button>
-          </div>
-          <div class="pill-group era-group" role="group" aria-label="年代切换">
-            <button id="eraOld" class="active" title="点击切换至昔日盐外 2011–2020">昔日盐外 2011–2020</button>
-            <button id="eraNew" title="点击切换至今日盐外 2021–2026">今日盐外 2021–2026</button>
-          </div>
-          <div class="clock-wrap">
-            <div class="clock-pill" aria-label="实时校园时钟与星期">
-              <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看周二雷雨、周五拖箱放学与周日返校）">周一▾</button>
-              <span id="clockTime">07:15</span>
-              <span class="clock-dot">·</span>
-              <span id="clockStatus">上学路上</span>
+        <div class="tb-scroll-wrap" id="tbWrap1">
+          <button type="button" class="tb-arrow tb-arrow-l" aria-label="向左滑动工具栏">‹</button>
+          <div class="tb-row1" id="tbRow1">
+            <div class="pill-group weather-group" id="weatherGroup" role="group" aria-label="四季风景与校园天气">
+              <button type="button" data-weather="blossom" class="w-blossom" title="切换春日樱花（嫩芽新绿与花瓣漫天飘落）">🌸 春樱</button>
+              <button type="button" data-weather="sunny" class="active" title="盛夏晴朗（浓荫绿意，默认状态）">☀ 盛夏</button>
+              <button type="button" data-weather="autumn" class="w-autumn" title="切换金秋落叶（梧桐金黄、爬山虎染红与秋叶飘飞）">🍂 秋叶</button>
+              <button type="button" data-weather="snow" class="w-snow" title="切换冬日雪景（冷褐冬树、全校屋顶与树冠积雪、雪花纷飞）">❄ 冬雪</button>
+              <button type="button" data-weather="rain" class="w-rain" title="切换刮风雷雨（周二默认雷雨，雨天自动撑伞）">⛈ 雷雨</button>
             </div>
-            <div id="dayMenu" class="day-menu" role="menu" aria-hidden="true">
-              <button type="button" data-day="1" class="active">周一 · 上学日</button>
-              <button type="button" data-day="2">周二 · 刮风雷雨</button>
-              <button type="button" data-day="3">周三 · 上学日</button>
-              <button type="button" data-day="4">周四 · 上学日</button>
-              <button type="button" data-day="5">周五 · 下午放学接娃车队</button>
-              <button type="button" data-day="6">周六 · 周末空校</button>
-              <button type="button" data-day="7">周日 · 下午家长送娃返校</button>
+            <div class="pill-group cam-group" role="group" aria-label="镜头操作">
+              <button id="btnReset" title="回到默认全景">归位</button>
+              <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
+              <button id="btnPan" title="左键拖动平移">平移</button>
             </div>
+            <div class="pill-group era-group" role="group" aria-label="年代切换">
+              <button id="eraOld" class="active" title="点击切换至昔日盐外 2011–2020">昔日盐外 2011–2020</button>
+              <button id="eraNew" title="点击切换至今日盐外 2021–2026">今日盐外 2021–2026</button>
+            </div>
+            <div class="clock-wrap">
+              <div class="clock-pill" aria-label="实时校园时钟与星期">
+                <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看周二雷雨、周五拖箱放学与周日返校）">周一▾</button>
+                <span id="clockTime">07:15</span>
+                <span class="clock-dot">·</span>
+                <span id="clockStatus">上学路上</span>
+              </div>
+              <div id="dayMenu" class="day-menu" role="menu" aria-hidden="true">
+                <button type="button" data-day="1" class="active">周一 · 上学日</button>
+                <button type="button" data-day="2">周二 · 刮风雷雨</button>
+                <button type="button" data-day="3">周三 · 上学日</button>
+                <button type="button" data-day="4">周四 · 上学日</button>
+                <button type="button" data-day="5">周五 · 下午放学接娃车队</button>
+                <button type="button" data-day="6">周六 · 周末空校</button>
+                <button type="button" data-day="7">周日 · 下午家长送娃返校</button>
+              </div>
+            </div>
+            <button id="pauseBtn" class="btn-pill">暂停</button>
+            <div class="pill-group speed-group" role="group" aria-label="播放倍速">
+              <button data-speed="1" class="active" title="正常速度">1×</button>
+              <button data-speed="2" title="2 倍速观察">2×</button>
+              <button data-speed="5" title="5 倍速快览">5×</button>
+            </div>
+            <button id="tourBtn" class="btn-pill active" title="自动巡游展示校园各建筑全貌，拖动或缩放随时接管">自动导览</button>
+            <button id="fpvBtn" class="btn-pill btn-fpv" title="切换学生第一视角体验盐外一天">第一视角</button>
+            <button id="pinsBtn" class="btn-pill active">标签</button>
+            <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片">📷 拍照</button>
           </div>
-          <button id="pauseBtn" class="btn-pill">暂停</button>
-          <div class="pill-group speed-group" role="group" aria-label="播放倍速">
-            <button data-speed="1" class="active" title="正常速度">1×</button>
-            <button data-speed="2" title="2 倍速观察">2×</button>
-            <button data-speed="5" title="5 倍速快览">5×</button>
-          </div>
-          <button id="tourBtn" class="btn-pill active" title="自动巡游展示校园各建筑全貌，拖动或缩放随时接管">自动导览</button>
-          <button id="fpvBtn" class="btn-pill btn-fpv" title="切换学生第一视角体验盐外一天">第一视角</button>
-          <button id="pinsBtn" class="btn-pill active">标签</button>
-          <button id="snap3dBtn" type="button" class="btn-pill" title="把当前 3D 校园视角拍成盐外纪念明信片">📷 拍照</button>
+          <button type="button" class="tb-arrow tb-arrow-r" aria-label="向右滑动查看更多按钮">›</button>
         </div>
-        <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
+        <div class="tb-scroll-wrap" id="tbWrap2">
+          <button type="button" class="tb-arrow tb-arrow-l" aria-label="向左滑动时段">‹</button>
+          <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
+          <button type="button" class="tb-arrow tb-arrow-r" aria-label="向右滑动查看更多时段">›</button>
+        </div>
       </div>
 
       <div id="stage">
@@ -154,7 +163,7 @@
     <div class="postcard-banner">
       <div class="postcard-banner-text">
         <strong>🪪 领一张专属「成都盐外纪念明信片」</strong>
-        <span>填上你的届别与寄语，可选樱花校门实拍或直接拍下当前 3D 校园（含飘花/雪景），一键生成 3:4 竖版明信片</span>
+        <span>填上你的届别与寄语，可选樱花校门实拍或直接拍下当前 3D 校园（含春夏秋冬四季与雪景），一键生成 3:4 竖版明信片</span>
       </div>
       <button id="postcardBannerBtn" type="button" class="postcard-banner-btn">立即领取 →</button>
     </div>
@@ -367,6 +376,6 @@
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=33"></script>
+<script type="module" src="app.js?v=34"></script>
 </body>
 </html>

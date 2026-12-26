@@ -526,8 +526,66 @@ const campus = new THREE.Group();
 campus.rotation.y = 0.14;
 world.add(campus);
 
-// 全校屋顶/屋面/树冠积雪统一控制（自动挂入所属建筑组，双年代切换严丝合缝零漂浮！）
+// 全校屋顶/屋面/树冠积雪 + 四季皮肤统一控制（双年代切换严丝合缝零漂浮！）
 const snowMeshes = [];
+const foliageItems = [];
+const vineItems = [];
+const blossomNodes = [];
+const springLeafMats = [0x7BC062, 0x8DCA6E, 0x6EB059].map((c) => MAT(c, { roughness: 0.88 }));
+const autumnLeafMats = [0xE5B63B, 0xD98B32, 0xECC852, 0xC66E35, 0xB84E35].map((c) => MAT(c, { roughness: 0.86 }));
+const winterLeafMats = [0x5E6F64, 0x6B756C, 0x7A7369].map((c) => MAT(c, { roughness: 0.90 }));
+const springVineMats = [0x5BA053, 0x6AAE5C].map((c) => MAT(c, { roughness: 0.86 }));
+const autumnVineMats = [0xB84632, 0xCE6438, 0xD98B3E, 0x9E3828].map((c) => MAT(c, { roughness: 0.86 }));
+const winterVineMats = [0x6E645A, 0x7B7065].map((c) => MAT(c, { roughness: 0.90 }));
+let foliageSeed = 0, vineSeed = 0;
+function registerFoliage(mesh) {
+  const idx = foliageSeed++;
+  foliageItems.push({
+    mesh,
+    summerMat: mesh.material,
+    springMat: springLeafMats[idx % springLeafMats.length],
+    autumnMat: autumnLeafMats[idx % autumnLeafMats.length],
+    winterMat: winterLeafMats[idx % winterLeafMats.length],
+  });
+  return mesh;
+}
+function registerVine(mesh) {
+  const idx = vineSeed++;
+  vineItems.push({
+    mesh,
+    summerMat: mesh.material,
+    springMat: springVineMats[idx % springVineMats.length],
+    autumnMat: autumnVineMats[idx % autumnVineMats.length],
+    winterMat: winterVineMats[idx % winterVineMats.length],
+  });
+  return mesh;
+}
+function registerBlossom(mesh) {
+  blossomNodes.push({ mesh, baseScale: mesh.scale.clone() });
+  return mesh;
+}
+let campusLawnMat = null;
+function applySeasonTheme(mode) {
+  const season = mode === 'blossom' ? 'spring' : (mode === 'autumn' ? 'autumn' : (mode === 'snow' ? 'winter' : 'summer'));
+  for (const f of foliageItems) {
+    f.mesh.material = season === 'spring' ? f.springMat : (season === 'autumn' ? f.autumnMat : (season === 'winter' ? f.winterMat : f.summerMat));
+  }
+  for (const v of vineItems) {
+    v.mesh.material = season === 'spring' ? v.springMat : (season === 'autumn' ? v.autumnMat : (season === 'winter' ? v.winterMat : v.summerMat));
+  }
+  for (const b of blossomNodes) {
+    const show = season === 'spring' || season === 'summer';
+    b.mesh.visible = show;
+    if (show) {
+      const k = season === 'spring' ? 1.16 : 1.0;
+      b.mesh.scale.set(b.baseScale.x * k, b.baseScale.y * k, b.baseScale.z * k);
+    }
+  }
+  if (campusLawnMat) {
+    const col = season === 'spring' ? 0xBBE09E : (season === 'autumn' ? 0xD2CB9B : (season === 'winter' ? 0xB9C5B7 : 0xC5D5B8));
+    campusLawnMat.color.setHex(col);
+  }
+}
 const snowMat = MAT(0xF6F9FC, { roughness: 0.90, metalness: 0.02 });
 const snowSoftMat = MAT(0xEEF4FA, { roughness: 0.92, transparent: true, opacity: 0.42 });
 const snowVillMat = MAT(0xEEF4FA, { roughness: 0.92, transparent: true, opacity: 0.56 });
@@ -660,20 +718,22 @@ function tree(p, x, z, o = {}) {
   const leaf = o.leaf ?? (rnd() > 0.55 ? 0x4E7D54 : (rnd() > 0.5 ? 0x5E8E5F : 0x6D9965));
   const r = o.r || (1.8 + rnd() * 0.65);
   const sy = o.willow ? 1.22 : 0.85;
-  sphere(g, 0, th + r * 0.74, 0, r, leaf, { sy });
+  const mainCrown = sphere(g, 0, th + r * 0.74, 0, r, leaf, { sy });
+  if (!o.blossom) registerFoliage(mainCrown);
+  else registerFoliage(mainCrown);
   addSnowMesh(g, snowCapGeo, 0, th + r * 0.74 + 0.08, 0, { sx: r * 1.02, sy: r * sy * 1.02, sz: r * 1.02 });
   if (o.willow) {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      cyl(g, Math.cos(a) * r * 0.75, th + 0.5, Math.sin(a) * r * 0.75, 0.04, 0.12, 2.2, 0x82AB6B, { seg: 5, cast: false });
+      registerFoliage(cyl(g, Math.cos(a) * r * 0.75, th + 0.5, Math.sin(a) * r * 0.75, 0.04, 0.12, 2.2, 0x82AB6B, { seg: 5, cast: false }));
     }
   } else if (o.blossom) {
     for (let i = 0; i < 5; i++) {
-      sphere(g, (rnd() - 0.5) * r * 1.3, th + r * 0.82 + (rnd() - 0.5) * 0.9, (rnd() - 0.5) * r * 1.3, r * 0.44, o.blossom, { cast: false });
+      registerBlossom(sphere(g, (rnd() - 0.5) * r * 1.3, th + r * 0.82 + (rnd() - 0.5) * 0.9, (rnd() - 0.5) * r * 1.3, r * 0.44, o.blossom, { cast: false }));
     }
   } else if (r > 1.7) {
     // 副树冠球增强浓密自然树影
-    sphere(g, r * 0.48, th + r * 0.55, r * 0.3, r * 0.62, leaf, { cast: false });
+    registerFoliage(sphere(g, r * 0.48, th + r * 0.55, r * 0.3, r * 0.62, leaf, { cast: false }));
   }
   return g;
 }
@@ -749,7 +809,8 @@ const F = {
   s.moveTo(-54, -96); s.lineTo(44, -96); s.lineTo(50, -34); s.lineTo(52, 56);
   s.lineTo(56, 118); s.lineTo(36, 134); s.lineTo(-14, 134); s.lineTo(-22, 74);
   s.lineTo(-56, 56); s.lineTo(-56, -42); s.closePath();
-  const lawn = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.58, bevelEnabled: false }), MAT(0xC5D5B8, { roughness: 0.94 }));
+  campusLawnMat = MAT(0xC5D5B8, { roughness: 0.94 });
+  const lawn = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.58, bevelEnabled: false }), campusLawnMat);
   lawn.rotation.x = Math.PI / 2; lawn.position.y = 0.55; lawn.receiveShadow = true;
   campus.add(lawn);
   // 下雪天草坪柔和薄雪薄霜层（位于道路 0.57 与操场 0.61 下方，仅轻覆草坪！）
@@ -974,9 +1035,9 @@ let flagRed, flagSchool, flagGate;
     cyl(bigTreeG, 0, 2.2, 0, 0.36, 0.48, 2.9, 0x4E3B2B, { seg: 10 });
     cyl(bigTreeG, 0.55, 3.6, -0.35, 0.18, 0.28, 2.4, 0x4E3B2B, { seg: 8, rz: -0.45, rx: -0.25 });
     cyl(bigTreeG, -0.55, 3.5, 0.25, 0.18, 0.28, 2.3, 0x4E3B2B, { seg: 8, rz: 0.48, rx: 0.20 });
-    sphere(bigTreeG, 0.2, 5.4, -0.2, 2.9, 0x3A6C3D, { sy: 0.78 });
-    sphere(bigTreeG, 1.55, 5.0, -0.85, 2.0, 0x4A7E48, { sy: 0.72, cast: false });
-    sphere(bigTreeG, -1.25, 4.9, 0.55, 1.9, 0x457844, { sy: 0.74, cast: false });
+    registerFoliage(sphere(bigTreeG, 0.2, 5.4, -0.2, 2.9, 0x3A6C3D, { sy: 0.78 }));
+    registerFoliage(sphere(bigTreeG, 1.55, 5.0, -0.85, 2.0, 0x4A7E48, { sy: 0.72, cast: false }));
+    registerFoliage(sphere(bigTreeG, -1.25, 4.9, 0.55, 1.9, 0x457844, { sy: 0.74, cast: false }));
     addSnowMesh(bigTreeG, snowCapGeo, 0.2, 5.48, -0.2, { sx: 2.95, sy: 2.30, sz: 2.95 });
     addSnowMesh(bigTreeG, snowCapGeo, 1.55, 5.06, -0.85, { sx: 2.04, sy: 1.48, sz: 2.04 });
     addSnowMesh(bigTreeG, snowCapGeo, -1.25, 4.96, 0.55, { sx: 1.94, sy: 1.44, sz: 1.94 });
@@ -1009,7 +1070,7 @@ let flagRed, flagSchool, flagGate;
     [16.2, 29.5, 5.4, 2.9], [18.4, 32.6, 5.0, 2.6], [12.8, 30.2, 4.7, 2.5],
   ]) {
     const tgBig = tree(campus, tx, tz, { h: th, r: tr, leaf: tx < 0 ? 0x366639 : 0x3E7041 });
-    sphere(tgBig, -tr * 0.42, th + tr * 0.52, -tr * 0.25, tr * 0.68, 0x467B48, { cast: false });
+    registerFoliage(sphere(tgBig, -tr * 0.42, th + tr * 0.52, -tr * 0.25, tr * 0.68, 0x467B48, { cast: false }));
   }
 
   // 中学部（高中/初中教学楼，按俯瞰图落在林荫大道西侧 x=-22.2..+5.8，背面紧贴一整排浓密树木掩映！）
@@ -1060,8 +1121,8 @@ let flagRed, flagSchool, flagGate;
   cyl(campus, 15.0, 0.78, 53.2, 1.48, 1.56, 0.46, 0xE2DCD2, { seg: 6 });
   cyl(campus, 15.0, 0.96, 53.2, 1.24, 1.28, 0.16, 0x6E5846, { seg: 6, cast: false });
   const wishTree = tree(campus, 15.0, 53.2, { h: 3.5, r: 2.75, leaf: 0x3D6E41 });
-  sphere(wishTree, -1.35, 5.2, 0.95, 1.75, 0x497E4B, { sy: 0.82, cast: false });
-  sphere(wishTree,  1.25, 5.1, -0.85, 1.65, 0x356439, { sy: 0.84, cast: false });
+  registerFoliage(sphere(wishTree, -1.35, 5.2, 0.95, 1.75, 0x497E4B, { sy: 0.82, cast: false }));
+  registerFoliage(sphere(wishTree,  1.25, 5.1, -0.85, 1.65, 0x356439, { sy: 0.84, cast: false }));
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     box(campus, 15.0 + Math.cos(a) * 1.95, 4.1 + (i % 3) * 0.45, 53.2 + Math.sin(a) * 1.95, 0.14, 0.65, 0.04, 0xE8C39E, { cast: false });
@@ -1304,13 +1365,13 @@ let flagRed, flagSchool, flagGate;
       box(tunG, tx, 1.65, -1.65, 0.18, 3.2, 0.18, 0x5C6E58);
       box(tunG, tx, 1.65,  1.65, 0.18, 3.2, 0.18, 0x5C6E58);
     }
-    box(tunG, 0, 3.25, 0, 12.2, 0.36, 3.8, 0x2F6636);
+    registerVine(box(tunG, 0, 3.25, 0, 12.2, 0.36, 3.8, 0x2F6636));
     addSnowBox(tunG, 0, 3.96, 0, 12.1, 0.28, 3.6);
     const tCols = [0x2C6333, 0x3B783E, 0x4A8B48, 0x24552B];
     for (let vx = -5.8; vx <= 5.8; vx += 1.05) {
-      sphere(tunG, vx, 3.65 + rnd() * 0.25, (rnd() - 0.5) * 1.4, 1.15 + rnd() * 0.30, tCols[Math.floor(rnd() * tCols.length)], { sy: 0.72, cast: false });
-      sphere(tunG, vx, 2.75, -1.78, 0.58, 0x3D7A41, { sy: 1.35, cast: false });
-      sphere(tunG, vx, 2.75,  1.78, 0.58, 0x356E39, { sy: 1.35, cast: false });
+      registerVine(sphere(tunG, vx, 3.65 + rnd() * 0.25, (rnd() - 0.5) * 1.4, 1.15 + rnd() * 0.30, tCols[Math.floor(rnd() * tCols.length)], { sy: 0.72, cast: false }));
+      registerVine(sphere(tunG, vx, 2.75, -1.78, 0.58, 0x3D7A41, { sy: 1.35, cast: false }));
+      registerVine(sphere(tunG, vx, 2.75,  1.78, 0.58, 0x356E39, { sy: 1.35, cast: false }));
     }
     priG.add(tunG);
   }
@@ -1329,8 +1390,8 @@ let flagRed, flagSchool, flagGate;
   box(corrG, -36.2, 4.05, 32.8, 6.9, 0.10, 3.9, 0x487A70);
   for (let vx = -39.0; vx <= -33.4; vx += 1.3) {
     for (const vz of [30.85, 34.75]) {
-      sphere(corrG, vx, 4.28, vz, 0.40 + rnd() * 0.16, rnd() > 0.4 ? 0x3D7A42 : 0x528E4F, { sy: 0.72, cast: false });
-      if (rnd() > 0.4) sphere(corrG, vx + 0.2, 3.65, vz, 0.26, 0x4A8548, { sy: 1.35, cast: false });
+      registerVine(sphere(corrG, vx, 4.28, vz, 0.40 + rnd() * 0.16, rnd() > 0.4 ? 0x3D7A42 : 0x528E4F, { sy: 0.72, cast: false }));
+      if (rnd() > 0.4) registerVine(sphere(corrG, vx + 0.2, 3.65, vz, 0.26, 0x4A8548, { sy: 1.35, cast: false }));
     }
   }
   priG.add(corrG);
@@ -1569,10 +1630,10 @@ const staffParkingCars = [];
     // 盖顶与前后檐口垂满浓密翠绿爬山虎叶簇（1:1 对照俯瞰图深绿爬山虎顶！）
     const pVineCols = [0x2F6637, 0x3E7B43, 0x4E8E4E, 0x295A31];
     for (let vx = -4.4; vx <= 4.6; vx += 0.92) {
-      sphere(pCorrG, vx, 3.45 + rnd() * 0.18, 3.50 + (rnd() - 0.5) * 1.1, 0.72 + rnd() * 0.26, pVineCols[Math.floor(rnd() * pVineCols.length)], { sy: 0.62, cast: false });
+      registerVine(sphere(pCorrG, vx, 3.45 + rnd() * 0.18, 3.50 + (rnd() - 0.5) * 1.1, 0.72 + rnd() * 0.26, pVineCols[Math.floor(rnd() * pVineCols.length)], { sy: 0.62, cast: false }));
       if (rnd() > 0.28) {
-        sphere(pCorrG, vx, 2.75 - rnd() * 0.32, 2.38, 0.34, 0x458046, { sy: 1.45, cast: false }); // 朝水池面垂落藤帘
-        sphere(pCorrG, vx, 2.82 - rnd() * 0.28, 4.62, 0.30, 0x3D7640, { sy: 1.35, cast: false }); // 朝内院面垂落藤帘
+        registerVine(sphere(pCorrG, vx, 2.75 - rnd() * 0.32, 2.38, 0.34, 0x458046, { sy: 1.45, cast: false })); // 朝水池面垂落藤帘
+        registerVine(sphere(pCorrG, vx, 2.82 - rnd() * 0.28, 4.62, 0.30, 0x3D7640, { sy: 1.35, cast: false })); // 朝内院面垂落藤帘
       }
     }
     pondG.add(pCorrG);
@@ -1846,14 +1907,14 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   const qiliCols = [0xFAF7EA, 0xF5EFC8, 0xFFFFFF];
   for (let vz = -16.0; vz <= 15.2; vz += 1.35) {
     // 顶檐蓬松爬山虎绿簇
-    sphere(wCorrG, -7.0 + (rnd() - 0.5) * 0.4, 4.45 + rnd() * 0.25, vz, 0.72 + rnd() * 0.28, vineCols[Math.floor(rnd() * vineCols.length)], { sy: 0.76, cast: false });
-    sphere(wCorrG, -9.5 + (rnd() - 0.5) * 0.3, 4.35 + rnd() * 0.20, vz, 0.58 + rnd() * 0.22, vineCols[Math.floor(rnd() * vineCols.length)], { sy: 0.72, cast: false });
+    registerVine(sphere(wCorrG, -7.0 + (rnd() - 0.5) * 0.4, 4.45 + rnd() * 0.25, vz, 0.72 + rnd() * 0.28, vineCols[Math.floor(rnd() * vineCols.length)], { sy: 0.76, cast: false }));
+    registerVine(sphere(wCorrG, -9.5 + (rnd() - 0.5) * 0.3, 4.35 + rnd() * 0.20, vz, 0.58 + rnd() * 0.22, vineCols[Math.floor(rnd() * vineCols.length)], { sy: 0.72, cast: false }));
     // 沿蓝拱檐口垂落下来的藤蔓帘
     if (rnd() > 0.22) {
-      sphere(wCorrG, -6.85, 3.55 - rnd() * 0.45, vz + 0.2, 0.42 + rnd() * 0.16, 0x4A8849, { sy: 1.55, cast: false });
+      registerVine(sphere(wCorrG, -6.85, 3.55 - rnd() * 0.45, vz + 0.2, 0.42 + rnd() * 0.16, 0x4A8849, { sy: 1.55, cast: false }));
       // 点缀成串奶白色七里香花簇！
-      sphere(wCorrG, -6.62, 4.15 - rnd() * 0.65, vz + (rnd() - 0.5) * 0.5, 0.26 + rnd() * 0.14, qiliCols[Math.floor(rnd() * qiliCols.length)], { cast: false });
-      if (rnd() > 0.45) sphere(wCorrG, -6.72, 4.65, vz - 0.3, 0.22, 0xFFFDF2, { cast: false });
+      registerBlossom(sphere(wCorrG, -6.62, 4.15 - rnd() * 0.65, vz + (rnd() - 0.5) * 0.5, 0.26 + rnd() * 0.14, qiliCols[Math.floor(rnd() * qiliCols.length)], { cast: false }));
+      if (rnd() > 0.45) registerBlossom(sphere(wCorrG, -6.72, 4.65, vz - 0.3, 0.22, 0xFFFDF2, { cast: false }));
     }
   }
   // 折向东无缝衔接小学北翼与圆弧蓝柱廊外缘（贴走泳池南墙与小学北翼间 3.5m 走廊，零穿模！）
@@ -1866,8 +1927,8 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   box(wCorrG, -5.0, 4.16, 14.5, 7.9, 0.34, 3.2, 0, { mat: cTopBlueMat });
   addSnowBox(wCorrG, -5.0, 4.46, 14.5, 8.0, 0.24, 3.3);
   for (let vx = -7.6; vx <= -2.6; vx += 1.4) {
-    sphere(wCorrG, vx, 4.42, 13.1, 0.56, 0x458046, { sy: 0.75, cast: false });
-    sphere(wCorrG, vx, 4.25, 12.9, 0.22, 0xFAF7E8, { cast: false });
+    registerVine(sphere(wCorrG, vx, 4.42, 13.1, 0.56, 0x458046, { sy: 0.75, cast: false }));
+    registerBlossom(sphere(wCorrG, vx, 4.25, 12.9, 0.22, 0xFAF7E8, { cast: false }));
   }
   poolG.add(wCorrG);
   eraOld.add(poolG);
@@ -2649,6 +2710,70 @@ snowFlakeMesh.instanceMatrix.needsUpdate = true;
 if (snowFlakeMesh.instanceColor) snowFlakeMesh.instanceColor.needsUpdate = true;
 snowFlakeMesh.visible = false;
 campus.add(snowFlakeMesh);
+
+// 金秋漫天飘落秋叶粒子系统（460 片银杏金黄/梧桐琥珀/枫红秋叶立体翻飞飘落！）
+const LEAF_COUNT = 460;
+const leafGeo = new THREE.PlaneGeometry(1.58, 0.96);
+const leafMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
+const leafMesh = new THREE.InstancedMesh(leafGeo, leafMat, LEAF_COUNT);
+const leafData = [];
+const leafDummy = new THREE.Object3D();
+const leafPalette = [new THREE.Color(0xF0C23E), new THREE.Color(0xE38E2D), new THREE.Color(0xD15D32), new THREE.Color(0xF5D969)];
+for (let i = 0; i < LEAF_COUNT; i++) {
+  const p = {
+    x: -74 + rnd() * 148,
+    y: 2 + rnd() * 68,
+    z: -95 + rnd() * 238,
+    vx: 3.0 + rnd() * 3.2,
+    vy: 3.4 + rnd() * 3.4,
+    vz: (rnd() - 0.5) * 2.2,
+    rx: rnd() * Math.PI * 2,
+    ry: rnd() * Math.PI * 2,
+    rz: rnd() * Math.PI * 2,
+    spin: 1.6 + rnd() * 2.4,
+    phase: rnd() * Math.PI * 2,
+    scale: 0.80 + rnd() * 0.78,
+  };
+  leafData.push(p);
+  leafMesh.setColorAt(i, leafPalette[i % leafPalette.length]);
+  leafDummy.position.set(p.x, p.y, p.z);
+  leafDummy.rotation.set(p.rx, p.ry, p.rz);
+  leafDummy.scale.setScalar(p.scale);
+  leafDummy.updateMatrix();
+  leafMesh.setMatrixAt(i, leafDummy.matrix);
+}
+leafMesh.instanceMatrix.needsUpdate = true;
+if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;
+leafMesh.visible = false;
+campus.add(leafMesh);
+
+// 秋日林荫大道与操场周边暖金落叶地面散片（仅秋叶态显示，切走瞬间清零！）
+const GROUND_LEAF_COUNT = 320;
+const gLeafGeo = new THREE.PlaneGeometry(1.05, 0.78);
+const gLeafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.92, side: THREE.DoubleSide });
+const autumnGroundMesh = new THREE.InstancedMesh(gLeafGeo, gLeafMat, GROUND_LEAF_COUNT);
+const gLeafZones = [
+  [14.2, 20.6, 46, 108],    // 梧桐林荫大道
+  [18.2, 23.8, -36, 44],    // 操场东主道
+  [-24.6, -19.2, -38, 44],  // 操场西林荫道
+  [-26, 18, 41.2, 46.6],    // 中学部前横干道
+  [4, 34, 111, 123],        // 校门内广场
+];
+for (let i = 0; i < GROUND_LEAF_COUNT; i++) {
+  const zBox = gLeafZones[i % gLeafZones.length];
+  const lx = zBox[0] + rnd() * (zBox[1] - zBox[0]);
+  const lz = zBox[2] + rnd() * (zBox[3] - zBox[2]);
+  leafDummy.position.set(lx, 0.632, lz);
+  leafDummy.rotation.set(-Math.PI / 2, rnd() * Math.PI * 2, 0);
+  leafDummy.scale.setScalar(0.65 + rnd() * 0.85);
+  leafDummy.updateMatrix();
+  autumnGroundMesh.setMatrixAt(i, leafDummy.matrix);
+  autumnGroundMesh.setColorAt(i, leafPalette[i % leafPalette.length]);
+}
+autumnGroundMesh.instanceMatrix.needsUpdate = true;
+if (autumnGroundMesh.instanceColor) autumnGroundMesh.instanceColor.needsUpdate = true;
+autumnGroundMesh.visible = false;
+campus.add(autumnGroundMesh);
 function buildBoltAt(bx, bz) {
   const arr = boltGeo.attributes.position.array;
   let cx = bx, cy = 115, cz = bz;
@@ -3077,7 +3202,7 @@ function shortStatus(m) {
     if (m >= 990 && m < 1090) return '拖箱放学';
     if (m >= 1090) return '周末空校';
   }
-  if (m < 450) return weatherMode === 'rain' ? '撑伞上学' : (weatherMode === 'snow' ? '雪中上学' : '上学路上');
+  if (m < 450) return weatherMode === 'rain' ? '撑伞上学' : (weatherMode === 'snow' ? '雪中上学' : (weatherMode === 'autumn' ? '秋日上学' : '上学路上'));
   if (m < 467) return weatherMode === 'rain' ? '雨天早读' : '升旗仪式';
   if (m < 470.5) return weatherMode === 'rain' ? '雨天早读' : '跑回教室';
   if (m < 540) return '教室早读';
@@ -3225,7 +3350,10 @@ function updateTourBar() {
   if (!el) return;
   const s = TOUR_STOPS[tourIdx];
   if (tourOn) {
-    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(stopLabel(s))}</strong> — ${esc(stopDesc(s))}`;
+    const showBadge = seasonShowcaseOn && seasonShowcaseStep >= 0
+      ? ` · 四季光影 ${seasonShowcaseStep + 1}/${SHOWCASE_SEQ.length}（${SHOWCASE_TITLES[SHOWCASE_SEQ[seasonShowcaseStep]]}）`
+      : '';
+    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(stopLabel(s))}${esc(showBadge)}</strong> — ${esc(stopDesc(s))}`;
   } else if (fpvOn) {
     el.innerHTML = `<strong>第一视角跟随中</strong> · 拖动画面可随时退出跟随并自由环视`;
   } else {
@@ -3248,7 +3376,10 @@ function goTourStop(idx, startTour = true) {
 
 function setTour(on, byUser = false) {
   tourOn = on;
-  if (!on) tourWasUserPaused = byUser;
+  if (!on) {
+    tourWasUserPaused = byUser;
+    if (byUser && seasonShowcaseOn) stopSeasonShowcase();
+  }
   if (on) {
     if (fpvOn) setFpv(false);
     tourElapsed = 0;
@@ -3528,26 +3659,51 @@ function skyAt(m) {
   return { color: _cA.setHex(0x131929), sun: 0.12 };
 }
 
-// 动态四态天气系统（晴朗 / 🌸 飘花 / ❄ 下雪+全校屋顶积雪 / ⛈ 雷雨；周二默认雷雨，顶栏四选一随时一键切换！）
+// 动态五态四季天气系统（🌸 春樱 / ☀ 盛夏 / 🍂 秋叶 / ❄ 冬雪+全校屋顶积雪 / ⛈ 雷雨；支持开屏边导览边电影感快速流转五态！）
 let weatherMode = 'sunny', weatherManual = false;
+const SHOWCASE_SEQ = ['blossom', 'sunny', 'autumn', 'snow', 'rain'];
+const SHOWCASE_TITLES = { blossom: '🌸 春樱', sunny: '☀ 盛夏', autumn: '🍂 秋叶', snow: '❄ 冬雪', rain: '⛈ 雷雨' };
+const SHOWCASE_STEP_SEC = 2.6;
+let seasonShowcaseOn = false, seasonShowcaseElapsed = 0, seasonShowcaseStep = -1;
+function stopSeasonShowcase() {
+  if (!seasonShowcaseOn) return;
+  seasonShowcaseOn = false;
+  seasonShowcaseStep = -1;
+  if (tourReady) updateTourBar();
+}
+function startSeasonShowcase() {
+  seasonShowcaseOn = true;
+  seasonShowcaseElapsed = 0;
+  seasonShowcaseStep = 0;
+  setWeather(SHOWCASE_SEQ[0], false);
+  if (tourReady) updateTourBar();
+}
+
 const _rainTintDay = new THREE.Color(0x9FB1BF), _rainTintNight = new THREE.Color(0x131A28);
 const _snowTintDay = new THREE.Color(0xD8E3EE), _snowTintNight = new THREE.Color(0x1C2738);
+const _springTintDay = new THREE.Color(0xEDF2EC);
+const _autumnTintDay = new THREE.Color(0xEFE1C5);
 const _flashCol = new THREE.Color(0xDCE8F7);
 function setWeather(mode, manual = false) {
-  weatherMode = (mode === 'rain' || mode === 'blossom' || mode === 'snow') ? mode : 'sunny';
+  if (manual) stopSeasonShowcase();
+  weatherMode = (mode === 'rain' || mode === 'blossom' || mode === 'autumn' || mode === 'snow') ? mode : 'sunny';
   weatherManual = manual;
   const isRainNow = weatherMode === 'rain';
   const isBlossomNow = weatherMode === 'blossom';
+  const isAutumnNow = weatherMode === 'autumn';
   const isSnowNow = weatherMode === 'snow';
   document.querySelectorAll('#weatherGroup button').forEach((b) => {
     b.classList.toggle('active', b.dataset.weather === weatherMode);
   });
+  applySeasonTheme(weatherMode);
   rainLines.visible = isRainNow;
   petalMesh.visible = isBlossomNow;
+  leafMesh.visible = isAutumnNow;
+  autumnGroundMesh.visible = isAutumnNow;
   snowFlakeMesh.visible = isSnowNow;
   snowMeshes.forEach((m) => { m.visible = isSnowNow; });
   if (!isRainNow) { lightningBolt.visible = false; lightningFlash = 0; }
-  else { nextLightningAt = performance.now() + 2600 + Math.random() * 3500; }
+  else { nextLightningAt = performance.now() + (seasonShowcaseOn ? 850 : 2600 + Math.random() * 3500); }
   umbrellas.forEach((u) => { u.visible = isRainNow; });
   lastClockStr = '';
 }
@@ -3646,8 +3802,25 @@ function animate(now) {
   const isSchoolActive = isWeekday && !isFriAfterSchool;
   const hasNightStudy = simDay <= 4 || simDay === 7; // 周一～周四 + 周日晚自习！
 
+  // 电影感开屏：边镜头自动导览、边快速流畅过一遍「春樱 → 盛夏 → 秋叶 → 冬雪 → 雷雨」五态，完成后回归盛夏（周二则留雷雨）并继续导览！
+  if (seasonShowcaseOn && tourOn && !fpvOn && $('#view-campus').classList.contains('active')) {
+    seasonShowcaseElapsed += dt;
+    const step = Math.floor(seasonShowcaseElapsed / SHOWCASE_STEP_SEC);
+    if (step >= SHOWCASE_SEQ.length) {
+      seasonShowcaseOn = false;
+      seasonShowcaseStep = -1;
+      if (!weatherManual) setWeather(simDay === 2 ? 'rain' : 'sunny', false);
+      updateTourBar();
+    } else if (step !== seasonShowcaseStep) {
+      seasonShowcaseStep = step;
+      setWeather(SHOWCASE_SEQ[step], false);
+      updateTourBar();
+    }
+  }
+
   const isRain = weatherMode === 'rain';
   const isBlossom = weatherMode === 'blossom';
+  const isAutumn = weatherMode === 'autumn';
   const isSnow = weatherMode === 'snow';
   const sky = skyAt(m);
   const dusk = clamp01((m - 1100) / 65);
@@ -3681,6 +3854,16 @@ function animate(now) {
     sky.color.lerp(sCol, 0.68);
     scene.fog.near = 175; scene.fog.far = 540;
     lightningBolt.visible = false; lightningFlash = 0;
+  } else if (isAutumn) {
+    // 金秋校园：清朗暖金秋阳天色，金黄梧桐与秋红爬山虎更通透温暖！
+    if (dusk < 0.5) sky.color.lerp(_autumnTintDay, 0.42 * (1 - dusk));
+    scene.fog.near = 210; scene.fog.far = 650;
+    lightningBolt.visible = false; lightningFlash = 0;
+  } else if (isBlossom) {
+    // 春日樱花：明快清润春光！
+    if (dusk < 0.5) sky.color.lerp(_springTintDay, 0.34 * (1 - dusk));
+    scene.fog.near = 220; scene.fog.far = 680;
+    lightningBolt.visible = false; lightningFlash = 0;
   } else {
     scene.fog.near = 220; scene.fog.far = 680;
     lightningBolt.visible = false; lightningFlash = 0;
@@ -3688,7 +3871,7 @@ function animate(now) {
   scene.background.copy(sky.color); scene.fog.color.copy(sky.color);
   const sunK = clamp01((m - 435) / (1170 - 435)), ang = Math.PI * (0.14 + sunK * 0.72);
   sunLight.position.set(Math.cos(ang) * 180, Math.max(24, Math.sin(ang) * 165), 95);
-  sunLight.intensity = sky.sun * (isRain ? 0.44 : (isSnow ? 0.74 : 1.0)) + lightningFlash * 1.1;
+  sunLight.intensity = sky.sun * (isRain ? 0.44 : (isSnow ? 0.74 : (isAutumn ? 1.06 : 1.0))) + lightningFlash * 1.1;
   hemiLight.intensity = (0.44 + sky.sun * 0.42) * (isRain ? 0.86 : (isSnow ? 1.12 : 1.0)) + lightningFlash * 0.9;
 
   starMat.opacity = (isRain || isSnow) ? 0 : clamp01((m - 1160) / 45) * 0.85;
@@ -3747,6 +3930,26 @@ function animate(now) {
       petalMesh.setMatrixAt(i, petalDummy.matrix);
     }
     petalMesh.instanceMatrix.needsUpdate = true;
+  } else if (isAutumn) {
+    const secT = now * 0.001;
+    for (let i = 0; i < LEAF_COUNT; i++) {
+      const p = leafData[i];
+      p.x += (p.vx + Math.sin(secT * 0.95 + p.phase) * 2.1) * dt;
+      p.y -= p.vy * dt;
+      p.z += (p.vz + Math.cos(secT * 0.85 + p.phase) * 1.6) * dt;
+      p.rx += p.spin * dt; p.ry += p.spin * 0.9 * dt; p.rz += p.spin * 0.7 * dt;
+      if (p.y < 1.0 || p.x > 82) {
+        p.x = -76 + Math.random() * 144;
+        p.y = 58 + Math.random() * 18;
+        p.z = -95 + Math.random() * 238;
+      }
+      leafDummy.position.set(p.x, p.y, p.z);
+      leafDummy.rotation.set(p.rx, p.ry, p.rz);
+      leafDummy.scale.setScalar(p.scale);
+      leafDummy.updateMatrix();
+      leafMesh.setMatrixAt(i, leafDummy.matrix);
+    }
+    leafMesh.instanceMatrix.needsUpdate = true;
   } else if (isSnow) {
     const secT = now * 0.001;
     for (let i = 0; i < SNOW_COUNT; i++) {
@@ -4335,8 +4538,10 @@ function animate(now) {
     const dv = Number(q.get('day'));
     if (dv >= 1 && dv <= 7) setDay(dv, false);
   }
+  const hasCustomWeather = Boolean(q.get('weather'));
   if (q.get('weather') === 'rain') setWeather('rain', true);
   else if (q.get('weather') === 'blossom') setWeather('blossom', true);
+  else if (q.get('weather') === 'autumn') setWeather('autumn', true);
   else if (q.get('weather') === 'snow') setWeather('snow', true);
   else if (q.get('weather') === 'sunny') setWeather('sunny', true);
   if (q.get('pins') === '0') {
@@ -4375,6 +4580,9 @@ function animate(now) {
   if (tourOn) {
     _tStartPos.copy(camera.position);
     _tStartTgt.copy(controls.target);
+    if (!hasCustomWeather && !q.get('cam') && q.get('intro') !== '0' && !paused && !fpvOn) {
+      startSeasonShowcase();
+    }
   }
   updateTourBar();
 }
@@ -4384,8 +4592,72 @@ window.__yanwaiDebug = {
   setCam: (x, y, z, tx, ty, tz) => { setTour(false, true); camera.position.set(x, y, z); controls.target.set(tx, ty, tz); controls.update(); },
   setPins: (v) => { pinsVisible = v; $('#pinsBtn').classList.toggle('active', v); if (!v) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); },
   showView,
-  stats: () => ({ photos: PHOTOS.length, snowMeshes: snowMeshes.length, weatherMode, isOldEra }),
+  stats: () => ({
+    photos: PHOTOS.length,
+    snowMeshes: snowMeshes.length,
+    foliageItems: foliageItems.length,
+    vineItems: vineItems.length,
+    weatherMode,
+    isOldEra,
+    seasonShowcaseOn,
+  }),
 };
+
+/* ---------- [14.5] 手机端横滑工具栏三合一引导（左右渐隐 + 可点翻页箭头 + 首次进页 1.4 秒一次性轻推回弹） ---------- */
+{
+  const setups = [
+    { wrap: $('#tbWrap1'), scroller: $('#tbRow1') },
+    { wrap: $('#tbWrap2'), scroller: $('#periodBar') },
+  ];
+  let userTouchedBar = false;
+  function syncScrollArrows(wrap, scroller) {
+    if (!wrap || !scroller) return;
+    const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+    if (maxScroll <= 4) {
+      wrap.classList.remove('has-left', 'has-right');
+      return;
+    }
+    wrap.classList.toggle('has-left', scroller.scrollLeft > 6);
+    wrap.classList.toggle('has-right', scroller.scrollLeft < maxScroll - 6);
+  }
+  setups.forEach(({ wrap, scroller }) => {
+    if (!wrap || !scroller) return;
+    const btnL = wrap.querySelector('.tb-arrow-l');
+    const btnR = wrap.querySelector('.tb-arrow-r');
+    const update = () => syncScrollArrows(wrap, scroller);
+    scroller.addEventListener('scroll', update, { passive: true });
+    scroller.addEventListener('pointerdown', () => { userTouchedBar = true; }, { passive: true });
+    scroller.addEventListener('touchstart', () => { userTouchedBar = true; }, { passive: true });
+    if (btnL) btnL.addEventListener('click', () => { userTouchedBar = true; scroller.scrollBy({ left: -180, behavior: 'smooth' }); });
+    if (btnR) btnR.addEventListener('click', () => { userTouchedBar = true; scroller.scrollBy({ left: 180, behavior: 'smooth' }); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(update).observe(scroller);
+    window.addEventListener('resize', update);
+    requestAnimationFrame(update);
+  });
+
+  // 仅手机端可横滑时：进页停顿 1.1 秒后，轻轻向左滑出 54px 再柔和弹回（全长 1.4 秒、仅演一次，触屏即停！）
+  function runOncePeek(scroller) {
+    if (!scroller || userTouchedBar) return;
+    if (scroller.scrollWidth - scroller.clientWidth <= 20) return;
+    const dist = Math.min(56, scroller.scrollWidth - scroller.clientWidth);
+    const t0 = performance.now(), dur = 1400;
+    function step(now) {
+      if (userTouchedBar) return;
+      const k = Math.min(1, (now - t0) / dur);
+      // 正弦钟形曲线：0 -> dist -> 0 柔和往返
+      const ease = Math.sin(k * Math.PI);
+      scroller.scrollLeft = Math.round(dist * ease * ease);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  setTimeout(() => {
+    if (window.innerWidth <= 600 && !userTouchedBar) {
+      runOncePeek($('#tbRow1'));
+      setTimeout(() => runOncePeek($('#periodBar')), 320);
+    }
+  }, 1100);
+}
 
 /* ---------- [15] 极轻校园背景轻音乐（保留 5 首原序与音量均衡，升级为播放/暂停 + 独立一键静音 + 下一首三控，静音同步雷声） ---------- */
 {
@@ -4670,7 +4942,7 @@ window.__yanwaiDebug = {
     return lines;
   }
 
-  const WEATHER_LABEL = { sunny: '晴朗', blossom: '春日飘花', snow: '冬日雪景', rain: '刮风雷雨' };
+  const WEATHER_LABEL = { blossom: '春日樱花', sunny: '盛夏晴朗', autumn: '金秋落叶', snow: '冬日雪景', rain: '刮风雷雨' };
 
   async function renderPostcard() {
     const seq = ++renderSeq;
