@@ -4,8 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>成都盐外 · 时光影集</title>
-<meta name="description" content="成都盐道街中学外语学校 3D 校园与十余年时光影集：昔日盐外 2011–2020 / 今日盐外 2021–2026">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23244F45'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23F6F2EA'%3E盐%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="og-cover.jpg">
+<meta name="description" content="成都盐道街中学外语学校 3D 双年代校园、校史今昔与 8,374 张时光影集：昔日盐外 2011–2020 / 今日盐外 2021–2026">
+<meta property="og:type" content="website">
+<meta property="og:title" content="成都盐外 · 时光影集">
+<meta property="og:description" content="从林荫道到操场跑道，3D 双年代校园、今昔对照与 8,374 张校园记忆">
+<meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
+<meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=33" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=33" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=33">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -15,13 +25,13 @@
   <div class="header-inner">
     <div class="brand-row">
       <div class="brand-text">
-        <div class="brand-sub">成都市盐道街中学外语学校</div>
+        <div class="brand-sub">成都市盐道街中学外语学校 · 2002 建校 · 机场路土桥段 76 号</div>
         <h1>成都盐外 · 时光影集</h1>
-        <p class="brand-tagline">从林荫道到操场跑道，翻开十余年间的校园记忆</p>
+        <p class="brand-tagline">从林荫道到操场跑道，翻开二十余载校园记忆</p>
       </div>
       <div class="header-tools">
         <form id="searchForm" class="search-box" role="search">
-          <input id="searchInput" type="search" placeholder="搜活动，如：运动会 / 成人礼" aria-label="搜索照片标题">
+          <input id="searchInput" type="search" placeholder="搜活动/年份，如：运动会 2019" aria-label="搜索照片标题、分类或年份">
           <button type="submit" class="btn-soft">搜索</button>
         </form>
         <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
@@ -33,6 +43,8 @@
       <button data-view="campus" class="active">3D 校园</button>
       <button data-view="timeline">时光轴</button>
       <button data-view="places">逛地方</button>
+      <button data-view="history">校史今昔</button>
+      <button id="postcardNavBtn" type="button" class="tab-postcard" title="填届别写寄语，一键生成 3:4 盐外纪念明信片">🪪 领明信片</button>
     </nav>
   </div>
 </header>
@@ -43,10 +55,11 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">支持手动拖动旋转 · 滚轮缩放 · 切换昔日/今日与周一至周日 · 点击建筑看老照片</span>
+        <span class="campus-tip">拖动旋转 · 滚轮缩放 · 切换昔日/今日与晴花雪雨 · 点击建筑看老照片</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
-        <button id="bgmToggle" type="button" class="bgm-btn" title="点击开启或暂停背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">♪ 轻音乐 · 水边的阿狄丽娜</button>
+        <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">▶ 播放 · 水边的阿狄丽娜</button>
+        <button id="bgmMute" type="button" class="bgm-mute" title="一键静音或恢复声音（同步静音雷声）" aria-label="静音开关">🔇 静音</button>
         <button id="bgmNext" type="button" class="bgm-next" title="切换下一首轻音乐" aria-label="切换下一首">⏭</button>
       </div>
     </div>
@@ -54,6 +67,12 @@
       <!-- 外部两行紧凑工具栏：100% 在 3D 画布外，画布内零按钮遮挡 -->
       <div class="campus-toolbar">
         <div class="tb-row1">
+          <div class="pill-group weather-group" id="weatherGroup" role="group" aria-label="校园天气与四季氛围">
+            <button type="button" data-weather="sunny" class="active" title="晴朗校园">☀ 晴朗</button>
+            <button type="button" data-weather="blossom" class="w-blossom" title="切换春日樱花漫天飘落">🌸 飘花</button>
+            <button type="button" data-weather="snow" class="w-snow" title="切换冬日下雪与全校屋顶积雪">❄ 下雪</button>
+            <button type="button" data-weather="rain" class="w-rain" title="切换刮风雷雨（周二默认雷雨，雨天自动撑伞）">⛈ 雷雨</button>
+          </div>
           <div class="pill-group" role="group" aria-label="镜头操作">
             <button id="btnReset" title="回到默认全景">归位</button>
             <button id="btnRotate" class="active" title="左键拖动旋转">旋转</button>
@@ -65,7 +84,7 @@
           </div>
           <div class="clock-wrap">
             <div class="clock-pill" aria-label="实时校园时钟与星期">
-              <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看周五拖箱放学与周日返校）">周一▾</button>
+              <button id="dayBtn" type="button" class="day-chip" title="点击切换周一至周日（看周二雷雨、周五拖箱放学与周日返校）">周一▾</button>
               <span id="clockTime">07:15</span>
               <span class="clock-dot">·</span>
               <span id="clockStatus">上学路上</span>
@@ -89,6 +108,7 @@
           <button id="tourBtn" class="btn-pill active" title="自动巡游展示校园各建筑全貌，拖动或缩放随时接管">自动导览</button>
           <button id="fpvBtn" class="btn-pill btn-fpv" title="切换学生第一视角体验盐外一天">第一视角</button>
           <button id="pinsBtn" class="btn-pill active">标签</button>
+          <button id="snap3dBtn" type="button" class="btn-pill" title="把当前 3D 校园视角拍成盐外纪念明信片">📷 拍照</button>
         </div>
         <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
       </div>
@@ -100,7 +120,7 @@
         <div id="loading">正在还原盐外校园…</div>
       </div>
 
-      <!-- 外部底栏：导览站台提示、手动跳站与发弹幕（100% 在 3D 画布外零遮挡） -->
+      <!-- 外部底栏：导览站台提示、手动跳站与届别弹幕（100% 在 3D 画布外零遮挡） -->
       <div class="campus-footerbar">
         <div class="tour-bar">
           <button id="tourPrev" class="mini-nav" title="上一处建筑" aria-label="上一处建筑">‹</button>
@@ -108,9 +128,9 @@
           <span id="tourText" class="tour-text">自动导览中 · 拖动旋转或滚轮缩放可随时接管</span>
         </div>
         <form id="danmuForm" class="danmu-bar">
-          <button id="weatherBtn" type="button" class="mini-pill weather-btn" title="点击切换晴朗与刮风雷雨（周二默认雷雨，雨天师生自动撑伞并伴随电闪轻雷）">☀ 晴朗</button>
           <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
-          <input id="danmuInput" type="text" maxlength="36" placeholder="发条弹幕留念，回车即飘出…" aria-label="输入弹幕内容">
+          <input id="danmuGrade" class="danmu-grade" type="text" maxlength="10" placeholder="届别(选填)" aria-label="你的届别，如高2011届">
+          <input id="danmuInput" type="text" maxlength="36" placeholder="写一句给盐外的话，回车飘出…" aria-label="输入弹幕内容">
           <button type="submit" class="mini-pill mini-send">发送</button>
         </form>
       </div>
@@ -119,12 +139,24 @@
     <!-- 3D 框外最下方：成都盐外真实校史时间轴（多行统一字号、缓速纵向滚动，鼠标悬停或轻触可暂停细读） -->
     <div id="historyTicker" class="history-ticker" title="鼠标悬停或轻触可暂停阅读校史">
       <div class="history-head">
-        <span class="history-badge">盐外校史</span>
-        <span class="history-sub">2002–2026 办学大事记（悬停或轻触暂停）</span>
+        <div class="history-head-left">
+          <span class="history-badge">盐外校史</span>
+          <span class="history-sub">2002–2026 办学大事记（悬停或轻触暂停）</span>
+        </div>
+        <button id="openHistoryBtn" type="button" class="history-more-btn">查看今昔对照与校史 →</button>
       </div>
       <div class="history-viewport">
         <div id="historyTrack" class="history-track"></div>
       </div>
+    </div>
+
+    <!-- 显眼暖纸明信片邀请横幅：一键生成 3:4 盐外纪念明信片 -->
+    <div class="postcard-banner">
+      <div class="postcard-banner-text">
+        <strong>🪪 领一张专属「成都盐外纪念明信片」</strong>
+        <span>填上你的届别与寄语，可选樱花校门实拍或直接拍下当前 3D 校园（含飘花/雪景），一键生成 3:4 竖版明信片</span>
+      </div>
+      <button id="postcardBannerBtn" type="button" class="postcard-banner-btn">立即领取 →</button>
     </div>
   </section>
 
@@ -148,6 +180,84 @@
       <p>按校园地标慢慢逛，每一处都是真景实拍。</p>
     </div>
     <div id="placeGrid" class="place-grid"></div>
+  </section>
+
+  <!-- 校史今昔（新增独立主视图：今昔对照滑块 + 旧影精选 + 2002–2026 编年大事记） -->
+  <section id="view-history" class="view">
+    <div class="section-head">
+      <h2>廿余载盐外 · 校史与今昔</h2>
+      <p>2002 年在机场路土桥段 76 号启航，从红瓦老校门、露天六泳道老泳池到樱花三开间牌坊与下沉式图书馆，一砖一瓦记录着几代盐外人的青春。</p>
+    </div>
+
+    <div class="history-hero">
+      <div class="hist-stat"><strong>2002 年</strong><span>机场路土桥段 76 号建校</span></div>
+      <div class="hist-stat"><strong>十二年一贯</strong><span>小学 · 初中 · 高中 · 国际部</span></div>
+      <div class="hist-stat"><strong>2021 年春</strong><span>老泳池焕新为下沉图书馆</span></div>
+      <div class="hist-stat"><strong>2022 年</strong><span>转设公办划归双流区</span></div>
+    </div>
+
+    <!-- 穿越二十余载：昔日盐外 ↔ 今日盐外 左右拖动今昔对比 -->
+    <div class="compare-section" id="thenNowSection">
+      <div class="hist-subhead">
+        <h3>穿越二十余载 · 今昔对照</h3>
+        <div class="compare-tabs" id="compareTabs" role="tablist">
+          <button type="button" data-pair="0" class="active">老校门 ↔ 樱花新校门</button>
+          <button type="button" data-pair="1">旧图书馆 ↔ 下沉新馆内景</button>
+          <button type="button" data-pair="2">老泳池 ↔ 下沉馆（3D 同机位）</button>
+          <button type="button" data-pair="3">2015 林荫道 ↔ 2022 林荫道</button>
+        </div>
+      </div>
+      <div class="compare-stage" id="compareStage">
+        <img id="compareAfter" class="compare-img" src="photos/landmarks/lm_002.webp" alt="今日盐外">
+        <div id="compareBeforeWrap" class="compare-before-wrap" style="width:50%;">
+          <img id="compareBefore" class="compare-img compare-img-before" src="photos/landmarks/lm_010.webp" alt="昔日盐外">
+        </div>
+        <div id="compareDivider" class="compare-divider" style="left:50%;" aria-hidden="true"><span class="compare-knob">‹ ›</span></div>
+        <span id="compareLabelLeft" class="compare-tag left">2002 · 红瓦门房老校门</span>
+        <span id="compareLabelRight" class="compare-tag right">2019 · 三开间牌坊与樱花夹道</span>
+        <input id="compareRange" class="compare-range" type="range" min="4" max="96" value="50" aria-label="左右拖动对比昔日盐外与今日盐外">
+      </div>
+      <p id="compareTip" class="compare-tip">左右拖动中间滑块，一眼跨越昔日盐外与今日盐外；欢迎校友通过右上角「投稿老照片」补充更多无水印旧照与下沉图书馆外景实拍。</p>
+    </div>
+
+    <div class="hist-subhead">
+      <h3>老校与地标旧影精选</h3>
+      <span>点击任意照片看大图</span>
+    </div>
+    <div id="historyGallery" class="photo-grid history-gallery"></div>
+
+    <div class="hist-subhead">
+      <h3>办学大事记（2002–2026）</h3>
+      <span>关键时间节点一览</span>
+    </div>
+    <div id="historyTimelineFull" class="history-timeline"></div>
+
+    <div class="history-trio">
+      <article class="hist-card">
+        <h3>盐外校训与育人理念</h3>
+        <p class="hist-card-meta">知行合一 · 适融有道</p>
+        <blockquote class="anthem-quote">
+          知而获智，智达高远；<br>
+          修身立德，德识双馨。
+        </blockquote>
+        <p class="hist-card-note">办学理念「关爱若盐，适融有道」，行政楼楼顶蓝底金字「关怀心灵、关注个性、和谐整合、成就未来」陪伴了一届又一届盐外学子。</p>
+      </article>
+
+      <article class="hist-card">
+        <h3>双年代校园变迁印记</h3>
+        <ul class="motto-list">
+          <li><strong>昔日盐外（2011–2020）：</strong>红瓦门房与棕褐影壁、露天六泳道老泳池、蓝顶爬山虎风雨走廊、临时板房小卖部、原美乐幼儿园与小黄校车。</li>
+          <li><strong>今日盐外（2021–2026）：</strong>三开间灰石牌坊与孔子广场樱花道、下沉式现代化图书馆与红电话亭、蓝色文化拱廊、盐外附小北楼群。</li>
+        </ul>
+        <p class="hist-card-note">在首页 3D 校园顶部可随时一键切换两个年代，连同屋顶积雪也会严丝合缝跟随年代变化。</p>
+      </article>
+
+      <article class="hist-card">
+        <h3>校友共建 · 老照片征集</h3>
+        <p class="hist-card-text">本站共收录 8,374 张校园照片（涵盖 2002–2026 年），仍持续向各届校友征集无水印老校门、露天泳池、下沉图书馆外景、宿舍食堂与毕业老照片。</p>
+        <p class="hist-card-note"><a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">点此进入校友老照片投稿通道 →</a>（仅管理员审核入库，不直接公开）</p>
+      </article>
+    </div>
   </section>
 
   <!-- 通用相册（事件 / 地标 / 搜索 / 收藏） -->
@@ -193,11 +303,70 @@
   <button id="lbNext" class="lb-btn lb-next" aria-label="下一张">›</button>
 </div>
 
+<!-- 盐外校友纪念明信片生成弹窗 -->
+<div id="cardModal" class="card-modal" aria-hidden="true" role="dialog" aria-label="成都盐外校友纪念明信片">
+  <div class="card-dialog">
+    <div class="card-dialog-head">
+      <div>
+        <h3>领取你的盐外纪念明信片</h3>
+        <p>3:4 暖纸竖版 · 适配朋友圈与小红书晒图</p>
+      </div>
+      <button id="cardCloseBtn" type="button" class="btn-icon" aria-label="关闭">✕</button>
+    </div>
+    <div class="card-dialog-body">
+      <div class="card-preview-col">
+        <img id="cardPreviewImg" class="card-preview-img" alt="成都盐外纪念明信片预览">
+        <p class="card-save-hint">电脑可点右侧按钮保存；手机 / 微信直接长按上方图片存相册</p>
+      </div>
+      <div class="card-form-col">
+        <label class="card-field">
+          <span>你的届别或身份</span>
+          <input id="cardGrade" type="text" maxlength="14" value="盐外校友" placeholder="如：高2011届、初2015届">
+        </label>
+        <div class="card-quick-row" id="cardGradePresets">
+          <button type="button" data-val="高2011届">高2011届</button>
+          <button type="button" data-val="高2018届">高2018届</button>
+          <button type="button" data-val="初2015届">初2015届</button>
+          <button type="button" data-val="盐外校友">盐外校友</button>
+        </div>
+
+        <div class="card-field">
+          <span>选择明信片画面</span>
+          <div class="card-scene-chips" id="cardSceneChips">
+            <button type="button" data-scene="3d">当前 3D 校园</button>
+            <button type="button" data-scene="photos/landmarks/lm_002.webp" class="active">樱花新校门</button>
+            <button type="button" data-scene="photos/landmarks/lm_030.webp">音乐厅与红花</button>
+            <button type="button" data-scene="photos/landmarks/lm_056.webp">蓝色文化拱廊</button>
+            <button type="button" data-scene="photos/landmarks/lm_003.webp">孔子像牌坊</button>
+            <button type="button" data-scene="photos/landmarks/compare_pool_3d_old.webp">3D 露天老泳池</button>
+            <button type="button" data-scene="photos/landmarks/compare_lib_3d_new.webp">3D 下沉图书馆</button>
+          </div>
+        </div>
+
+        <label class="card-field">
+          <span>写一句给母校的话</span>
+          <textarea id="cardQuote" rows="2" maxlength="48" placeholder="写一句想对盐外或老同学说的话…">离开盐外多年，归来仍是梧桐道下的少年。</textarea>
+        </label>
+        <div class="card-quick-row" id="cardQuotePresets">
+          <button type="button" data-val="离开盐外多年，归来仍是梧桐道下的少年。">归来仍是少年</button>
+          <button type="button" data-val="夏天的六条泳道，空气里全是爬山虎和七里香的味儿。">露天老泳池</button>
+          <button type="button" data-val="当年盼着周五拖箱子冲向校门，现在好想再走回寝室一次。">拖箱子放学</button>
+          <button type="button" data-val="知而获智，智达高远；修身立德，德识双馨。">盐外校训</button>
+        </div>
+
+        <div class="card-actions">
+          <button id="cardDownloadBtn" type="button" class="btn-primary-card">保存高清明信片（PNG）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <footer class="site-footer">
   <p class="footer-motto">成都盐外 · 时光影集 · 知而获智，智达高远，修身立德，德识双馨 · <a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">校友老照片投稿 / 联系我们</a></p>
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=32"></script>
+<script type="module" src="app.js?v=33"></script>
 </body>
 </html>
