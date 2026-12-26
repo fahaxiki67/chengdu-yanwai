@@ -1930,63 +1930,63 @@ let flagRed, flagSchool, flagGate;
     registerFoliage(sphere(tgBig, -tr * 0.42, th + tr * 0.52, -tr * 0.25, tr * 0.68, 0x467B48, { cast: false }));
   }
 
-  // 中学部（高中/初中教学楼，按俯瞰图落在林荫大道西侧 x=-22.2..+5.8，背面紧贴一整排浓密树木掩映！）
-  const midG = makeBlock(campus, { x: -8.2, z: 54, w: 28, h: 14.5, d: 10.0, floors: 5, cols: 12, wall: '#F5F2EB', win: '#7292A8', tealStripes: true, kind: 'teaching' });
-  // 1:1 卫星图：高中教学楼背面（南侧墙后）一整排茂密高大树木与绿篱灌木墙挡着，告别光秃秃！
+  // 中学部（高中/初中教学楼，严格 1:1 对照 2025 卫星图与 2014 规划图：中心 x=-0.5 正对十字喷水池与操场中轴线，东端紧贴行政楼蓝白格广场，背面紧贴一整排浓密树木掩映！）
+  const midG = makeBlock(campus, { x: -0.5, z: 54, w: 26.4, h: 14.5, d: 10.0, floors: 5, cols: 12, wall: '#F5F2EB', win: '#7292A8', tealStripes: true, kind: 'teaching' });
+  // 1:1 卫星图：高中教学楼背面（南侧墙后）一整排茂密高大树木与绿篱灌木墙挡着，最东止于 x=10.0 严避林荫道西矮围墙(x=11.4)！
   for (const [bx, bz, bh, br] of [
-    [-22.2, 61.6, 3.6, 2.3], [-17.8, 61.2, 4.1, 2.5], [-13.2, 61.8, 3.8, 2.4],
-    [-8.6,  61.2, 4.2, 2.6], [-4.0,  61.8, 3.9, 2.4], [0.6,   61.2, 4.0, 2.5], [5.2, 61.8, 3.5, 2.2],
-    [-19.8, 65.2, 3.4, 2.2], [-11.0, 65.4, 3.8, 2.4], [-1.8,  65.2, 3.6, 2.3], [4.2, 65.4, 3.3, 2.1],
+    [-13.2, 61.6, 3.6, 2.3], [-9.2, 61.2, 4.1, 2.5], [-5.2, 61.8, 3.8, 2.4],
+    [-1.2,  61.2, 4.2, 2.6], [2.8,  61.8, 3.9, 2.4], [6.8,  61.2, 4.0, 2.5], [10.0, 61.8, 3.5, 2.1],
+    [-11.2, 65.2, 3.4, 2.2], [-4.6, 65.4, 3.8, 2.4], [2.0,  65.2, 3.6, 2.3], [8.2,  65.4, 3.3, 2.1],
   ]) {
     tree(campus, bx, bz, { h: bh, r: br, leaf: Math.abs(Math.round(bx)) % 2 ? 0x3B6D3F : 0x487C49 });
   }
-  registerShrub(box(campus, -8.2, 1.15, 60.0, 28.6, 1.2, 1.4, 0x2F5E35, { cast: false })); // 墙脚常绿密灌木带
-  addSnowBox(campus, -8.2, 1.82, 60.0, 28.6, 0.14, 1.42);
-  // 正对操场北立面：实心门廊平台 + 柱前 4 级落地石台阶 + 铁艺大门 + 扁平白色小屋檐门厅 + 金字「中学部」招牌红横幅
-  box(campus, -8.2, 0.55 + 0.32, 48.0, 10.2, 0.64, 2.4, 0xDFD7C8); // 门廊实心平台（z=46.8..49.2）
-  addSolidStairs(campus, { x: -8.2, z: 46.8, baseY: 0.55, width: 10.2, steps: 4, totalH: 0.64, depth: 1.45, dirZ: -1, color: 0xDFD7C8 });
-  box(campus, -8.2, 4.15, 47.9, 10.5, 0.38, 2.6, 0xFBF8F2);
-  addSnowBox(campus, -8.2, 4.46, 47.9, 10.62, 0.24, 2.72);
+  registerShrub(box(campus, -0.5, 1.15, 60.0, 26.8, 1.2, 1.4, 0x2F5E35, { cast: false })); // 墙脚常绿密灌木带
+  addSnowBox(campus, -0.5, 1.82, 60.0, 26.8, 0.14, 1.42);
+  // 正对十字喷水池与操场中轴线的北立面大门厅：实心门廊平台 + 柱前 4 级落地石台阶 + 扁平白色小屋檐门厅 + 金字「中学部」招牌红横幅
+  box(campus, -0.5, 0.55 + 0.32, 48.0, 10.2, 0.64, 2.4, 0xDFD7C8); // 门廊实心平台（z=46.8..49.2）
+  addSolidStairs(campus, { x: -0.5, z: 46.8, baseY: 0.55, width: 10.2, steps: 4, totalH: 0.64, depth: 1.45, dirZ: -1, color: 0xDFD7C8 });
+  box(campus, -0.5, 4.15, 47.9, 10.5, 0.38, 2.6, 0xFBF8F2);
+  addSnowBox(campus, -0.5, 4.46, 47.9, 10.62, 0.24, 2.72);
   // 中学部北大门已由下方 addRealisticDoor 统一构建微敞玻璃双开门+暖亮门厅（不再放实心黑板挡门！）
   const midBanner = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 0.75), new THREE.MeshStandardMaterial({ map: makeSignTex(['中 学 部'], { bg: '#C6342A', fg: '#F7DC78', cw: 512, ch: 96, font: 'bold 56px "Songti SC", serif' }) }));
-  midBanner.position.set(-8.2, 4.17, 46.58); midBanner.rotation.y = Math.PI; campus.add(midBanner);
-  for (const sx of [-4.4, 4.4]) cyl(campus, -8.2 + sx, 2.62, 46.95, 0.18, 0.18, 2.95, 0xFBF8F2, { seg: 8 });
-  for (const sx of [-14.6, -1.8]) {
+  midBanner.position.set(-0.5, 4.17, 46.58); midBanner.rotation.y = Math.PI; campus.add(midBanner);
+  for (const sx of [-4.4, 4.4]) cyl(campus, -0.5 + sx, 2.62, 46.95, 0.18, 0.18, 2.95, 0xFBF8F2, { seg: 8 });
+  for (const sx of [-6.9, 5.9]) {
     box(campus, sx, 0.78, 47.6, 2.4, 0.45, 2.2, 0xD6CEC0, { cast: false });
     registerShrub(sphere(campus, sx, 1.35, 47.6, 0.85, 0x3D6A40, { sy: 0.78, cast: false }));
   }
-  tree(campus, -16.8, 47.4, { leaf: 0x629659, blossom: 0xF4A6BE, r: 1.9, h: 1.9 });
-  tree(campus, 0.4, 47.4, { leaf: 0x629659, blossom: 0xF4A6BE, r: 1.9, h: 1.9 });
+  tree(campus, -9.1, 47.4, { leaf: 0x629659, blossom: 0xF4A6BE, r: 1.9, h: 1.9 });
+  tree(campus, 8.1, 47.4, { leaf: 0x629659, blossom: 0xF4A6BE, r: 1.9, h: 1.9 });
 
-  // 东侧门：实心门廊平台 + 5 级矮石台阶 + 2023 航拍 `v1_31s.jpg` 东立面贯通顶底「深蓝玻璃竖向楼梯间通窗」+ 不锈钢扶手 + 素净统一浅米白与蓝白格无缝衔接广场 + 枝繁叶茂许愿大树！
-  box(campus, 6.75, 0.55 + 0.38, 53.6, 1.9, 0.76, 6.4, 0xEAE4D9); // 东侧门实心门廊平台（x=5.8..7.7）
-  addSolidStairs(campus, { x: 7.7, z: 53.6, baseY: 0.55, width: 6.4, steps: 5, totalH: 0.76, depth: 1.85, dirX: 1, color: 0xEAE4D9 });
+  // 东侧门（紧贴行政楼蓝白格广场西边沿，留足林荫大道 x=17.5 南北畅通空间！）：实心门廊平台 + 5 级矮石台阶 + 深蓝玻璃竖向楼梯间通窗 + 不锈钢扶手 + 东南角许愿大树！
+  box(campus, 13.45, 0.55 + 0.38, 53.6, 1.5, 0.76, 6.2, 0xEAE4D9); // 东侧门实心门廊平台（x=12.7..14.2）
+  addSolidStairs(campus, { x: 14.2, z: 53.6, baseY: 0.55, width: 6.2, steps: 5, totalH: 0.76, depth: 1.40, dirX: 1, color: 0xEAE4D9 });
   // 中学部东侧门由下方 addRealisticDoor 统一换装微敞双开玻璃大门（彻底撤除旧实心黑盒！）
-  box(campus, 5.88, 9.65, 53.6, 0.16, 10.6, 2.6, 0x3C6A8C, { matOpts: { roughness: 0.22, metalness: 0.25 } }); // 东立面贯通蓝玻璃竖向楼梯窗（照 `lm_013.webp` & `v1_31s.jpg`！）
-  for (const ly of [6.4, 9.2, 12.0]) box(campus, 5.94, ly, 53.6, 0.08, 0.12, 2.65, 0xE8E4DC, { cast: false });
-  box(campus, 6.8, 4.25, 53.6, 2.2, 0.32, 6.6, 0xFBF8F2);
-  addSnowBox(campus, 6.8, 4.53, 53.6, 2.32, 0.22, 6.72);
-  for (const sz of [50.7, 56.5]) cyl(campus, 7.55, 2.74, sz, 0.12, 0.12, 2.86, 0xFBF8F2, { seg: 6 });
+  box(campus, 12.78, 9.65, 53.6, 0.16, 10.6, 2.6, 0x3C6A8C, { matOpts: { roughness: 0.22, metalness: 0.25 } }); // 东立面贯通蓝玻璃竖向楼梯窗（照 `lm_013.webp` & `v1_31s.jpg`！）
+  for (const ly of [6.4, 9.2, 12.0]) box(campus, 12.84, ly, 53.6, 0.08, 0.12, 2.65, 0xE8E4DC, { cast: false });
+  box(campus, 13.55, 4.25, 53.6, 1.85, 0.32, 6.4, 0xFBF8F2);
+  addSnowBox(campus, 13.55, 4.53, 53.6, 1.98, 0.22, 6.52);
+  for (const sz of [50.8, 56.4]) cyl(campus, 14.15, 2.74, sz, 0.12, 0.12, 2.86, 0xFBF8F2, { seg: 6 });
   const hrMat = MAT(0xD5DCE2, { metalness: 0.72, roughness: 0.28 });
-  for (const hz of [50.48, 56.72]) {
-    box(campus, 8.62, 1.72, hz, 2.02, 0.06, 0.06, 0, { mat: hrMat, rz: -0.39 });
-    cyl(campus, 7.72, 1.74, hz, 0.035, 0.035, 0.86, 0, { mat: hrMat, seg: 6 });
-    cyl(campus, 9.52, 0.98, hz, 0.035, 0.035, 0.86, 0, { mat: hrMat, seg: 6 });
+  for (const hz of [50.58, 56.62]) {
+    box(campus, 14.90, 1.72, hz, 1.58, 0.06, 0.06, 0, { mat: hrMat, rz: -0.48 });
+    cyl(campus, 14.22, 1.74, hz, 0.035, 0.035, 0.86, 0, { mat: hrMat, seg: 6 });
+    cyl(campus, 15.58, 0.98, hz, 0.035, 0.035, 0.86, 0, { mat: hrMat, seg: 6 });
   }
-  // 与周边行政楼广场、操场主道色调完全统一的素净浅米白广场地坪（不再铺深灰/米黄变色棋盘格！）
-  box(campus, 13.8, 0.57, 53.6, 12.6, 0.08, 10.6, 0xE8E1D4, { cast: false });
-  // 中学部东侧特别高大葱郁的「许愿大树」（树冠舒展高大，树下仅留干净紧凑的浅石小树池，地面保持原色不变！）
-  cyl(campus, 15.0, 0.78, 53.2, 1.48, 1.56, 0.46, 0xE2DCD2, { seg: 6 });
-  cyl(campus, 15.0, 0.96, 53.2, 1.24, 1.28, 0.16, 0x6E5846, { seg: 6, cast: false });
-  const wishTree = tree(campus, 15.0, 53.2, { h: 3.5, r: 2.75, leaf: 0x3D6E41 });
-  registerFoliage(sphere(wishTree, -1.35, 5.2, 0.95, 1.75, 0x497E4B, { sy: 0.82, cast: false }));
-  registerFoliage(sphere(wishTree,  1.25, 5.1, -0.85, 1.65, 0x356439, { sy: 0.84, cast: false }));
+  // 与周边行政楼蓝白格广场、林荫大道色调统一的素净浅米白衔接广场地坪
+  box(campus, 16.4, 0.57, 53.6, 8.4, 0.08, 10.6, 0xE8E1D4, { cast: false });
+  // 中学部东南角特别高大葱郁的「许愿大树」（紧靠教学楼东南广场绿荫角，不挡东侧门与林荫大道！）
+  cyl(campus, 14.1, 0.78, 60.1, 1.40, 1.48, 0.46, 0xE2DCD2, { seg: 6 });
+  cyl(campus, 14.1, 0.96, 60.1, 1.18, 1.22, 0.16, 0x6E5846, { seg: 6, cast: false });
+  const wishTree = tree(campus, 14.1, 60.1, { h: 3.5, r: 2.65, leaf: 0x3D6E41 });
+  registerFoliage(sphere(wishTree, -1.25, 5.2, 0.90, 1.65, 0x497E4B, { sy: 0.82, cast: false }));
+  registerFoliage(sphere(wishTree,  1.15, 5.1, -0.80, 1.55, 0x356439, { sy: 0.84, cast: false }));
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    box(campus, 15.0 + Math.cos(a) * 1.95, 4.1 + (i % 3) * 0.45, 53.2 + Math.sin(a) * 1.95, 0.14, 0.65, 0.04, 0xE8C39E, { cast: false });
+    box(campus, 14.1 + Math.cos(a) * 1.85, 4.1 + (i % 3) * 0.45, 60.1 + Math.sin(a) * 1.85, 0.14, 0.65, 0.04, 0xE8C39E, { cast: false });
   }
 
-  registerClickable(midG, { title: '中学部教学楼', filter: F.middle, pinName: '中学部', pinPos: [-12, 18.5, 54], pinColor: '#244F45', priority: 10, tier: 1 });
+  registerClickable(midG, { title: '中学部教学楼', filter: F.middle, pinName: '中学部', pinPos: [-0.5, 18.5, 54], pinColor: '#244F45', priority: 10, tier: 1 });
   registerClickable(pavG, { title: '师魂亭 · 校园景观', filter: F.lm('campus'), pinName: '师魂亭', pinPos: [15.0, 6.2, 35.6], pinColor: '#B84A39', priority: 7, tier: 2 });
 }
 
@@ -3945,7 +3945,7 @@ function addWaySign(x, z, lines, ry = 0) {
   campus.add(g);
 }
 addWaySign(14.8, 109.5, ['↑ 梧桐大道 · 操场', '← 音乐厅  → 停车场'], 0);
-addWaySign(14.6, 51.5,  ['← 中学部 · 实验楼', '↑ 300米操场  → 行政楼'], 0);
+addWaySign(15.6, 46.4,  ['← 中学部 · 实验楼', '↑ 300米操场  → 行政楼'], 0);
 addWaySign(-19.2, 34.5, ['↑ 图书馆 · 一二食堂', '← 小学部  → 田径场'], 0);
 
 // 操场南广场东/西两侧带顶微发光玻璃宣传橱窗（夜间柔光亮起）
@@ -3969,7 +3969,7 @@ addWaySign(-19.2, 34.5, ['↑ 图书馆 · 一二食堂', '← 小学部  → �
 // 全校自由漫步防穿模碰撞表（严格对应 campus 局部坐标，双年代各自精准生效！）
 for (const c of [
   // 中学部、行政楼、国际部、小学部、实验楼、洗手间、食堂、男女生公寓、音乐厅、主席台、师魂亭
-  [-22.6,  6.2,  48.6,  59.4, 'both'], // 中学部主楼
+  [-14.1, 13.1,  48.6,  59.4, 'both'], // 中学部主楼（正对十字喷水池与操场中轴线！）
   [ 24.4, 47.6,  29.2,  54.8, 'both'], // 行政楼
   [ 25.6, 36.4,  -8.0,  19.0, 'both'], // 国际部双楼
   [ 27.8, 36.2, -14.8,  -8.2, 'both'], // 体育室
@@ -4580,8 +4580,8 @@ function makeUmbrella(color, transparent = false) {
     });
   };
 
-  // ① 中学部北立面（5 层 × 12 列，精确落窗心，避开底楼大门 4..7 列！）
-  const midSpec = { x: -8.2, z: 54, w: 28, h: 14.5, d: 10.0, floors: 5, cols: 12, tealStripes: true };
+  // ① 中学部北立面（5 层 × 12 列，随主楼同步平移至 x=-0.5，严丝合缝贴窗心，避开底楼大门 4..7 列！）
+  const midSpec = { x: -0.5, z: 54, w: 26.4, h: 14.5, d: 10.0, floors: 5, cols: 12, tealStripes: true };
   [
     [1, 1, 'left'], [1, 3, 'right'], [1, 8, 'left'], [1, 10, 'right'],
     [2, 2, 'left'], [2, 5, 'right'], [2, 7, 'left'], [2, 10, 'left'],
@@ -4680,8 +4680,8 @@ const buildingDoors = [];
     else campus.add(dg);
     buildingDoors.push({ x, z, name, msg, era });
   };
-  addRealisticDoor({ x: -8.2,  y: 1.18, z: 48.94, rotY: Math.PI,     w: 4.4, h: 2.75, name: '中学部教学楼', msg: '🚪 已到中学部教学楼大门口！目前仅开放室外校园漫步，室内教室暂未建模（点下方可翻看中学部实拍老照片～）' });
-  addRealisticDoor({ x: 5.86,  y: 1.31, z: 53.6,  rotY: Math.PI / 2, w: 4.2, h: 2.75, name: '中学部东侧门', msg: '🚪 已到中学部东门！目前仅支持室外漫步，教室室内暂未开放（点下方可看中学部老照片～）' });
+  addRealisticDoor({ x: -0.5,  y: 1.18, z: 48.94, rotY: Math.PI,     w: 4.4, h: 2.75, name: '中学部教学楼', msg: '🚪 已到中学部教学楼大门口！正前方就是十字喷水池和操场，室内教室暂未开放（点下方可翻看中学部实拍老照片～）' });
+  addRealisticDoor({ x: 12.76, y: 1.31, z: 53.6,  rotY: Math.PI / 2, w: 4.2, h: 2.75, name: '中学部东侧门', msg: '🚪 已到中学部东门！出去就是行政楼蓝白格广场，目前仅支持室外漫步（点下方可看中学部老照片～）' });
   addRealisticDoor({ x: 26.44, y: 1.35, z: 42.0,  rotY: -Math.PI/2,  w: 4.8, h: 2.85, name: '行政楼',       msg: '🚪 已到行政楼大门厅！目前仅开放室外校园漫步，室内展厅与图书馆书架暂未开放（点下方可看实拍老照片～）' });
   addRealisticDoor({ x: 26.05, y: 0.62, z: 12.0,  rotY: -Math.PI/2,  w: 3.8, h: 2.55, name: '国际部南楼',   msg: '🚪 已到国际部大门口！目前仅支持室外漫步，教室室内暂未开放（点下方可看国际部实拍老照片～）' });
   addRealisticDoor({ x: 26.05, y: 0.62, z: -1.5,  rotY: -Math.PI/2,  w: 3.4, h: 2.55, name: '国际部北楼',   msg: '🚪 已到国际部北楼门口！目前仅支持室外漫步，点下方可看国际部实拍老照片～' });
@@ -4995,7 +4995,7 @@ for (let slot = 0; slot < 36; slot++) {
   const flagX = -5.5 + c * 3.8;
   const flagZ = -13.5 + block * 11.5 + r * 2.5;
   // 按方阵分配各自教学楼大门（解散后全员跟主角一起冲回中学部/小学部/国际部教室，绝不瞬间消失！）
-  let doorX = -4 + (c - 1.5) * 3.2, doorZ = 44.5;
+  let doorX = -0.5 + (c - 1.5) * 2.8, doorZ = 44.5;
   if (block === 0 && c < 2) { doorX = -22; doorZ = 4 + r * 4; }
   else if (block === 0 && c >= 2) { doorX = 21; doorZ = 2 + r * 4; }
   const isPeSlot = peCount < 16;
@@ -5015,7 +5015,7 @@ for (const [idx, fz] of [[-10.8], [10.8]].entries()) {
   const g = makePerson(0xFAF8F3, 0.94);
   box(g, 0, 0.92, 0.18, 0.16, 0.65, 0.32, 0xD23028, { rz: 0.45 });
   g.position.set(-16.8, 0.58, fz[0]); g.rotation.y = -Math.PI / 2;
-  flagGuards.push({ g, fz: fz[0], doorX: -8 + idx * 8, doorZ: 44.5 });
+  flagGuards.push({ g, fz: fz[0], doorX: -3.5 + idx * 6.0, doorZ: 44.5 });
 }
 // 12 名打篮球同学（北左场 4 人 + 北右场 4 人 + 南球场 4 人，初始化即站在对应球场球旁，与 3 颗篮球严格一一绑定！）
 for (const [court, zx, zz, rx, rz, sp] of [
@@ -5455,28 +5455,28 @@ const PERIODS = [
   { start: 1320, end: 1350, range: '22:00–22:30', name: '熄灯' },
 ];
 
-// 周一～周四精确路线关键帧（沿畅通林荫大道 x=17.5 笔直入校，直抵中学部北门 x=-8.2！）
+// 周一～周四精确路线关键帧（沿畅通林荫大道 x=17.5 笔直入校，直抵正对喷水池的中学部北门 x=-0.5！）
 const ROUTE = [
-  [435, 19.6, 114], [439, 17.5, 95], [444, 17.5, 60], [447, 17.5, 44], [450, -8.2, 44],
-  [451.5, -8.2, 44], [453.5, 0, 28], [455.5, HERO_FLAG_X, HERO_FLAG_Z], [467.0, HERO_FLAG_X, HERO_FLAG_Z], [468.8, 0, 26], [470.5, -8.2, 44],
-  [615, -8.2, 44],
-  [620, 0, 28], [628, 12, 16], [636, 12, -16], [644, -12, -16], [652, -12, 16], [660, 0, 28], [668, -8.2, 44],
-  [720, -8.2, 44],
+  [435, 19.6, 114], [439, 17.5, 95], [444, 17.5, 60], [447, 17.5, 44], [450, -0.5, 44],
+  [451.5, -0.5, 44], [453.5, 0, 28], [455.5, HERO_FLAG_X, HERO_FLAG_Z], [467.0, HERO_FLAG_X, HERO_FLAG_Z], [468.8, 0, 26], [470.5, -0.5, 44],
+  [615, -0.5, 44],
+  [620, 0, 28], [628, 12, 16], [636, 12, -16], [644, -12, -16], [652, -12, 16], [660, 0, 28], [668, -0.5, 44],
+  [720, -0.5, 44],
   [722, -22, 43.8], [725.5, -22, -37.8], [727, -25.5, -52], [728, -23.5, -66],
   [744, -23.5, -66],
   [747, -25.5, -37.8], [749.5, 21.8, -37.8], [752, 21.8, 58], [753.2, 17.5, 67.4], [754.2, 26.8, 67.8], [755, 34.2, 74.2],
   [825, 34.2, 74.2],
-  [827.5, 26.8, 67.8], [830.5, 17.5, 67.4], [834, 17.5, 58], [837, 17.5, 44], [840, -8.2, 44],
-  [1080, -8.2, 44],
+  [827.5, 26.8, 67.8], [830.5, 17.5, 67.4], [834, 17.5, 58], [837, 17.5, 44], [840, -0.5, 44],
+  [1080, -0.5, 44],
   [1084, -22, 43.8], [1088, -22, -37.8], [1090, -23.5, -66], [1110, -23.5, -66],
-  [1122, -25.5, -37.8], [1135, 21.8, -37.8], [1148, 21.8, 26], [1160, 12, 43.8], [1170, -8.2, 44],
-  [1320, -8.2, 44],
+  [1122, -25.5, -37.8], [1135, 21.8, -37.8], [1148, 21.8, 26], [1160, 12, 43.8], [1170, -0.5, 44],
+  [1320, -0.5, 44],
   [1322.5, 17.5, 44], [1325, 17.5, 67.4], [1327.5, 26.8, 67.8], [1330, 34.2, 74.2],
   [1350, 34.2, 74.2],
 ];
 // 周五下午 16:30 放学回寝取行李箱、拖箱走向校门离开路线（990..1035）
 const ROUTE_FRI_LEAVE = [
-  [990, -8.2, 44], [993, 17.5, 44], [996, 17.5, 67.4], [998, 26.8, 67.8], [1000, 34.2, 74.2],
+  [990, -0.5, 44], [993, 17.5, 44], [996, 17.5, 67.4], [998, 26.8, 67.8], [1000, 34.2, 74.2],
   [1005, 34.2, 74.2],
   [1008, 26.8, 67.8], [1011, 17.5, 67.4], [1021, 17.5, 95], [1028, 19.6, 120], [1035, 20, 138],
 ];
@@ -5484,8 +5484,8 @@ const ROUTE_FRI_LEAVE = [
 const ROUTE_SUN = [
   [925, 20, 138], [931, 19.6, 120], [938, 17.5, 95], [947, 17.5, 67.4], [952, 26.8, 67.8], [956, 34.2, 74.2],
   [1155, 34.2, 74.2],
-  [1158, 26.8, 67.8], [1162, 17.5, 67.4], [1166, 17.5, 44], [1170, -8.2, 44],
-  [1320, -8.2, 44],
+  [1158, 26.8, 67.8], [1162, 17.5, 67.4], [1166, 17.5, 44], [1170, -0.5, 44],
+  [1320, -0.5, 44],
   [1322.5, 17.5, 44], [1325, 17.5, 67.4], [1327.5, 26.8, 67.8], [1330, 34.2, 74.2],
   [1350, 34.2, 74.2],
 ];
@@ -5582,7 +5582,7 @@ function shortStatus(m) {
 
 // 室内靠窗外望坐标（校园局部坐标，自动随 campus.rotation.y 转换到世界坐标！）
 const WINDOW_LOCAL = {
-  class:   { pos: new THREE.Vector3(-8.2, 10.6, 48.2), look: new THREE.Vector3(0, 2.8, -10) },
+  class:   { pos: new THREE.Vector3(-0.5, 10.6, 48.2), look: new THREE.Vector3(-0.5, 2.8, -10) },
   canteen: { pos: new THREE.Vector3(-23.2, 5.2, -66), look: new THREE.Vector3(-38, 3.0, -68) },
   dorm:    { pos: new THREE.Vector3(31, 14.2, 88.9), look: new THREE.Vector3(20, 4.5, 142) },
   away:    { pos: new THREE.Vector3(24, 16.0, 152), look: new THREE.Vector3(16, 4.0, 114) },
@@ -5635,7 +5635,7 @@ document.querySelectorAll('.speed-group button').forEach((b) => {
 const WALK_SPOTS = {
   gate:       { x:  19.2, z: 112.5, yaw: Math.PI,        pitch: 0.04, name: '校门广场' },
   avenue:     { x:  17.5, z:  76.5, yaw: Math.PI,        pitch: 0.04, name: '梧桐林荫大道' },
-  middle:     { x:   1.5, z:  43.8, yaw: Math.PI * 0.14, pitch: 0.08, name: '中学部广场' },
+  middle:     { x:  -0.5, z:  43.8, yaw: 0.0,            pitch: 0.06, name: '中学部广场' },
   playground: { x:  12.5, z:  18.5, yaw: -Math.PI * 0.72,pitch: 0.03, name: '300米田径场' },
   pool_lib:   { x: -21.4, z: -15.0, yaw: -Math.PI * 0.56,pitch: 0.04, name: '西林荫道' },
   canteen:    { x: -25.5, z: -62.5, yaw: Math.PI * 0.84, pitch: 0.05, name: '一二食堂大道' },
@@ -5823,7 +5823,7 @@ const MAP_POIS = [
   { id: 'dormF',   name: '女宿',     x: 37,  z: 77,  w: 15, d: 14, col: '#C57B7B', tx: 22.0, tz: 74.0,  yaw: Math.PI * 0.5 },
   { id: 'pond',    name: '水池',     x: 35,  z: 61,  w: 11, d: 8,  col: '#5B9BB4', tx: 24.5, tz: 61.5,  yaw: Math.PI * 0.5 },
   { id: 'admin',   name: '行政楼',   x: 36,  z: 42,  w: 14, d: 22, col: '#9B8976', tx: 22.8, tz: 45.0,  yaw: Math.PI * 0.5 },
-  { id: 'middle',  name: '中学部',   x: -10, z: 54,  w: 42, d: 13, col: '#C68559', tx: 1.5,  tz: 43.8,  yaw: 0.15 },
+  { id: 'middle',  name: '中学部',   x: -0.5, z: 54, w: 27, d: 11, col: '#C68559', tx: -0.5, tz: 43.8,  yaw: 0.0 },
   { id: 'intl',    name: '国际部',   x: 32,  z: 5,   w: 12, d: 22, col: '#8E99A2', tx: 21.5, tz: 5.0,   yaw: Math.PI * 0.5 },
   { id: 'track',   name: '操场',     x: 0,   z: 0,   w: 32, d: 64, col: '#69A065', tx: 12.5, tz: 18.5,  yaw: -Math.PI * 0.72 },
   { id: 'primary', name: '小学部',   x: -33, z: 16,  w: 14, d: 26, col: '#D09464', tx: -21.5,tz: 16.0,  yaw: -Math.PI * 0.5 },
