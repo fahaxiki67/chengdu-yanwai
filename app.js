@@ -409,9 +409,21 @@ function makeTrackTex() {
   }
   const ir = rx - 76;
   stadium(ir); ctx.fillStyle = '#5F8A58'; ctx.fill();
-  // 南北两端半圆 D 区铺满经典红塑胶，保持纯粹对称的 300 米田径场内场！
+  // 南北两端半圆 D 区铺满经典红塑胶，并按 2023 4K 航拍画出排球/羽毛球场白线与东南延伸直道道次数字 1-6！
   ctx.beginPath(); ctx.arc(cx, cy - ry, ir - 2, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = '#B85442'; ctx.fill();
   ctx.beginPath(); ctx.arc(cx, cy + ry, ir - 2, 0, Math.PI, false); ctx.closePath(); ctx.fillStyle = '#B85442'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.68)'; ctx.lineWidth = 1.8;
+  for (const [bx, by, bw, bh] of [
+    [cx - 88, cy + ry + 18, 46, 86], [cx - 28, cy + ry + 18, 56, 94], [cx + 42, cy + ry + 18, 46, 86],
+    [cx - 88, cy - ry - 104, 46, 86], [cx - 28, cy - ry - 112, 56, 94], [cx + 42, cy - ry - 104, 46, 86],
+  ]) {
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.beginPath(); ctx.moveTo(bx, by + bh / 2); ctx.lineTo(bx + bw, by + bh / 2); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  for (let i = 1; i <= 6; i++) {
+    ctx.fillText(String(i), cx + rx - 72 + (i - 0.5) * 12, cy + ry + 148);
+  }
   const fw = ir * 1.88, fh = ry * 1.96, fx = cx - fw / 2, fy = cy - fh / 2;
   for (let s = 0; s < 14; s++) {
     ctx.fillStyle = s % 2 === 0 ? '#557F4F' : '#638E5C';
@@ -709,13 +721,17 @@ let flagRed, flagSchool, flagGate;
   const tg = new THREE.Group(); tg.position.set(0, 0.61, 0);
   const track = new THREE.Mesh(new THREE.BoxGeometry(34, 0.12, 62), new THREE.MeshStandardMaterial({ map: makeTrackTex(), roughness: 0.92 }));
   track.receiveShadow = true; tg.add(track);
-  // 南北白色立体球门
+  // 南北白色立体球门 + 南红半圆区 1:1 航拍小排球网（避开升旗方阵与足球场！）
   const gMat = MAT(0xFFFFFF, { roughness: 0.45 });
   for (const gz of [-16.5, 16.5]) {
     box(tg, -2.4, 0.95, gz, 0.2, 1.9, 0.2, 0, { mat: gMat });
     box(tg, 2.4, 0.95, gz, 0.2, 1.9, 0.2, 0, { mat: gMat });
     box(tg, 0, 1.85, gz, 5.0, 0.2, 0.2, 0, { mat: gMat });
   }
+  // 2023 4K 航拍南端红半圆区小排球网
+  for (const vx of [-2.4, 1.4]) cyl(tg, vx, 0.95, 20.6, 0.045, 0.045, 1.8, 0xDCE2E8, { seg: 6, cast: false });
+  box(tg, -0.5, 1.42, 20.6, 3.8, 0.58, 0.04, 0xFAF8F3, { matOpts: { transparent: true, opacity: 0.72 }, cast: false });
+  box(tg, -0.5, 1.72, 20.6, 3.85, 0.06, 0.06, 0xFFFFFF, { cast: false });
   // 1:1 实拍老照「斜顶主席台」（2003.4.4 原照：浅暖粉基座 + 蓝背景红横幅 + 前高后低向操场翘起14°斜顶 + 左右小楼梯 + 顶后大树）
   box(tg, -19.0, 0.9, 0, 4.4, 1.8, 13.0, 0xEADED2);
   // 蓝背景板 + 顶红横幅
@@ -810,29 +826,30 @@ let flagRed, flagSchool, flagGate;
   box(campus, -9.8, 0.80, 41.2, 12.6, 0.52, 0.40, 0x8F8478, { cast: false }); // 西南段毛石矮墙
   box(campus,  8.6, 0.80, 41.2, 12.2, 0.52, 0.40, 0x8F8478, { cast: false }); // 东南段毛石矮墙
 
-  // 1:1 卫星图 `sat_south_playground_zoom.jpg` 标志性「白色十字架石板路 + 中央圆形环道喷水池」！
+  // 1:1 2023 4K 航拍「白色十字架鹅卵石路 + 中央圆形广场红褐八角基座雕塑台」（告别假水柱，真实还原！）
   const crossMat = MAT(0xE8E1D5, { roughness: 0.86 });
   box(campus, -0.5, 0.90, 36.5, 2.8, 0.14, 10.6, 0, { mat: crossMat, cast: false }); // 十字架南北纵臂（连操场南弧道与中学部北门前路）
   box(campus, -0.5, 0.90, 36.5, 14.0, 0.14, 2.6, 0, { mat: crossMat, cast: false }); // 十字架东西横臂（右直连圆形英语角！）
-  cyl(campus, -0.5, 0.91, 36.5, 3.35, 3.45, 0.14, 0xE8E1D5, { seg: 28, cast: false }); // 十字中心圆形外环石板道
-  // 中央圆形喷水池（石池边 + 清澈水池 + 中央微动水柱喷泉 + 二级微标）
+  cyl(campus, -0.5, 0.91, 36.5, 3.45, 3.55, 0.14, 0xE2DBD0, { seg: 28, cast: false }); // 十字中心碎拼鹅卵石外环
+  cyl(campus, -0.5, 0.96, 36.5, 2.45, 2.50, 0.12, 0x8F969E, { seg: 28, cast: false }); // 中心浅灰石内圆坪
   const fntG = new THREE.Group();
-  cyl(fntG, -0.5, 1.18, 36.5, 2.35, 2.55, 0.48, 0xD8D0C2, { seg: 24 });
-  cyl(fntG, -0.5, 1.38, 36.5, 2.02, 2.02, 0.12, 0x52B6D4, { seg: 24, matOpts: { roughness: 0.16 } });
-  cyl(fntG, -0.5, 1.62, 36.5, 0.32, 0.46, 0.55, 0xEAE4D8, { seg: 12 });
-  const spray = sphere(fntG, -0.5, 2.32, 36.5, 0.48, 0xD8F4FC, { sy: 1.50, matOpts: { transparent: true, opacity: 0.80 } });
-  spray.userData.isSpray = true;
+  cyl(fntG, -0.5, 1.18, 36.5, 1.15, 1.32, 0.40, 0xB55A44, { seg: 8 }); // 航拍实景暖红褐八角石基座
+  cyl(fntG, -0.5, 1.56, 36.5, 0.68, 0.82, 0.42, 0xC66A52, { seg: 8 }); // 二层收分红石座
+  cyl(fntG, -0.5, 2.15, 36.5, 0.28, 0.36, 0.88, 0xEAE4D8, { seg: 12 }); // 中央浅石纪念立柱雕塑
+  sphere(fntG, -0.5, 2.74, 36.5, 0.34, 0xF4EFE6);
   campus.add(fntG);
-  registerClickable(fntG, { title: '十字喷水池广场', filter: F.lm('campus'), pinName: '喷水池广场', pinPos: [-0.5, 4.4, 36.5], pinColor: '#3E8CA8', priority: 6, tier: 2 });
+  registerClickable(fntG, { title: '十字景观广场', filter: F.lm('campus'), pinName: '十字广场', pinPos: [-0.5, 4.4, 36.5], pinColor: '#B55A44', priority: 6, tier: 2 });
 
-  // 1:1 卫星图 `sat_south_playground_zoom.jpg`：十字架右手边（正东紧连十字横臂！）的「圆形英语角广场」（纯圆石板+拼花圆心+一圈石坐凳！）
+  // 1:1 2023 4K 航拍：十字架右手边（正东紧连十字横臂！）的「圆形英语角广场」（鹅卵石拼花圆坪 + 弧形阶梯白石围坐席！）
   const engG = new THREE.Group(); engG.position.set(8.8, 0.55, 36.5);
-  cyl(engG, 0, 0.36, 0, 3.25, 3.38, 0.22, 0xECE5D8, { seg: 28, cast: false }); // 明亮圆形石板地坪
-  cyl(engG, 0, 0.48, 0, 2.35, 2.35, 0.04, 0xC8C0B2, { seg: 28, cast: false }); // 同心石拼花环
-  cyl(engG, 0, 0.51, 0, 1.85, 1.85, 0.04, 0xEFE9DE, { seg: 28, cast: false }); // 中心圆石面
-  // 环绕英语角圆周的 4 条弧形浅石长坐凳（留出西口连十字架、东口连师魂亭，方便围坐练口语！）
-  for (const ang of [Math.PI * 0.28, Math.PI * 0.72, -Math.PI * 0.28, -Math.PI * 0.72]) {
-    box(engG, Math.cos(ang) * 2.55, 0.78, Math.sin(ang) * 2.55, 1.65, 0.44, 0.48, 0xD5CCC0, { ry: -ang + Math.PI / 2 });
+  cyl(engG, 0, 0.36, 0, 3.35, 3.48, 0.22, 0xE2DCD2, { seg: 28, cast: false }); // 碎拼石外圈地坪
+  cyl(engG, 0, 0.48, 0, 2.55, 2.55, 0.05, 0xCFC8BC, { seg: 28, cast: false }); // 同心卵石环
+  box(engG, 0, 0.52, 0, 1.55, 0.05, 1.55, 0x98A2AC, { ry: Math.PI / 4, cast: false }); // 航拍清晰可见的中心菱形石拼花！
+  // 东侧与北侧弧形白色阶梯石坐席（对照 4K 航拍 `v1_36s.jpg` 英语角外缘白色半环弧墙坐台！）
+  for (let i = 0; i < 7; i++) {
+    const ang = -Math.PI * 0.55 + (i / 6) * Math.PI * 0.85;
+    box(engG, Math.cos(ang) * 3.18, 0.72, Math.sin(ang) * 3.18, 1.18, 0.48, 0.56, 0xE6E0D6, { ry: -ang + Math.PI / 2 });
+    box(engG, Math.cos(ang) * 3.62, 0.96, Math.sin(ang) * 3.62, 1.24, 0.68, 0.42, 0xDCD6CA, { ry: -ang + Math.PI / 2 });
   }
   // 雅致深绿立牌「英语角 · English Corner」
   cyl(engG, 0.4, 1.15, -2.85, 0.05, 0.05, 1.4, 0x2F5246, { seg: 6 });
@@ -935,10 +952,12 @@ let flagRed, flagSchool, flagGate;
   tree(campus, -16.8, 47.4, { leaf: 0x629659, blossom: 0xF4A6BE, r: 1.9, h: 1.9 });
   tree(campus, 0.4, 47.4, { leaf: 0x629659, blossom: 0xF4A6BE, r: 1.9, h: 1.9 });
 
-  // 东侧门：实心门廊平台 + 5 级矮石台阶（高度齐平门槛、不穿雨棚柱！）+ 不锈钢扶手 + 素净统一浅米白广场地面 + 枝繁叶茂许愿大树（对照卫星图删去变色棋盘格地板！）
+  // 东侧门：实心门廊平台 + 5 级矮石台阶 + 2023 航拍 `v1_31s.jpg` 东立面贯通顶底「深蓝玻璃竖向楼梯间通窗」+ 不锈钢扶手 + 素净统一浅米白与蓝白格无缝衔接广场 + 枝繁叶茂许愿大树！
   box(campus, 6.75, 0.55 + 0.38, 53.6, 1.9, 0.76, 6.4, 0xEAE4D9); // 东侧门实心门廊平台（x=5.8..7.7）
   addSolidStairs(campus, { x: 7.7, z: 53.6, baseY: 0.55, width: 6.4, steps: 5, totalH: 0.76, depth: 1.85, dirX: 1, color: 0xEAE4D9 });
   box(campus, 5.9, 2.75, 53.6, 0.30, 2.95, 4.6, 0x2A3B48);
+  box(campus, 5.88, 9.65, 53.6, 0.16, 10.6, 2.6, 0x3C6A8C, { matOpts: { roughness: 0.22, metalness: 0.25 } }); // 东立面贯通蓝玻璃竖向楼梯窗（照 `lm_013.webp` & `v1_31s.jpg`！）
+  for (const ly of [6.4, 9.2, 12.0]) box(campus, 5.94, ly, 53.6, 0.08, 0.12, 2.65, 0xE8E4DC, { cast: false });
   box(campus, 6.8, 4.25, 53.6, 2.2, 0.32, 6.6, 0xFBF8F2);
   for (const sz of [50.7, 56.5]) cyl(campus, 7.55, 2.74, sz, 0.12, 0.12, 2.86, 0xFBF8F2, { seg: 6 });
   const hrMat = MAT(0xD5DCE2, { metalness: 0.72, roughness: 0.28 });
@@ -1005,15 +1024,15 @@ let flagRed, flagSchool, flagGate;
   }
   box(adminG, -9.6, 2.35, 0, 0.45, 3.1, 7.6, 0x223342); // 门厅内深色玻璃大门
   campus.add(adminG);
-  // 1:1 `lm_016.webp` 老图书馆正门前「蓝白格纹方块砖广场」+ 广场北侧（五级台阶左手边）3 张红蓝室外乒乓球台（完全避开台阶与东主道！）
-  const libPlaza = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.09, 24.4), new THREE.MeshStandardMaterial({ map: makeCheckeredPlazaTex(), roughness: 0.86 }));
-  libPlaza.position.set(22.2, 0.59, 42); libPlaza.receiveShadow = true; campus.add(libPlaza);
-  for (let i = 0; i < 3; i++) {
-    const tz = 30.2 + i * 2.35;
-    box(campus, 24.4, 1.15, tz, 1.45, 0.12, 1.95, i < 2 ? 0xA83A4E : 0x2B6A9C);
+  // 1:1 `lm_016.webp` & 2023 4K 航拍 `v1_31s.jpg`：老图书馆正门前「蓝白格纹方块砖广场」（顺畅延展衔接到中学部东门与许愿大树，4 张室外乒乓球台！）
+  const libPlaza = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.09, 28.4), new THREE.MeshStandardMaterial({ map: makeCheckeredPlazaTex(), roughness: 0.86 }));
+  libPlaza.position.set(20.9, 0.59, 44.2); libPlaza.receiveShadow = true; campus.add(libPlaza);
+  for (let i = 0; i < 4; i++) {
+    const tz = 29.8 + i * 2.25;
+    box(campus, 24.4, 1.15, tz, 1.45, 0.12, 1.90, i % 2 === 0 ? 0x2B6A9C : 0xA83A4E);
     box(campus, 24.4, 1.24, tz, 1.45, 0.05, 0.07, 0xFFFFFF, { cast: false });
     box(campus, 24.4, 1.38, tz, 1.45, 0.24, 0.04, 0xECECEC, { cast: false });
-    box(campus, 24.4, 0.85, tz, 1.0, 0.56, 1.4, 0x45484E);
+    box(campus, 24.4, 0.85, tz, 1.0, 0.56, 1.35, 0x45484E);
   }
   registerClickable(adminG, { title: '行政楼 · 老图书馆', filter: F.admin, pinName: '行政楼 · 老图书馆', pinPos: [36, 16.5, 42], pinColor: '#5B7065', priority: 9, tier: 1, era: 'old' });
   registerClickable(adminG, { title: '行政楼', filter: F.admin, pinName: '行政楼', pinPos: [36, 16.5, 42], pinColor: '#5B7065', priority: 9, tier: 1, era: 'new' });
@@ -1130,6 +1149,23 @@ let flagRed, flagSchool, flagGate;
     rimH.rotation.x = Math.PI / 2; rimH.position.set(0, 1.98, 0.56); hg.add(rimH);
     miniG.add(hg);
   }
+  // 2023 4K 航拍 `v1_42s.jpg` & `v2_06s.jpg`：小学部东沿西主道边一排很有辨识度的「矮棕榈树」（错开今日版蓝拱立柱，零穿模！）
+  for (const pz of [3.2, 7.6, 12.0, 16.4, 20.8, 25.2, 29.6, 34.0]) {
+    const pg = new THREE.Group(); pg.position.set(-22.8, 0.58, pz);
+    cyl(pg, 0, 1.05, 0, 0.18, 0.26, 2.1, 0x6A533E, { seg: 7 });
+    for (let li = 0; li < 6; li++) {
+      const a = (li / 6) * Math.PI * 2;
+      box(pg, Math.cos(a) * 0.72, 2.18, Math.sin(a) * 0.72, 1.35, 0.08, 0.42, li % 2 ? 0x3E7B3F : 0x4C8B48, { ry: -a, rz: -0.26, cast: false });
+    }
+    priG.add(pg);
+  }
+  // 小操场西沿 4 块航拍 `v1_42s.jpg` 标志性「暗红色篮球半场限制区」+ 院内南沿两棵挺拔雪松（避开课间跑动区！）
+  for (let i = 0; i < 4; i++) {
+    box(miniG, -46.8, 0.69, 1.5 + i * 3.1, 2.6, 0.03, 2.4, 0xA84240, { cast: false });
+  }
+  for (const [cx, cz] of [[-38.2, 12.8], [-46.2, 13.0]]) {
+    tree(miniG, cx, cz, { pine: true, h: 1.8 });
+  }
   // 小操场西沿 3 张红褐户外小活动桌/乒乓台（对齐俯瞰图西边三小块！）
   for (let i = 0; i < 3; i++) {
     box(miniG, -47.4, 1.05, 2.8 + i * 3.2, 1.35, 0.12, 1.9, 0xC85C48);
@@ -1165,8 +1201,22 @@ let flagRed, flagSchool, flagGate;
   makeBlock(smallLabG, { x: -45.0, z: 18.2, w: 8.2, h: 8.2, d: 8.0, floors: 3, cols: 4, wall: '#F3EFE6', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0x6F7378 });
   box(smallLabG, -40.7, 1.85, 18.2, 0.45, 2.9, 2.8, 0x26435C); // 朝东面向小操场内院大门
   box(smallLabG, -40.2, 3.55, 18.2, 1.4, 0.26, 3.6, 0xEFEAE0); // 门厅雨棚
-  // 两栋实验楼之间的卫星图浓绿庭院树带（z=23.6）
-  for (const tx of [-48.2, -44.2, -40.6]) tree(priG, tx, 23.6, { h: 1.8, r: 1.55, leaf: 0x427543 });
+  // 1:1 2023 4K 航拍 `v2_60s.jpg`：两栋实验楼之间的「浓密翠绿爬山虎拱顶长廊隧道」（严实联通小学部与实验楼西侧庭院，告别零散小树！）
+  {
+    const tunG = new THREE.Group(); tunG.position.set(-41.2, 0.55, 24.4);
+    for (let tx = -5.6; tx <= 5.6; tx += 2.2) {
+      box(tunG, tx, 1.65, -1.65, 0.18, 3.2, 0.18, 0x5C6E58);
+      box(tunG, tx, 1.65,  1.65, 0.18, 3.2, 0.18, 0x5C6E58);
+    }
+    box(tunG, 0, 3.25, 0, 12.2, 0.36, 3.8, 0x2F6636);
+    const tCols = [0x2C6333, 0x3B783E, 0x4A8B48, 0x24552B];
+    for (let vx = -5.8; vx <= 5.8; vx += 1.05) {
+      sphere(tunG, vx, 3.65 + rnd() * 0.25, (rnd() - 0.5) * 1.4, 1.15 + rnd() * 0.30, tCols[Math.floor(rnd() * tCols.length)], { sy: 0.72, cast: false });
+      sphere(tunG, vx, 2.75, -1.78, 0.58, 0x3D7A41, { sy: 1.35, cast: false });
+      sphere(tunG, vx, 2.75,  1.78, 0.58, 0x356E39, { sy: 1.35, cast: false });
+    }
+    priG.add(tunG);
+  }
   priG.add(smallLabG);
   registerClickable(smallLabG, { title: '小学部独栋小实验楼', filter: F.lab, pinName: '小实验楼', pinPos: [-45.0, 11.4, 18.2], pinColor: '#4E7C74', priority: 6, tier: 2 });
 
@@ -1196,8 +1246,8 @@ let flagRed, flagSchool, flagGate;
   // ② 工字上横翼（北翼）与 下横翼（南翼），形成厚重规整工字形轮廓！
   makeBlock(labG, { x: 0, z: -4.9, w: 13.4, h: 11.2, d: 4.5, cols: 7, ...labOpts });
   makeBlock(labG, { x: 0, z:  4.9, w: 13.4, h: 11.2, d: 4.5, cols: 7, ...labOpts });
-  // ③ 工字上下（正北面 & 正南面中央）标志性「两个对称半椭圆弧形凸出」（4 层通高玻璃幕墙立面 + 灰平顶 + 青绿压顶！）
-  const bayWallMat = makeFacadeMat({ floors: 4, cols: 8, wall: '#F2EEE5', win: '#5A85A6', tealStripes: true, kind: 'teaching' });
+  // ③ 工字上下（正北面 & 正南面中央）标志性「深蓝玻璃竖向弧形楼梯间凸出」（照 2023 4K 航拍 `v2_60s.jpg` 醒目白框 + 湛蓝通高玻璃弧面！）
+  const bayWallMat = makeFacadeMat({ floors: 4, cols: 6, wall: '#F2EEE5', win: '#2B6294', tealStripes: true, kind: 'teaching' });
   const bayTopMat = MAT(0x6F7378, { roughness: 0.86 });
   for (const bz of [-7.0, 7.0]) {
     const bay = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 11.2, 28), [bayWallMat, bayTopMat, bayTopMat]);
@@ -1205,6 +1255,8 @@ let flagRed, flagSchool, flagGate;
     bay.position.set(0, 5.6, bz);
     bay.castShadow = true; bay.receiveShadow = true;
     labG.add(bay);
+    // 弧面中央通高湛蓝玻璃幕墙竖带（4K 航拍极具辨识度的标志细节！）
+    box(labG, 0, 5.6, bz + (bz > 0 ? 1.80 : -1.80), 1.45, 10.6, 0.16, 0x235B8E, { matOpts: { roughness: 0.18, metalness: 0.30 } });
     const bayCap = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.03, 0.36, 28), MAT(0x487A70));
     bayCap.scale.set(3.2, 1, 1.85);
     bayCap.position.set(0, 11.35, bz);
@@ -1273,40 +1325,54 @@ let flagRed, flagSchool, flagGate;
   campus.add(courtG);
   registerClickable(courtG, { title: '篮球场群', filter: F.playground, pinName: '篮球场群', pinPos: [0, 5.2, -48], pinColor: '#C05A45', priority: 7, tier: 2 });
 
-  // 1:1 卫星图 & 实拍原照「一食堂(2F 暖红褐顶檐+学生食堂银字+玻璃雨棚+斑马线) & 二食堂(1F)」：精准位于男生公寓正东旁边！
+  // 1:1 2023 4K 航拍 `v2_24s.jpg`/`v2_30s.jpg`「一食堂（南北向长条形 2F 橙红顶檐 + 南端白门厅 + 门口斑马线）& 二食堂（北侧 1F）」：精准紧邻男生公寓正东！
   const cantG = new THREE.Group();
-  makeBlock(cantG, { x: -16, z: -66, w: 13.5, h: 7.4, d: 13.0, floors: 2, cols: 6, wall: '#EFECE6', win: '#86A4B8', kind: 'teaching', roofColor: 0xCFC5B4 });
-  box(cantG, -16, 7.95, -66, 13.9, 1.15, 13.4, 0xA8583D); // 实拍标志性顶部暖红褐宽檐边带！
-  box(cantG, -22.9, 1.9, -66, 0.5, 3.0, 4.0, 0x2F495E); // 一食堂朝西大门
-  box(cantG, -23.7, 3.65, -66, 2.0, 0.16, 6.4, 0x8CB5C9, { matOpts: { transparent: true, opacity: 0.72 } }); // 透明玻璃雨棚
-  box(cantG, -23.1, 3.30, -66, 0.14, 0.46, 6.2, 0xC62E24); // 门口红色食品安全横幅
-  const cMainSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.5), new THREE.MeshStandardMaterial({ map: makeSignTex(['学 生 食 堂', 'Dining Hall'], { bg: '#EFECE6', fg: '#46423D', cw: 512, ch: 160, font: 'bold 54px "Songti SC", serif' }) }));
-  cMainSign.position.set(-22.86, 5.5, -66); cMainSign.rotation.y = -Math.PI / 2; cantG.add(cMainSign);
+  makeBlock(cantG, { x: -17.5, z: -67.5, w: 11.2, h: 7.4, d: 20.5, floors: 2, cols: 8, wall: '#F2EFE9', win: '#7FA0B8', kind: 'teaching', roofColor: 0x6F7276 });
+  box(cantG, -17.5, 7.95, -67.5, 11.6, 1.10, 20.9, 0xC6623B); // 航拍标志性顶部暖橙红宽檐边带！
+  box(cantG, -17.5, 1.9, -57.1, 4.4, 3.0, 0.45, 0x2F495E); // 朝南面向篮球场/斑马线的宽大主入口！
+  box(cantG, -17.5, 3.65, -56.2, 6.8, 0.16, 2.0, 0x8CB5C9, { matOpts: { transparent: true, opacity: 0.72 } }); // 南门透明玻璃雨棚
+  box(cantG, -23.2, 1.9, -66.0, 0.45, 3.0, 4.0, 0x2F495E); // 西侧面向男生公寓的干饭大门
+  box(cantG, -24.0, 3.65, -66.0, 1.8, 0.16, 6.2, 0x8CB5C9, { matOpts: { transparent: true, opacity: 0.72 } });
+  box(cantG, -23.4, 3.30, -66.0, 0.14, 0.46, 6.0, 0xC62E24); // 门口红色食品安全横幅
+  const cMainSign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.5), new THREE.MeshStandardMaterial({ map: makeSignTex(['学 生 食 堂', 'Dining Hall'], { bg: '#F2EFE9', fg: '#46423D', cw: 512, ch: 160, font: 'bold 54px "Songti SC", serif' }) }));
+  cMainSign.position.set(-23.2, 5.5, -66.0); cMainSign.rotation.y = -Math.PI / 2; cantG.add(cMainSign);
   for (const pz of [-68.4, -63.6]) {
-    cyl(cantG, -23.4, 0.9, pz, 0.24, 0.20, 0.5, 0xE8E4DC, { seg: 8 });
-    sphere(cantG, -23.4, 1.38, pz, 0.45, 0x3D6E42, { cast: false });
+    cyl(cantG, -23.7, 0.9, pz, 0.24, 0.20, 0.5, 0xE8E4DC, { seg: 8 });
+    sphere(cantG, -23.7, 1.38, pz, 0.45, 0x3D6E42, { cast: false });
   }
-  for (let zi = -2; zi <= 2; zi++) box(cantG, -25.5, 0.62, -66 + zi * 0.95, 2.2, 0.03, 0.36, 0xF5F2EB, { cast: false }); // 门口白色斑马线
+  for (let zi = -2; zi <= 2; zi++) box(cantG, -25.5, 0.62, -66 + zi * 0.95, 2.2, 0.03, 0.36, 0xF5F2EB, { cast: false }); // 西侧干饭大道斑马线
+  for (let xi = -2; xi <= 2; xi++) box(cantG, -17.5 + xi * 0.95, 0.62, -54.2, 0.36, 0.03, 2.4, 0xF5F2EB, { cast: false }); // 航拍南门前白色斑马线！
   const cSign = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.8, 1.1), new THREE.MeshStandardMaterial({ map: makeSignTex(['一','食','堂'], { bg: '#FFFFFF', fg: '#244F45', cw: 128, ch: 384, font: 'bold 72px "PingFang SC", sans-serif' }) }));
-  cSign.position.set(-22.9, 4.6, -60.2); cantG.add(cSign);
-  makeBlock(cantG, { x: -16, z: -80.5, w: 14.5, h: 4.5, d: 9.5, floors: 1, cols: 6, wall: '#F2E5D2', win: '#86A4B8', kind: 'teaching', roofColor: 0xCBBFA9 });
+  cSign.position.set(-23.2, 4.6, -59.5); cantG.add(cSign);
+  makeBlock(cantG, { x: -16.2, z: -83.2, w: 13.8, h: 4.5, d: 8.8, floors: 1, cols: 6, wall: '#F2E5D2', win: '#86A4B8', kind: 'teaching', roofColor: 0x7A7873 });
   const c2Sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.9), new THREE.MeshStandardMaterial({ map: makeSignTex(['二 食 堂'], { bg: '#FFFFFF', fg: '#244F45', cw: 384, ch: 128, font: 'bold 58px "PingFang SC", sans-serif' }) }));
-  c2Sign.position.set(-23.35, 3.7, -80.5); c2Sign.rotation.y = -Math.PI / 2; cantG.add(c2Sign);
+  c2Sign.position.set(-23.2, 3.7, -83.2); c2Sign.rotation.y = -Math.PI / 2; cantG.add(c2Sign);
   campus.add(cantG);
-  registerClickable(cantG, { title: '一食堂 · 二食堂', filter: F.canteen, pinName: '食堂', pinPos: [-16, 10.6, -69], pinColor: '#B57435', priority: 9, tier: 1 });
+  registerClickable(cantG, { title: '一食堂 · 二食堂', filter: F.canteen, pinName: '食堂', pinPos: [-17.5, 10.6, -69], pinColor: '#B57435', priority: 9, tier: 1 });
 
-  // 1:1 卫星图「交错围合男生公寓群」：有横有竖、错落交错（西主竖楼 + 北长横翼 + 中短横翼 + 南错落竖楼 + 连廊，合并单一标签！）
+  // 1:1 2023 4K 航拍 `v2_30s.jpg`/`v2_36s.jpg`/`v2_42s.jpg`「洁白十字花瓣组合男生公寓群 + 顶层水箱塔 + 北 L 型白宿舍楼 + 院前红白小亭」
   const boysG = new THREE.Group();
-  makeBlock(boysG, { x: -46, z: -72, w: 8.6, h: 15.2, d: 28, floors: 6, cols: 10, wall: '#E5DFD4', win: '#7A8E9C', grid: true, kind: 'dorm' });  // 西主竖楼（南北向）
-  makeBlock(boysG, { x: -37.5, z: -82, w: 16.5, h: 15.2, d: 8.2, floors: 6, cols: 7, wall: '#E5DFD4', win: '#7A8E9C', grid: true, kind: 'dorm' }); // 北横翼（东西向）
-  makeBlock(boysG, { x: -38.5, z: -65, w: 13.5, h: 15.2, d: 8.0, floors: 6, cols: 6, wall: '#E5DFD4', win: '#7A8E9C', grid: true, kind: 'dorm' }); // 中横翼（东西向，错落较短）
-  makeBlock(boysG, { x: -44.5, z: -51.5, w: 9.0, h: 13.2, d: 11.2, floors: 5, cols: 5, wall: '#EAE4D8', win: '#7A8E9C', grid: true, kind: 'dorm' }); // 南错落竖楼（与主楼轻微错开）
-  box(boysG, -44.5, 6.5, -58, 3.0, 2.2, 3.0, 0xDDD6C8); // 错落连廊
-  // 男生公寓朝东主入口门厅台阶
-  box(boysG, -31.2, 3.2, -65, 1.8, 0.35, 4.2, 0xC6C2BA);
-  box(boysG, -31.6, 1.5, -65, 0.4, 2.8, 3.0, 0x352B26);
+  const bOpts = { wall: '#F4F6F8', win: '#5A84A8', grid: true, kind: 'dorm', roofColor: 0x62666B };
+  // ① 南组标志性「6层洁白十字花瓣组合塔楼」（中央核 + 四向花瓣翼 + 顶层八角凸起水箱塔！）
+  makeBlock(boysG, { x: -41.5, z: -61.5, w: 16.4, h: 15.6, d: 7.4, floors: 6, cols: 7, ...bOpts }); // 东西花瓣翼
+  makeBlock(boysG, { x: -41.5, z: -61.5, w: 7.4, h: 15.6, d: 16.4, floors: 6, cols: 7, ...bOpts }); // 南北花瓣翼
+  cyl(boysG, -41.5, 17.6, -61.5, 3.5, 3.6, 2.4, 0xEAEEF2, { seg: 8 }); // 航拍超醒目的屋顶中央八角大水箱塔楼！
+  cyl(boysG, -41.5, 18.88, -61.5, 3.55, 3.55, 0.20, 0x8A8E94, { seg: 8, cast: false });
+  // 西侧紧贴男生公寓的航拍亮蓝色自行车棚
+  box(boysG, -50.8, 3.2, -62.5, 3.4, 0.20, 12.6, 0x4E9BE0, { rz: 0.12 });
+  // ② 北组「洁白 L 型 5 层男生宿舍楼」（围合出中央开阔浅灰石板院落！）
+  makeBlock(boysG, { x: -45.5, z: -80.5, w: 8.4, h: 13.6, d: 18.0, floors: 5, cols: 7, ...bOpts });
+  makeBlock(boysG, { x: -37.2, z: -85.5, w: 16.2, h: 13.6, d: 8.2, floors: 5, cols: 7, ...bOpts });
+  box(boysG, -34.5, 0.58, -73.0, 12.4, 0.06, 17.5, 0xDFDCD4, { cast: false }); // 男生公寓洁净浅灰石板中庭院落
+  // 男生公寓朝东主入口门厅
+  box(boysG, -32.8, 3.2, -61.5, 1.8, 0.35, 4.2, 0xDCD8D0);
+  box(boysG, -33.2, 1.5, -61.5, 0.4, 2.8, 3.0, 0x352B26);
+  // 航拍 `v2_30s.jpg` 宿舍前院南沿超醒目的「红白顶小亭/配电小屋」
+  box(boysG, -35.8, 1.65, -52.2, 2.6, 2.2, 2.2, 0xF5F3EE);
+  box(boysG, -35.8, 2.85, -52.2, 2.9, 0.24, 2.5, 0xC83E2E);
+  box(boysG, -35.8, 2.98, -52.2, 0.85, 0.08, 2.52, 0xFAF8F3, { cast: false });
   campus.add(boysG);
-  registerClickable(boysG, { title: '男生公寓', filter: F.dorm, pinName: '男生公寓', pinPos: [-42, 19.2, -72], pinColor: '#7B6759', priority: 9, tier: 1 });
+  registerClickable(boysG, { title: '男生公寓', filter: F.dorm, pinName: '男生公寓', pinPos: [-42, 20.2, -70], pinColor: '#7B6759', priority: 9, tier: 1 });
 }
 
 /* ---------- [6] 东南大花园区：L 型女生公寓（1:1 卫星图红砖内院 + 弯月水池 + 涉水石阶楼梯 + 叠石假山垂柳 + 圆柱大门厅）+ 南球场 + 音乐厅 ---------- */
@@ -1413,19 +1479,39 @@ const staffParkingCars = [];
   bench(girlsG, 25.5, 89.2, 0);
   bench(girlsG, 31.0, 89.2, 0);
   bench(girlsG, 36.5, 89.2, 0);
+  // 1:1 2023 4K 航拍 `v1_16s.jpg`/`v1_21s.jpg`：女生公寓东墙外「L 形蓝彩钢坡顶附楼」（位于女生公寓东侧与教职工停车场北侧之间，零碰撞！）
+  {
+    const blueAnnex = new THREE.Group();
+    box(blueAnnex, 49.4, 2.1, 82.0, 4.4, 3.2, 12.2, 0x62666C);
+    pitchedRoof(blueAnnex, 49.4, 3.7, 82.0, 4.4, 12.2, 0.85, 0x3D8ED0, 'z');
+    box(blueAnnex, 51.8, 2.1, 86.4, 4.6, 3.2, 4.4, 0x62666C);
+    pitchedRoof(blueAnnex, 51.8, 3.7, 86.4, 4.6, 4.4, 0.80, 0x3D8ED0, 'x');
+    box(blueAnnex, 51.8, 1.45, 88.64, 2.2, 2.0, 0.12, 0x2F7E62); // 航拍南侧绿卷帘门
+    girlsG.add(blueAnnex);
+  }
   campus.add(girlsG);
   registerClickable(girlsG, { title: '女生公寓 · 水池假山', filter: F.dorm, pinName: '女生公寓', pinPos: [36, 19.5, 76], pinColor: '#946B5C', priority: 9, tier: 1 });
 
-  // 南侧红绿球场（校门大花园与女生公寓之间，配 4 个立体篮球架 + 与打球同学严格绑定的橙色小篮球！）
-  const scG = new THREE.Group(); scG.position.set(35, 0.60, 99);
-  const sc = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 12), new THREE.MeshStandardMaterial({ map: makeBasketballTex(2, 1), roughness: 0.88 }));
+  // 南侧红绿球场 + 2023 4K 航拍 `v1_11s.jpg`/`v1_16s.jpg` 东侧绿胶地「白色单杠/双杠健身器材阵」（向西微移 1.4m 留足绿区，与教职工停车场零碰撞！）
+  const scG = new THREE.Group(); scG.position.set(33.6, 0.60, 99);
+  const sc = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.1, 12), new THREE.MeshStandardMaterial({ map: makeBasketballTex(2, 1), roughness: 0.88 }));
   sc.receiveShadow = true; scG.add(sc);
-  for (const hx of [-6.8, -0.6, 0.6, 6.8]) {
+  for (const hx of [-6.5, -0.6, 0.6, 6.5]) {
     box(scG, hx, 1.25, 0, 0.20, 2.5, 0.20, 0x3B6B58);
     box(scG, hx, 2.35, 0, 0.14, 0.9, 1.35, 0xFFFFFF);
   }
-  const sb = sphere(playBalls, 35, 1.0, 99, 0.36, 0xE07935);
-  sb.userData.isBball = true; sb.userData.court = 'south'; sb.userData.baseX = 35; sb.userData.baseZ = 99;
+  // 东侧绿色塑胶延伸健身区 + 2 排共 8 组白色单杠/双杠器材阵（x_world: 41.3..43.6，绝不碰 x=44.1 教职工停车场！）
+  box(scG, 8.85, 0.0, 0, 2.3, 0.10, 12.0, 0x459A84, { cast: false });
+  const gymMat = MAT(0xECEFF2, { roughness: 0.35, metalness: 0.55 });
+  for (const gx of [8.25, 9.45]) {
+    for (let gz = -4.2; gz <= 4.2; gz += 2.8) {
+      cyl(scG, gx, 0.95, gz - 0.85, 0.04, 0.04, 1.85, 0, { mat: gymMat, seg: 6, cast: false });
+      cyl(scG, gx, 0.95, gz + 0.85, 0.04, 0.04, 1.85, 0, { mat: gymMat, seg: 6, cast: false });
+      cyl(scG, gx, 1.82, gz, 0.03, 0.03, 1.75, 0, { mat: gymMat, seg: 6, rx: Math.PI / 2, cast: false });
+    }
+  }
+  const sb = sphere(playBalls, 33.6, 1.0, 99, 0.36, 0xE07935);
+  sb.userData.isBball = true; sb.userData.court = 'south'; sb.userData.baseX = 33.6; sb.userData.baseZ = 99;
   campus.add(scG);
 
   // 1:1 卫星图 `zoom_sat_south_gate_hall.jpg` & 2014 官方总体规划图：校门西侧「音乐厅 / 天文馆」复合体（原建一体：南端白色大圆球顶 + 正北紧连大型深灰平顶方形音乐厅主楼 + 东面圆弧白色玻璃转角塔与竖排校名 + 东大门厅！）
@@ -1744,61 +1830,84 @@ function addGateBarrier(parent, x, z, len = 3.6) {
 
 // === 今日盐外 ===
 {
-  // (a) 1:1 `lm_002.webp`/`lm_004.webp`/`lm_009.webp`：灰色石材三开间民国拱形牌坊 + 牌坊下孔子像与三阶基台 + 两侧现代门卫岗亭 + 76号门牌 + 电动铁门与道闸 + 红书卷雕塑 + 春日红花箱樱花大道！
+  // (a) 1:1 2023 4K 航拍 `v1_01s.jpg`/`v1_06s.jpg` + `lm_002.webp`/`lm_004.webp`（今日盐外专属纵深布局！昔日老校门原貌丝毫不动！）：
+  // 南端外铁艺大门+左右现代灰门房+道闸+石墩 → 门内开阔灰砖广场+红书卷+小方水池+樱花道 → 广场北端孔子像三阶平台 → 广场尽头三开间灰色「成都盐外」牌坊！
   const ng = new THREE.Group(); ng.position.set(20, 0.55, 126); ng.rotation.y = 0.22;
   const st = MAT(0x8D8982), dk = MAT(0x6D6962);
-  for (const [px, ph] of [[-9.2, 6.8], [-3.8, 9.0], [3.8, 9.0], [9.2, 6.8]]) box(ng, px, ph / 2, 0, 1.35, ph, 1.7, 0, { mat: st });
-  box(ng, 0, 8.4, 0, 9.2, 2.3, 1.85, 0, { mat: st });
-  box(ng, 0, 10.0, 0, 6.4, 1.0, 1.9, 0, { mat: dk });
-  const mArch = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.32, 8, 20, Math.PI), dk); mArch.position.set(0, 4.1, 0); ng.add(mArch);
-  for (const sx of [-6.5, 6.5]) {
-    box(ng, sx, 6.3, 0, 5.2, 1.5, 1.65, 0, { mat: st });
-    const sArch = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.22, 8, 16, Math.PI), dk); sArch.position.set(sx, 3.6, 0); ng.add(sArch);
-  }
-  const pF = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.3), new THREE.MeshStandardMaterial({ map: makeSignTex(['成 都 盐 外'], { bg: '#EFEBE2', fg: '#23201C' }) }));
-  pF.position.set(0, 8.4, 0.96); ng.add(pF);
-  const pB = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.2), new THREE.MeshStandardMaterial({ map: makeSignTex(['厚 德 载 物'], { bg: '#EFEBE2', fg: '#23201C' }) }));
-  pB.position.set(0, 8.4, -0.96); pB.rotation.y = Math.PI; ng.add(pB);
-  // 牌坊左右两侧现代化「校园警务室 / 门卫岗亭」（照 `zoom_sat_south_gate_hall.jpg` 校门东西两座对称门房！）
+  // ① 南端外大门线（lz = +2.4）：黑铁艺围栏门 + 左右灰色现代门卫岗亭 + 76号门牌 + 右车道自动起落道闸 + 外侧防冲撞石墩！
   const guardWinNew = new THREE.MeshStandardMaterial({ color: 0x263B4D, emissive: 0xFFD98A, emissiveIntensity: 0 });
   lampMats.push(guardWinNew);
-  for (const [gx, label] of [[-12.6, '访 客 登 记'], [12.6, '警 务 室 · 门 卫']]) {
-    box(ng, gx, 1.85, 0.6, 4.4, 3.7, 3.8, 0x7A7873);
-    box(ng, gx, 3.82, 0.6, 4.9, 0.32, 4.3, 0x5A5854);
-    box(ng, gx, 2.05, 2.54, 2.8, 1.65, 0.12, 0x263B4D, { mat: guardWinNew });
+  for (const [gx, label] of [[-10.4, '访 客 登 记'], [11.6, '警 务 室 · 门 卫']]) {
+    box(ng, gx, 1.85, 1.2, 4.2, 3.7, 3.6, 0x7A7873);
+    box(ng, gx, 3.82, 1.2, 4.7, 0.32, 4.1, 0x5A5854);
+    box(ng, gx, 2.05, 3.04, 2.6, 1.65, 0.12, 0x263B4D, { mat: guardWinNew });
     const gs = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.48), new THREE.MeshStandardMaterial({ map: makeSignTex([label], { bg: '#1D528C', fg: '#FFFFFF', cw: 384, ch: 84, font: 'bold 34px "PingFang SC", sans-serif' }) }));
-    gs.position.set(gx, 3.35, 2.56); ng.add(gs);
+    gs.position.set(gx, 3.35, 3.06); ng.add(gs);
   }
-  // 蓝底白字「机场路土桥段 76号」门牌（照 `lm_007.webp`）+ 牌坊前黑铁艺大门栏杆与右车道红白起落道闸 + 外侧防冲撞石墩！
-  const no76 = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.85), new THREE.MeshStandardMaterial({ map: makeSignTex(['机场路土桥段', '76号'], { bg: '#1D528C', fg: '#FFFFFF', cw: 256, ch: 160, font: 'bold 42px "PingFang SC", sans-serif' }) }));
-  no76.position.set(9.2, 2.7, 0.88); ng.add(no76);
-  for (let fx = -9.6; fx <= 4.2; fx += 0.68) cyl(ng, fx, 1.12, 2.65, 0.035, 0.035, 2.1, 0x202226, { seg: 5, cast: false });
-  box(ng, -2.7, 2.15, 2.65, 14.0, 0.10, 0.10, 0x202226, { cast: false });
+  // 左右花岗岩石门柱 + 蓝底白字「机场路土桥段 76号」门牌（照 `lm_007.webp`）
+  for (const px of [-8.0, 4.6, 9.1]) box(ng, px, 1.55, 2.65, 0.85, 3.1, 0.85, 0xC6C2B9);
+  const no76 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.78), new THREE.MeshStandardMaterial({ map: makeSignTex(['机场路土桥段', '76号'], { bg: '#1D528C', fg: '#FFFFFF', cw: 256, ch: 160, font: 'bold 42px "PingFang SC", sans-serif' }) }));
+  no76.position.set(9.1, 2.15, 3.10); ng.add(no76);
+  for (let fx = -7.6; fx <= 4.2; fx += 0.65) cyl(ng, fx, 1.12, 2.65, 0.035, 0.035, 2.1, 0x202226, { seg: 5, cast: false });
+  box(ng, -1.7, 2.15, 2.65, 12.0, 0.10, 0.10, 0x202226, { cast: false });
   addGateBarrier(ng, 8.65, 2.65, 3.8);
-  for (const bx of [-9.2, -4.6, -2.3, 0, 2.3, 4.6, 9.6]) sphere(ng, bx, 0.30, 4.8, 0.28, 0xDCD7CE, { cast: false });
-  // 1:1 `lm_004.webp`/`lm_009.webp`：孔子像坐落牌坊主拱洞正中下方三阶灰石基台上 + 左右矮花池红花灌木！
-  box(ng, 0, 0.24, -1.6, 6.4, 0.48, 3.2, 0x8F8B84);
-  addSolidStairs(ng, { x: 0, z: 0.0, baseY: 0, width: 6.4, steps: 3, totalH: 0.48, depth: 1.05, dirZ: 1, color: 0x9C9890 });
-  box(ng, 0, 1.28, -1.8, 2.2, 1.60, 1.8, 0xA85848);
-  cyl(ng, 0, 3.55, -1.8, 0.56, 0.82, 3.0, 0xD2C4B5, { seg: 12 });
-  sphere(ng, 0, 5.42, -1.8, 0.46, 0xD6C8B9);
-  for (const fx of [-4.6, 4.6]) {
-    box(ng, fx, 0.34, 0.4, 2.3, 0.56, 1.8, 0x7A7772, { cast: false });
-    box(ng, fx, 0.72, 0.4, 2.0, 0.26, 1.5, 0xC6342A, { cast: false });
-  }
-  // 1:1 `lm_002.webp`：门内广场中轴「红色书卷雕塑」与两侧带暖红花箱的春日樱花大道！
-  box(ng, 0, 0.32, -10.8, 5.2, 0.64, 2.8, 0xA64234);
-  box(ng, 0, 0.86, -10.8, 4.6, 0.48, 2.1, 0xC4382A);
-  cyl(ng, -2.25, 1.02, -10.8, 0.56, 0.56, 2.15, 0xB02C20, { seg: 14, rx: Math.PI / 2 });
-  for (let i = 0; i < 4; i++) {
-    const tz = -5.5 - i * 4.2;
-    for (const sx of [-6.0, 6.0]) {
-      box(ng, sx, 0.38, tz, 1.35, 0.76, 1.35, 0xB8543E, { cast: false });
-      tree(ng, sx, tz, { leaf: 0xEEB8C5, blossom: 0xF8D5DF, r: 1.55, h: 1.8 });
+  for (const bx of [-8.8, -6.2, -3.6, -1.0, 1.6, 4.2, 9.6]) sphere(ng, bx, 0.30, 4.6, 0.26, 0xDCD7CE, { cast: false });
+  // ② 门内纵深灰砖大广场：航拍标志性「黑石方水池」+「红色书卷雕塑」+ 两侧红砖花箱樱花树（绝不挡右校车通道！）
+  box(ng, 1.8, 0.05, -4.6, 17.5, 0.10, 14.5, 0xDFDCD4, { cast: false });
+  box(ng, -1.8, 0.14, 0.2, 3.2, 0.22, 2.2, 0x353C44, { cast: false }); // 航拍 `v1_01s.jpg` 门内暗石方水池
+  box(ng, -1.8, 0.26, 0.2, 2.7, 0.06, 1.7, 0x45748A, { cast: false });
+  box(ng, 2.0, 0.30, -1.8, 4.2, 0.58, 2.2, 0xA64234); // 航拍 `v1_01s.jpg` 红砖书卷雕塑
+  box(ng, 2.0, 0.78, -1.8, 3.7, 0.42, 1.7, 0xC4382A);
+  cyl(ng, 0.15, 0.92, -1.8, 0.46, 0.46, 1.75, 0xB02C20, { seg: 14, rx: Math.PI / 2 });
+  for (const tz of [-3.4, -7.2]) {
+    for (const sx of [-5.2, 8.6]) {
+      box(ng, sx, 0.36, tz, 1.25, 0.72, 1.25, 0xB8543E, { cast: false });
+      tree(ng, sx, tz, { leaf: 0xEEB8C5, blossom: 0xF8D5DF, r: 1.45, h: 1.7 });
     }
   }
+  // ③ 广场北端（lz = -10.8，中心偏东 lx = +2.6 彻底避开音乐厅与西矮围墙！）：三开间灰色民国拱形牌坊 + 正前方三阶平台孔子像！
+  const archG = new THREE.Group(); archG.position.set(2.6, 0, -10.8);
+  for (const [px, ph] of [[-7.4, 6.2], [-3.0, 8.4], [3.0, 8.4], [7.4, 6.2]]) box(archG, px, ph / 2, 0, 1.2, ph, 1.55, 0, { mat: st });
+  box(archG, 0, 7.8, 0, 7.6, 2.1, 1.7, 0, { mat: st });
+  box(archG, 0, 9.25, 0, 5.4, 0.9, 1.75, 0, { mat: dk });
+  const mArch = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.28, 8, 20, Math.PI), dk); mArch.position.set(0, 3.8, 0); archG.add(mArch);
+  for (const sx of [-5.2, 5.2]) {
+    box(archG, sx, 5.8, 0, 4.4, 1.35, 1.5, 0, { mat: st });
+    const sArch = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.20, 8, 16, Math.PI), dk); sArch.position.set(sx, 3.3, 0); archG.add(sArch);
+  }
+  const pF = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.15), new THREE.MeshStandardMaterial({ map: makeSignTex(['成 都 盐 外'], { bg: '#EFEBE2', fg: '#23201C' }) }));
+  pF.position.set(0, 7.8, 0.88); archG.add(pF);
+  const pB = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.05), new THREE.MeshStandardMaterial({ map: makeSignTex(['厚 德 载 物'], { bg: '#EFEBE2', fg: '#23201C' }) }));
+  pB.position.set(0, 7.8, -0.88); pB.rotation.y = Math.PI; archG.add(pB);
+  // 孔子像稳立在牌坊正前方（南侧 lz=+3.2）三阶方台与四角矮树花池中央（1:1 航拍 `v1_06s.jpg`！）
+  box(archG, 0, 0.24, 3.2, 5.8, 0.48, 3.6, 0x8F8B84);
+  addSolidStairs(archG, { x: 0, z: 5.0, baseY: 0, width: 5.8, steps: 3, totalH: 0.48, depth: 0.95, dirZ: 1, color: 0x9C9890 });
+  box(archG, 0, 1.24, 3.2, 1.85, 1.52, 1.55, 0xA85848);
+  cyl(archG, 0, 3.35, 3.2, 0.50, 0.72, 2.8, 0xD2C4B5, { seg: 12 });
+  sphere(archG, 0, 5.05, 3.2, 0.42, 0xD6C8B9);
+  for (const fx of [-2.4, 2.4]) for (const fz of [1.8, 4.4]) {
+    box(archG, fx, 0.56, fz, 0.85, 0.24, 0.85, 0x7A7772, { cast: false });
+    sphere(archG, fx, 1.08, fz, 0.46, 0x3D7A41, { cast: false });
+  }
+  ng.add(archG);
   eraNew.add(ng);
-  registerClickable(ng, { title: '东南门 · 孔子广场', filter: F.gate, pinName: '东南门 · 孔子广场', pinPos: [20, 13.5, 126], pinColor: '#8C624A', priority: 10, tier: 1, era: 'new' });
+  registerClickable(ng, { title: '东南门 · 孔子广场', filter: F.gate, pinName: '东南门 · 孔子广场', pinPos: [20, 13.5, 118], pinColor: '#8C624A', priority: 10, tier: 1, era: 'new' });
+
+  // (a2) 今日盐外专属：行政楼 2023 翻新顶部大跨度浅灰彩钢拱顶礼堂结构（仅今日版可见，昔日老图书馆蓝底招牌原貌不动！）
+  {
+    const newRoofG = new THREE.Group(); newRoofG.position.set(36, 0.55, 42);
+    const archShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(7.8, 7.8, 19.8, 24, 1, false, -Math.PI / 2, Math.PI),
+      MAT(0x98A5B2, { roughness: 0.48, metalness: 0.28 })
+    );
+    archShell.rotation.x = Math.PI / 2;
+    archShell.rotation.z = Math.PI / 2;
+    archShell.scale.set(0.28, 1.0, 1.0);
+    archShell.position.set(0, 12.15, 0);
+    archShell.castShadow = true;
+    newRoofG.add(archShell);
+    eraNew.add(newRoofG);
+  }
 
   // (b) 1:1 实拍 `lm_018.webp` & 2025 卫星图 `zoom_sunken_lib.jpg`：「下沉图书馆 + 层层向下宽大阶梯下沉广场」（西半 2 层现代木格栅主楼+标志绿植艺术墙 + 东北亮蓝顶半地下阅览厅 + 东南透明护栏/木箱花坛/宽大下沉楼梯广场与 YDJFS 立体白字！）
   const libG = new THREE.Group(); libG.position.set(-31, 0.55, -24);
@@ -1873,6 +1982,17 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   for (let li = 0; li < 5; li++) {
     box(libG, 0.9, 1.68, 10.2 + li * 0.68, 0.24, 0.85, 0.44, 0xFAF8F3);
   }
+  // 1:1 2023 4K 航拍 `v1_42s.jpg`/`v2_18s.jpg` 实景彩蛋：下沉图书馆东南角路边的经典「红色英式复古电话亭」！
+  {
+    const pbG = new THREE.Group(); pbG.position.set(8.65, 1.44, 14.35);
+    box(pbG, 0, 1.25, 0, 1.05, 2.45, 1.05, 0xC42B23);
+    box(pbG, 0, 1.32, 0, 1.09, 1.42, 0.72, 0xE6EFF5, { cast: false });
+    box(pbG, 0, 1.32, 0, 0.72, 1.42, 1.09, 0xE6EFF5, { cast: false });
+    box(pbG, 0, 1.32, 0, 1.11, 0.08, 0.74, 0xC42B23, { cast: false });
+    box(pbG, 0, 2.58, 0, 1.15, 0.24, 1.15, 0xA82019);
+    sphere(pbG, 0, 2.78, 0, 0.42, 0xC42B23, { sy: 0.48, cast: false });
+    libG.add(pbG);
+  }
   eraNew.add(libG);
   registerClickable(libG, { title: '下沉图书馆 · 下沉阶梯广场', filter: F.library, pinName: '下沉图书馆', pinPos: [-31, 9.6, -24], pinColor: '#2F87A8', priority: 10, tier: 1, era: 'new' });
 
@@ -1896,9 +2016,17 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   eraNew.add(blueArchG);
   registerClickable(blueArchG, { title: '蓝色文化长廊', filter: F.lm('campus'), pinName: '蓝拱文化廊', pinPos: [-23.8, 7.2, 16], pinColor: '#2B72A8', priority: 5, tier: 2, era: 'new' });
 
-  // (d) 小学部北楼（原幼儿园原址，篮球场正北偏东）
-  const pnG = makeBlock(eraNew, { x: 6, z: -69, w: 23, h: 12.0, d: 11, floors: 4, cols: 8, wall: '#F4E6D0', win: '#7B9BB2', pitched: true, pitchAxis: 'x', pitchColor: 0x7A7065, kind: 'teaching' });
-  registerClickable(pnG, { title: '小学部北楼', filter: F.primary, pinName: '小学部北楼', pinPos: [6, 17.0, -69], pinColor: '#B87D3B', priority: 8, tier: 2, era: 'new' });
+  // (d) 1:1 2023 4K 航拍 `v2_24s.jpg`：今日版篮球场北端三段式灰白教学楼群 + 中段正南「盐外附小」牌匾（仅今日版可见，昔日美乐幼儿园丝毫不动！）
+  const pnG = new THREE.Group();
+  makeBlock(pnG, { x: -4.8, z: -66.5, w: 9.2, h: 10.8, d: 10.2, floors: 3, cols: 5, wall: '#EDEBE6', win: '#6D8AA0', kind: 'teaching', roofColor: 0x6F7276 });
+  makeBlock(pnG, { x:  4.2, z: -67.8, w: 8.6, h: 12.2, d: 10.8, floors: 4, cols: 4, wall: '#EAE8E2', win: '#6D8AA0', kind: 'teaching', roofColor: 0x686B70 });
+  makeBlock(pnG, { x: 14.5, z: -68.5, w: 11.8, h: 11.2, d: 10.4, floors: 3, cols: 6, wall: '#EDEBE6', win: '#6D8AA0', kind: 'teaching', roofColor: 0x6F7276 });
+  // 中段「盐外附小」深蓝门牌（照 `v2_24s.jpg`）
+  box(pnG, 4.2, 3.6, -61.8, 5.2, 0.36, 1.6, 0xDCD8D0);
+  const fuxiaoSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.88), new THREE.MeshStandardMaterial({ map: makeSignTex(['盐 外 附 小'], { bg: '#214A78', fg: '#FFFFFF', cw: 512, ch: 112, font: 'bold 54px "Songti SC", serif' }) }));
+  fuxiaoSign.position.set(4.2, 4.35, -62.25); pnG.add(fuxiaoSign);
+  eraNew.add(pnG);
+  registerClickable(pnG, { title: '盐外附小 · 小学部北楼', filter: F.primary, pinName: '盐外附小', pinPos: [5, 16.5, -68], pinColor: '#B87D3B', priority: 8, tier: 2, era: 'new' });
 }
 
 /* ---------- [8] 门内精简 2 辆黄校车 + 校门外东南斜向「成都双层机场高速高架桥」上下双层双向车流 ---------- */
@@ -2228,7 +2356,7 @@ for (let z = 98.5; z <= 111.5; z += 6.2) {
 for (const [tx, tz] of [
   // 音乐厅与林荫道之间的浓密进校大花园林荫公园树群（1:1 卫星图 `zoom_sat_south_gate_hall.jpg`！）
   [-8, 96], [-10, 108], [-6, 119], [-2, 92], [-7, 102], [-13, 98], [4, 88], [8, 96], [6, 74], [3, 66], [7, 82],
-  [28, 107.5], [43.5, 111.0], [47.5, 116.5], [48, 90],
+  [28, 107.5], [43.5, 111.0], [47.5, 116.5], [53.5, 91.5],
   [-12, 82], [-14, 72], [-8, 66], [-16, 62], [-22, 62], [-32, 58], [-40, 58], [-50, 56],
   [-16, 88], [-6, 84], [44.5, 121.5], [48, 74], [48, 56], [45, 24], [45, -16], [44, -36],
   // 东北角还原卫星图大片浓郁绿林（避让篮球场东侧红顶器材房！）
@@ -2434,7 +2562,7 @@ for (const [idx, fz] of [[-10.8], [10.8]].entries()) {
 for (const [court, zx, zz, rx, rz, sp] of [
   ['northL', -7, -45, 4.2, 3.2, 3.1],
   ['northR',  7, -51, 4.2, 3.2, 3.1],
-  ['south',  35,  99, 4.5, 3.2, 2.9],
+  ['south',  33.6,  99, 4.2, 3.2, 2.9],
 ]) {
   for (let i = 0; i < 4; i++) {
     const g = makePerson(shirtCols[(i + (court === 'northR' ? 1 : court === 'south' ? 2 : 0)) % shirtCols.length], 0.90);
@@ -3833,7 +3961,7 @@ function animate(now) {
     }
     if (t.role === 'gateDuty') {
       t.g.visible = isMorning || (simDay <= 4 && m >= 1080 && m < 1120) || (simDay === 5 && m >= 990 && m < 1080) || (simDay === 7 && m >= 840 && m < 1130);
-      if (t.g.visible) { t.g.position.set(17.5, 0.58, 118); t.g.rotation.y = 0.2; }
+      if (t.g.visible) { t.g.position.set(18.5, 0.58, 121.2); t.g.rotation.y = 0.22; }
       return;
     }
     t.g.visible = isClassPeriod || isPlay;
