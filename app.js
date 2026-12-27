@@ -70,8 +70,8 @@ function renderAlumniCards(animateDevelop = false) {
         <div class="polaroid-tape"></div>
         <div class="polaroid-face polaroid-front">
           <div class="polaroid-photo-wrap${useClear && animateDevelop ? ' developing' : ''}">
-            <img src="${esc(useClear ? clearUrl : it.cover + '?v=41')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
-            <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 校友暗房已显影' : '🔒 隐私柔光封面'}</span>
+            <img src="${esc(useClear ? clearUrl : it.cover + '?v=42')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
+            <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 原照已展开' : '🔒 柔光保护中'}</span>
             <span class="polaroid-stamp">${esc(it.stamp)}</span>
           </div>
           <div class="polaroid-meta">
@@ -108,10 +108,10 @@ function renderAlumniCards(animateDevelop = false) {
       photoWrap.addEventListener('click', () => {
         if (useClear) {
           const lbList = alumniManifest.items.map((x) => ({
-            p: alumniClearUrls.get(x.id) || (x.cover + '?v=41'),
+            p: alumniClearUrls.get(x.id) || (x.cover + '?v=42'),
             t: x.title,
             d: x.era,
-            c: x.place + '（校友暗房原片，请勿外传）',
+            c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
           }));
           openLightbox(lbList, idx);
         } else {
@@ -130,10 +130,10 @@ function renderAlumniCards(animateDevelop = false) {
       zoomBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const lbList = alumniManifest.items.map((x) => ({
-          p: alumniClearUrls.get(x.id) || (x.cover + '?v=41'),
+          p: alumniClearUrls.get(x.id) || (x.cover + '?v=42'),
           t: x.title,
           d: x.era,
-          c: x.place + '（校友暗房原片，请勿外传）',
+          c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
         }));
         openLightbox(lbList, idx);
       });
@@ -150,15 +150,15 @@ function updateAlumniVaultUI() {
   const lockBtn = $('#alumniLockBtn');
   if (badge) {
     badge.textContent = alumniUnlocked
-      ? (alumniShowingClear ? '✨ 暗房已显影（仅本设备可见）' : '🌫 已解锁 · 当前柔光模式')
-      : '🔒 隐私柔光保护中';
+      ? (alumniShowingClear ? '✨ 已解锁 · 校友清晰原照' : '🌫 已解锁 · 柔光模式')
+      : '🔒 校友专属';
     badge.classList.toggle('unlocked', alumniUnlocked);
   }
   if (inp) inp.hidden = alumniUnlocked;
   if (unlockBtn) unlockBtn.hidden = alumniUnlocked;
   if (toggleBtn) {
     toggleBtn.hidden = !alumniUnlocked;
-    toggleBtn.textContent = alumniShowingClear ? '🌫 切回柔光' : '✨ 显示清晰原片';
+    toggleBtn.textContent = alumniShowingClear ? '🌫 切回柔光' : '✨ 看清晰原照';
   }
   if (lockBtn) lockBtn.hidden = !alumniUnlocked;
 }
@@ -172,23 +172,23 @@ function lockAlumniVault() {
   if (inp) inp.value = '';
   updateAlumniVaultUI();
   renderAlumniCards(false);
-  setAlumniStatus('已重新上锁，原片临时缓存已从当前浏览器内存清空。');
+  setAlumniStatus('已重新上锁，照片恢复柔光遮挡。');
 }
 
 async function unlockAlumniWithPass(rawPass) {
   const pass = (rawPass || '').trim();
   if (!pass) { setAlumniStatus('请先输入校友群里分享的六字暗号。', true); return false; }
   if (!window.crypto || !window.crypto.subtle) {
-    setAlumniStatus('当前浏览环境不支持本地加密显影，请使用 HTTPS 或现代浏览器打开。', true);
+    setAlumniStatus('当前页面环境暂不支持开启原照，请使用微信或系统浏览器通过正式网址打开。', true);
     return false;
   }
   if (!alumniManifest) {
-    setAlumniStatus('老相册索引正在加载，请稍候片刻再试…', true);
+    setAlumniStatus('老相册正在打开，请稍候片刻再试…', true);
     return false;
   }
   const btn = $('#alumniUnlockBtn');
-  if (btn) { btn.disabled = true; btn.textContent = '暗房显影中…'; }
-  setAlumniStatus('正在用本地密钥校验暗号，请稍候…');
+  if (btn) { btn.disabled = true; btn.textContent = '正在打开…'; }
+  setAlumniStatus('正在核对暗号，请稍候…');
   try {
     const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
     const aesKey = await crypto.subtle.deriveKey(
@@ -208,7 +208,7 @@ async function unlockAlumniWithPass(rawPass) {
     alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
     alumniClearUrls.clear();
     await Promise.all(alumniManifest.items.map(async (it) => {
-      const resp = await fetch(`${it.enc}?v=41`);
+      const resp = await fetch(`${it.enc}?v=42`);
       if (!resp.ok) throw new Error(`fetch_${it.id}`);
       const buf = await resp.arrayBuffer();
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(it.iv) }, aesKey, buf);
@@ -217,22 +217,31 @@ async function unlockAlumniWithPass(rawPass) {
     }));
     alumniUnlocked = true;
     alumniShowingClear = true;
+    const passInp = $('#alumniPassInput');
+    if (passInp) passInp.value = '';
     updateAlumniVaultUI();
     renderAlumniCards(true);
-    setAlumniStatus('✨ 暗号核验通过！老照片已在当前设备本地暗房显影（请勿随意截图外传，共同守护同学与恩师隐私）。');
+    setAlumniStatus('✨ 暗号对上啦！点击照片可看大图，也请大家别随意截图外传，一起保护好同学和老师们的隐私。');
     return true;
   } catch (_) {
-    setAlumniStatus('暗号不太对哦，请核对校友群里的六字暗号后再试。', true);
+    setAlumniStatus('暗号不太对哦，请再核对一下校友群里分享的六字暗号。', true);
     return false;
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🔑 暗房显影'; }
+    if (btn) { btn.disabled = false; btn.textContent = '🔑 查看原照'; }
   }
 }
 
 async function initAlumniWall() {
   const form = $('#alumniUnlockForm');
+  const passInp = $('#alumniPassInput');
   const toggleBtn = $('#alumniToggleBlurBtn');
   const lockBtn = $('#alumniLockBtn');
+  if (passInp && !passInp.dataset.imeBound) {
+    passInp.dataset.imeBound = '1';
+    passInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+    });
+  }
   if (form && !form.dataset.bound) {
     form.dataset.bound = '1';
     form.addEventListener('submit', (e) => {
@@ -254,7 +263,7 @@ async function initAlumniWall() {
     lockBtn.addEventListener('click', lockAlumniVault);
   }
   try {
-    const r = await fetch('photos/alumni/manifest.json?v=41');
+    const r = await fetch('photos/alumni/manifest.json?v=42');
     if (!r.ok) throw new Error('manifest');
     alumniManifest = await r.json();
     updateAlumniVaultUI();

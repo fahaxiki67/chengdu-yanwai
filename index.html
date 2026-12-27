@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=41" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=41" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=42" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=42" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=42">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -390,7 +390,7 @@
     </div>
   </section>
 
-  <!-- 同学回忆 · 校友老合照拍立得暗房专区（公开物理柔光封面 + AES-256-GCM 校友暗号本地显影） -->
+  <!-- 同学回忆 · 校友老合照拍立得回忆墙（公开柔光封面 + 校友暗号查看原照） -->
   <section id="view-alumni" class="view">
     <div class="section-head alumni-head">
       <h2>🎞 同学寄来 · 校友回忆墙</h2>
@@ -400,16 +400,16 @@
     <div class="alumni-vault-bar" id="alumniVaultBar">
       <div class="alumni-vault-info">
         <div class="alumni-vault-title">
-          <span class="alumni-lock-badge" id="alumniLockBadge">🔒 隐私柔光保护中</span>
-          <strong>校友暗号暗房显影</strong>
+          <span class="alumni-lock-badge" id="alumniLockBadge">🔒 校友专属</span>
+          <strong>输入校友暗号，翻看清晰原照</strong>
         </div>
         <p class="alumni-vault-desc" id="alumniVaultDesc">
-          为保护同学与恩师肖像隐私，公开页面默认呈现不可逆柔光怀旧封面；清晰原片已采用 AES-256 加密存放，输入老同学群里分享的六字暗号后，仅在当前设备浏览器本地暗房显影。
+          考虑到同学与恩师的肖像隐私，老合照在公开页默认做了柔光遮挡；输入同学群里约定的六字暗号，就能看清当年那些熟悉的面孔啦。
         </p>
       </div>
       <form id="alumniUnlockForm" class="alumni-unlock-form">
-        <input id="alumniPassInput" type="password" autocomplete="off" maxlength="24" placeholder="输入校友群六字暗号…" aria-label="输入盐外校友暗号">
-        <button id="alumniUnlockBtn" type="submit" class="alumni-btn-primary">🔑 暗房显影</button>
+        <input id="alumniPassInput" type="text" inputmode="text" lang="zh-CN" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="输入校友群里的六字暗号…" aria-label="输入盐外校友暗号">
+        <button id="alumniUnlockBtn" type="submit" class="alumni-btn-primary">🔑 查看原照</button>
         <button id="alumniToggleBlurBtn" type="button" class="alumni-btn-soft" hidden>🌫 切回柔光</button>
         <button id="alumniLockBtn" type="button" class="alumni-btn-soft" hidden>🔒 重新上锁</button>
       </form>
@@ -421,7 +421,7 @@
     <div class="alumni-contrib-card">
       <div class="alumni-contrib-body">
         <strong>📮 你相册里也有盐外老合照吗？</strong>
-        <p>欢迎把珍藏的班级毕业照、操场合影、社团或寝室旧照寄来上墙！投稿时可备注偏好（<em>仅校友暗号暗房可见</em> 或 <em>柔光艺术氛围展示</em>）。如上方老合照中有你不愿展示的身影，请随时通过通道留言，核实后第一时间撤除。</p>
+        <p>欢迎把珍藏的班级毕业照、操场合影、社团或寝室旧照寄来上墙！投稿时可注明是否仅限校友暗号查看。如上方老合照中有你不愿展示的身影，请随时通过通道留言，核实后第一时间撤除。</p>
       </div>
       <div class="alumni-contrib-actions">
         <a class="alumni-btn-primary" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">寄一张老合照上墙 →</a>
@@ -536,6 +536,6 @@
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=41"></script>
+<script type="module" src="app.js?v=42"></script>
 </body>
 </html>

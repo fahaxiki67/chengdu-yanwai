@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=41") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=42") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=41") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=42") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2483,7 +2483,7 @@ body[data-theme="dark"] .danmu-item.mine {
   .alumni-wall { grid-template-columns: 1fr; gap: 22px; padding: 14px 12px 18px; }
   .alumni-vault-bar { padding: 13px 14px; }
   .alumni-unlock-form { width: 100%; }
-  .alumni-unlock-form input { flex: 1; min-width: 140px; width: auto; }
+  .alumni-unlock-form input { flex: 1; min-width: 140px; width: auto; font-size: 16px; }
   .page-main { padding: 10px 10px 22px; }
   .campus-head { margin-bottom: 6px; }
   .campus-head h2 { font-size: 19px; }
