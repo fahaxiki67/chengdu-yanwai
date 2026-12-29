@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const LOD_BUILDING_REGISTRY = [
   {
     id: 'yw_middle',
-    url: '../assets/models/yw_middle.glb?v=43',
+    url: '../assets/models/yw_middle.glb?v=44',
     era: 'both',
     x: -0.5, y: 0.55, z: 54.0,
     w: 26.4, d: 10.0, cxOff: 0, czOff: 0,
@@ -15,7 +15,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_primary',
-    url: '../assets/models/yw_primary.glb?v=43',
+    url: '../assets/models/yw_primary.glb?v=44',
     era: 'both',
     x: -29.0, y: 0.55, z: 17.5,
     w: 26.0, d: 52.0, cxOff: -6.0, czOff: -4.0,
@@ -23,11 +23,45 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_girls_dorm',
-    url: '../assets/models/yw_girls_dorm.glb?v=43',
+    url: '../assets/models/yw_girls_dorm.glb?v=44',
     era: 'both',
     x: 32.0, y: 0.55, z: 83.5,
     w: 24.0, d: 25.0, cxOff: 2.0, czOff: -8.0,
     heightBias: 8.0,
+  },
+  {
+    id: 'yw_admin',
+    url: '../assets/models/yw_admin.glb?v=44',
+    era: 'both',
+    x: 36.0, y: 0.55, z: 42.0,
+    w: 22.8, d: 25.4, cxOff: 0, czOff: 0,
+    heightBias: 6.0,
+  },
+  {
+    id: 'yw_hall',
+    url: '../assets/models/yw_hall.glb?v=44',
+    era: 'both',
+    x: 1.6, y: 0.55, z: 113.0,
+    w: 16.5, d: 22.5, cxOff: 0, czOff: 0,
+    heightBias: 6.0,
+  },
+  {
+    id: 'yw_gate_old',
+    url: '../assets/models/yw_gate_old.glb?v=44',
+    era: 'old',
+    x: 20.0, y: 0.55, z: 126.0,
+    rotY: 0.22,
+    w: 36.0, d: 10.5, cxOff: 0, czOff: 0,
+    heightBias: 4.0,
+  },
+  {
+    id: 'yw_gate_new',
+    url: '../assets/models/yw_gate_new.glb?v=44',
+    era: 'new',
+    x: 20.0, y: 0.55, z: 126.0,
+    rotY: 0.22,
+    w: 30.0, d: 22.0, cxOff: 1.0, czOff: -4.5,
+    heightBias: 5.0,
   },
 ];
 
@@ -69,7 +103,7 @@ export function installBuildingLOD({
   let gltfLoaderPromise = null;
   function getLoader() {
     if (!gltfLoaderPromise) {
-      const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=43', import.meta.url).href;
+      const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=44', import.meta.url).href;
       gltfLoaderPromise = import(loaderUrl).then((m) => new m.GLTFLoader());
     }
     return gltfLoaderPromise;
@@ -121,10 +155,18 @@ export function installBuildingLOD({
     _camLocal.copy(camera.position);
     campus.worldToLocal(_camLocal);
     const c = entry.cfg;
-    const cx = c.x + (c.cxOff || 0);
-    const cz = c.z + (c.czOff || 0);
-    const ox = Math.max(0, Math.abs(_camLocal.x - cx) - c.w * 0.5);
-    const oz = Math.max(0, Math.abs(_camLocal.z - cz) - c.d * 0.5);
+    let dx = _camLocal.x - c.x;
+    let dz = _camLocal.z - c.z;
+    if (c.rotY) {
+      const cos = Math.cos(-c.rotY);
+      const sin = Math.sin(-c.rotY);
+      const rx = dx * cos + dz * sin;
+      const rz = -dx * sin + dz * cos;
+      dx = rx;
+      dz = rz;
+    }
+    const ox = Math.max(0, Math.abs(dx - (c.cxOff || 0)) - c.w * 0.5);
+    const oz = Math.max(0, Math.abs(dz - (c.czOff || 0)) - c.d * 0.5);
     const dy = _camLocal.y - c.y - (c.heightBias || 7);
     return Math.hypot(ox, oz, dy);
   }
@@ -182,6 +224,9 @@ export function installBuildingLOD({
       }
 
       const origin = new THREE.Matrix4().makeTranslation(entry.cfg.x, entry.cfg.y, entry.cfg.z);
+      if (entry.cfg.rotY) {
+        origin.multiply(new THREE.Matrix4().makeRotationY(entry.cfg.rotY));
+      }
       const tmpMat = new THREE.Matrix4();
       const tmpColor = new THREE.Color();
       const grp = new THREE.Group();
