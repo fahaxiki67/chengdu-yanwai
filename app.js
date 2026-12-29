@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=47';
+import { installBuildingLOD } from './js/building-lod.js?v=48';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,7 +71,7 @@ function renderAlumniCards(animateDevelop = false) {
         <div class="polaroid-tape"></div>
         <div class="polaroid-face polaroid-front">
           <div class="polaroid-photo-wrap${useClear && animateDevelop ? ' developing' : ''}">
-            <img src="${esc(useClear ? clearUrl : it.cover + '?v=47')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
+            <img src="${esc(useClear ? clearUrl : it.cover + '?v=48')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
             <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 原照已展开' : '🔒 柔光保护中'}</span>
             <span class="polaroid-stamp">${esc(it.stamp)}</span>
           </div>
@@ -109,7 +109,7 @@ function renderAlumniCards(animateDevelop = false) {
       photoWrap.addEventListener('click', () => {
         if (useClear) {
           const lbList = alumniManifest.items.map((x) => ({
-            p: alumniClearUrls.get(x.id) || (x.cover + '?v=47'),
+            p: alumniClearUrls.get(x.id) || (x.cover + '?v=48'),
             t: x.title,
             d: x.era,
             c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -131,7 +131,7 @@ function renderAlumniCards(animateDevelop = false) {
       zoomBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const lbList = alumniManifest.items.map((x) => ({
-          p: alumniClearUrls.get(x.id) || (x.cover + '?v=47'),
+          p: alumniClearUrls.get(x.id) || (x.cover + '?v=48'),
           t: x.title,
           d: x.era,
           c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -209,7 +209,7 @@ async function unlockAlumniWithPass(rawPass) {
     alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
     alumniClearUrls.clear();
     await Promise.all(alumniManifest.items.map(async (it) => {
-      const resp = await fetch(`${it.enc}?v=47`);
+      const resp = await fetch(`${it.enc}?v=48`);
       if (!resp.ok) throw new Error(`fetch_${it.id}`);
       const buf = await resp.arrayBuffer();
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(it.iv) }, aesKey, buf);
@@ -264,7 +264,7 @@ async function initAlumniWall() {
     lockBtn.addEventListener('click', lockAlumniVault);
   }
   try {
-    const r = await fetch('photos/alumni/manifest.json?v=47');
+    const r = await fetch('photos/alumni/manifest.json?v=48');
     if (!r.ok) throw new Error('manifest');
     alumniManifest = await r.json();
     updateAlumniVaultUI();
@@ -485,7 +485,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=47').then((r) => r.json()).then((data) => {
+fetch('data.json?v=48').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -6172,7 +6172,7 @@ let walkActiveSpot = 'avenue', walkNearbyRef = null, walkNearbyTick = 0;
 let walkDoorCooldown = 0, walkLastDoorName = '';
 const walkKeys = Object.create(null);
 // 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平移镜头，漫步模式操控人物略高俯角朝前观察；同向持续拉满 2 秒自动触发 3× 快走选项！）
-const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0, holdSec: 0, holdDx: 0, holdDy: 0, sprintReady: false, sprintEnabled: true };
+const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0, holdSec: 0, holdStartAt: 0, holdDx: 0, holdDy: 0, sprintReady: false, sprintEnabled: true };
 // 漫步三连跳物理状态（支持连续 3 段跳跃：一跳轻跃 / 二跳连跃 / 三跳高空 360° 翻腾＋弹性落地！）
 const walkJump = { y: 0, vy: 0, count: 0, flip: 0, landSquash: 0 };
 const updateJumpDotsUI = () => {
@@ -6235,7 +6235,7 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
     };
     const resetJoy = () => {
       walkJoy.active = false; walkJoy.pointerId = null; walkJoy.x = 0; walkJoy.y = 0;
-      walkJoy.holdSec = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
+      walkJoy.holdSec = 0; walkJoy.holdStartAt = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
       joyEl.classList.remove('active', 'sprinting');
       if (sprintChip) sprintChip.hidden = true;
       knobEl.style.transform = 'translate(0px, 0px)';
@@ -9647,20 +9647,21 @@ function animate(now) {
     const joyElRef = $('#walkJoystick'), sprintChipRef = $('#walkSprintChip');
     if (inMag > 0.35) {
       const ndx = rIn / inMag, ndy = fIn / inMag;
-      if (walkJoy.holdSec > 0 && (ndx * walkJoy.holdDx + ndy * walkJoy.holdDy) > 0.78) {
-        walkJoy.holdSec += dt;
+      if (walkJoy.holdStartAt > 0 && (ndx * walkJoy.holdDx + ndy * walkJoy.holdDy) > 0.78) {
+        walkJoy.holdSec = (now - walkJoy.holdStartAt) * 0.001;
         walkJoy.holdDx = walkJoy.holdDx * 0.92 + ndx * 0.08;
         walkJoy.holdDy = walkJoy.holdDy * 0.92 + ndy * 0.08;
         const hLen = Math.hypot(walkJoy.holdDx, walkJoy.holdDy) || 1;
         walkJoy.holdDx /= hLen; walkJoy.holdDy /= hLen;
       } else {
-        walkJoy.holdSec = dt;
+        walkJoy.holdStartAt = now;
+        walkJoy.holdSec = 0;
         walkJoy.holdDx = ndx; walkJoy.holdDy = ndy;
         walkJoy.sprintReady = false;
       }
       if (walkJoy.holdSec >= 2.0) walkJoy.sprintReady = true;
     } else {
-      walkJoy.holdSec = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
+      walkJoy.holdStartAt = 0; walkJoy.holdSec = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
     }
     const isSprint3x = walkJoy.sprintReady && walkJoy.sprintEnabled;
     if (sprintChipRef) {
