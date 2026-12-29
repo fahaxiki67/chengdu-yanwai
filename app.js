@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=44';
+import { installBuildingLOD } from './js/building-lod.js?v=45';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,7 +71,7 @@ function renderAlumniCards(animateDevelop = false) {
         <div class="polaroid-tape"></div>
         <div class="polaroid-face polaroid-front">
           <div class="polaroid-photo-wrap${useClear && animateDevelop ? ' developing' : ''}">
-            <img src="${esc(useClear ? clearUrl : it.cover + '?v=44')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
+            <img src="${esc(useClear ? clearUrl : it.cover + '?v=45')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
             <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 原照已展开' : '🔒 柔光保护中'}</span>
             <span class="polaroid-stamp">${esc(it.stamp)}</span>
           </div>
@@ -109,7 +109,7 @@ function renderAlumniCards(animateDevelop = false) {
       photoWrap.addEventListener('click', () => {
         if (useClear) {
           const lbList = alumniManifest.items.map((x) => ({
-            p: alumniClearUrls.get(x.id) || (x.cover + '?v=44'),
+            p: alumniClearUrls.get(x.id) || (x.cover + '?v=45'),
             t: x.title,
             d: x.era,
             c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -131,7 +131,7 @@ function renderAlumniCards(animateDevelop = false) {
       zoomBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const lbList = alumniManifest.items.map((x) => ({
-          p: alumniClearUrls.get(x.id) || (x.cover + '?v=44'),
+          p: alumniClearUrls.get(x.id) || (x.cover + '?v=45'),
           t: x.title,
           d: x.era,
           c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -209,7 +209,7 @@ async function unlockAlumniWithPass(rawPass) {
     alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
     alumniClearUrls.clear();
     await Promise.all(alumniManifest.items.map(async (it) => {
-      const resp = await fetch(`${it.enc}?v=44`);
+      const resp = await fetch(`${it.enc}?v=45`);
       if (!resp.ok) throw new Error(`fetch_${it.id}`);
       const buf = await resp.arrayBuffer();
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(it.iv) }, aesKey, buf);
@@ -264,7 +264,7 @@ async function initAlumniWall() {
     lockBtn.addEventListener('click', lockAlumniVault);
   }
   try {
-    const r = await fetch('photos/alumni/manifest.json?v=44');
+    const r = await fetch('photos/alumni/manifest.json?v=45');
     if (!r.ok) throw new Error('manifest');
     alumniManifest = await r.json();
     updateAlumniVaultUI();
@@ -485,7 +485,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=44').then((r) => r.json()).then((data) => {
+fetch('data.json?v=45').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -2413,14 +2413,16 @@ let flagRed, flagSchool, flagGate;
 
   // 操场东侧：两栋紧挨的精巧 2 层深灰坡屋顶「国际部」+ 门口带柱浅米走廊雨棚 + 标志性高挑蓝三角玻璃幕墙框门 + 下方推拉门 + 完整带门窗招牌的「体育室」附房
   const intlG = new THREE.Group();
-  makeBlock(intlG, { x: 31, z: 12, w: 9.8, h: 7.4, d: 13.0, floors: 2, cols: 5, endCols: 6, wall: '#F2ECE2', win: '#7294AC', pitched: true, pitchAxis: 'z', pitchColor: 0x5B5752, kind: 'teaching' });
-  makeBlock(intlG, { x: 31, z: -1.5, w: 9.8, h: 7.4, d: 11.5, floors: 2, cols: 5, endCols: 5, wall: '#F2ECE2', win: '#7294AC', pitched: true, pitchAxis: 'z', pitchColor: 0x5B5752, kind: 'teaching' });
+  const intlLowProxies = [];
+  const intlSouthG = makeBlock(intlG, { x: 31, z: 12, w: 9.8, h: 7.4, d: 13.0, floors: 2, cols: 5, endCols: 6, wall: '#F2ECE2', win: '#7294AC', pitched: true, pitchAxis: 'z', pitchColor: 0x5B5752, kind: 'teaching' });
+  const intlNorthG = makeBlock(intlG, { x: 31, z: -1.5, w: 9.8, h: 7.4, d: 11.5, floors: 2, cols: 5, endCols: 5, wall: '#F2ECE2', win: '#7294AC', pitched: true, pitchAxis: 'z', pitchColor: 0x5B5752, kind: 'teaching' });
+  intlLowProxies.push(intlSouthG.userData.lowProxy, intlNorthG.userData.lowProxy);
   // 面朝操场西立面：带白柱的「国际部门口走廊雨棚」（呼应 2018 公众号“国际部门口走廊搭帐篷”与 v8 实景！）
   for (const [cz, cd] of [[15.8, 4.8], [8.2, 4.8], [-1.5, 9.6]]) {
-    box(intlG, 24.7, 3.65, cz, 2.8, 0.24, cd, 0xE7DFCE);
+    intlLowProxies.push(box(intlG, 24.7, 3.65, cz, 2.8, 0.24, cd, 0xE7DFCE));
     addSnowBox(intlG, 24.7, 3.88, cz, 2.9, 0.20, cd + 0.1);
     for (let pz = cz - cd / 2 + 0.5; pz <= cz + cd / 2 - 0.4; pz += 2.3) {
-      cyl(intlG, 23.5, 2.05, pz, 0.10, 0.10, 3.0, 0xF7F3EA, { seg: 6 });
+      intlLowProxies.push(cyl(intlG, 23.5, 2.05, pz, 0.10, 0.10, 3.0, 0xF7F3EA, { seg: 6 }));
     }
   }
   // 高挑蓝色三角形玻璃幕墙框门 + 白色斜边框 + 红色欢迎横幅（下方玻璃大门由 addRealisticDoor 真实构建！）
@@ -2431,7 +2433,9 @@ let flagRed, flagSchool, flagGate;
   const iSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.9), new THREE.MeshStandardMaterial({ map: makeSignTex(['国 际 部'], { bg: '#215447', fg: '#F3D278', cw: 512, ch: 128, font: 'bold 62px "Songti SC", serif' }) }));
   iSign.position.set(25.9, 4.8, -1.5); iSign.rotation.y = -Math.PI / 2; intlG.add(iSign);
   // 国际部最北端紧邻单层「体育室」附房（补齐西面门廊雨棚、台阶、清晰「体育室」招牌与立体双开玻璃门，彻底告别用途不明！）
-  makeBlock(intlG, { x: 32, z: -11.5, w: 7.8, h: 4.2, d: 5.8, floors: 1, cols: 3, endCols: 3, wall: '#ECE6DA', win: '#7A99B0', pitched: true, pitchAxis: 'z', pitchColor: 0x7A5746, kind: 'teaching' });
+  const sportRoomG = makeBlock(intlG, { x: 32, z: -11.5, w: 7.8, h: 4.2, d: 5.8, floors: 1, cols: 3, endCols: 3, wall: '#ECE6DA', win: '#7A99B0', pitched: true, pitchAxis: 'z', pitchColor: 0x7A5746, kind: 'teaching' });
+  intlLowProxies.push(sportRoomG.userData.lowProxy);
+  lodTargets.yw_intl = { lowProxies: intlLowProxies, clickMeta: { title: '国际部 · 体育室', filter: F.intl } };
   box(intlG, 27.4, 3.28, -11.5, 1.5, 0.22, 3.6, 0xE7DFCE); // 体育室朝西门雨棚
   addSnowBox(intlG, 27.4, 3.49, -11.5, 1.6, 0.18, 3.7);
   addSolidStairs(intlG, { x: 28.0, z: -11.5, baseY: 0.55, width: 3.2, steps: 2, totalH: 0.26, depth: 0.72, dirX: -1, color: 0xDFD7C8 });
@@ -2502,18 +2506,21 @@ let flagRed, flagSchool, flagGate;
   // 1:1 卫星图 `crop_west_sat.jpg`：泳池/下沉图书馆西侧「更衣生活配套平房 + 紧贴西沿亮蓝色长雨棚」（补齐清晰 10 扇工整窗、朝东门与标牌！）
   {
     const westSvcG = new THREE.Group();
-    makeBlock(westSvcG, { x: -44.2, z: -23.5, w: 5.4, h: 4.2, d: 24.5, floors: 1, cols: 2, endCols: 10, wall: '#ECE8DF', win: '#6D8BA0', kind: 'teaching', roofColor: 0xD4CEC2 });
-    box(westSvcG, -41.0, 3.28, -23.5, 1.2, 0.20, 3.2, 0xDFD7C8);
+    const westSvcLowProxies = [];
+    const westSvcBlockG = makeBlock(westSvcG, { x: -44.2, z: -23.5, w: 5.4, h: 4.2, d: 24.5, floors: 1, cols: 2, endCols: 10, wall: '#ECE8DF', win: '#6D8BA0', kind: 'teaching', roofColor: 0xD4CEC2 });
+    westSvcLowProxies.push(westSvcBlockG.userData.lowProxy);
+    westSvcLowProxies.push(box(westSvcG, -41.0, 3.28, -23.5, 1.2, 0.20, 3.2, 0xDFD7C8));
     const wSvcSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.56), new THREE.MeshStandardMaterial({ map: makeSignTex(['配 套 用 房'], { bg: '#3E6B7A', fg: '#FAF6EE', cw: 384, ch: 96, font: 'bold 46px "PingFang SC", sans-serif' }) }));
     wSvcSign.position.set(-41.46, 3.68, -23.5); wSvcSign.rotation.y = Math.PI / 2; westSvcG.add(wSvcSign);
     // 紧挨配套房西沿的卫星图标志性亮蓝色长雨棚/车棚
-    box(westSvcG, -48.6, 3.45, -21.5, 3.8, 0.24, 22.0, 0x4C79B8, { rz: 0.08 });
+    westSvcLowProxies.push(box(westSvcG, -48.6, 3.45, -21.5, 3.8, 0.24, 22.0, 0x4C79B8, { rz: 0.08 }));
     addSnowBox(westSvcG, -48.62, 3.68, -21.5, 3.9, 0.22, 22.1, { rz: 0.08 });
     for (let pz = -31.5; pz <= -11.5; pz += 4.0) {
-      cyl(westSvcG, -50.2, 1.95, pz, 0.09, 0.09, 2.9, 0xDCE2E8, { seg: 6 });
+      westSvcLowProxies.push(cyl(westSvcG, -50.2, 1.95, pz, 0.09, 0.09, 2.9, 0xDCE2E8, { seg: 6 }));
     }
     box(westSvcG, -48.6, 0.60, -21.5, 3.6, 0.08, 22.0, 0xD8D3C8, { cast: false });
     campus.add(westSvcG);
+    lodTargets.yw_west_svc = { lowProxies: westSvcLowProxies, clickMeta: { title: '西侧生活配套用房', filter: F.primary } };
   }
 
   // 小学部独立围合蓝色小操场（精准对照 `sat_south_playground_zoom.jpg` 收至 z=-1.2..13.6，为院内南侧正方形小实验楼与工字形大实验楼留出真实地盘！）
@@ -2580,8 +2587,9 @@ let flagRed, flagSchool, flagGate;
 
   // 1:1 卫星图 `sat_south_playground_zoom.jpg`：小学操场里面南侧「较小正方形独栋实验楼」（3 层方正白墙青绿腰线 + 深灰平顶 + 朝东门厅雨棚！）
   const smallLabG = new THREE.Group();
-  makeBlock(smallLabG, { x: -45.0, z: 18.2, w: 8.2, h: 8.2, d: 8.0, floors: 3, cols: 4, endCols: 4, wall: '#F3EFE6', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0x6F7378 });
+  const smallLabBlockG = makeBlock(smallLabG, { x: -45.0, z: 18.2, w: 8.2, h: 8.2, d: 8.0, floors: 3, cols: 4, endCols: 4, wall: '#F3EFE6', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0x6F7378 });
   box(smallLabG, -40.2, 3.55, 18.2, 1.4, 0.26, 3.6, 0xEFEAE0); // 门厅雨棚（真玻璃门由 addRealisticDoor 统一构建）
+  lodTargets.yw_lab_small = { lowProxies: [smallLabBlockG.userData.lowProxy], clickMeta: { title: '小学部独栋小实验楼', filter: F.lab } };
   // 1:1 2023 4K 航拍 `v2_60s.jpg`：两栋实验楼之间的「浓密翠绿爬山虎拱顶长廊隧道」（严实联通小学部与实验楼西侧庭院，告别零散小树！）
   {
     const tunG = new THREE.Group(); tunG.position.set(-41.2, 0.55, 24.4);
@@ -2623,12 +2631,14 @@ let flagRed, flagSchool, flagGate;
 
   // 1:1 卫星图 `sat_south_playground_zoom.jpg`：小学部大院西南角「粗壮工字形 + 南北上下两个对称半椭圆凸出」4 层大实验楼！
   const labG = new THREE.Group(); labG.position.set(-44.2, 0.55, 32.8);
+  const labLowProxies = [];
   const labOpts = { floors: 4, wall: '#F2EEE5', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0x6F7378 };
   // ① 粗壮工字中腰（南北向核心躯干）
-  makeBlock(labG, { x: 0, z: 0, w: 8.6, h: 11.2, d: 14.2, cols: 6, ...labOpts });
+  const labMidG = makeBlock(labG, { x: 0, z: 0, w: 8.6, h: 11.2, d: 14.2, cols: 6, ...labOpts });
   // ② 工字上横翼（北翼）与 下横翼（南翼），形成厚重规整工字形轮廓！
-  makeBlock(labG, { x: 0, z: -4.9, w: 13.4, h: 11.2, d: 4.5, cols: 7, ...labOpts });
-  makeBlock(labG, { x: 0, z:  4.9, w: 13.4, h: 11.2, d: 4.5, cols: 7, ...labOpts });
+  const labNorthG = makeBlock(labG, { x: 0, z: -4.9, w: 13.4, h: 11.2, d: 4.5, cols: 7, ...labOpts });
+  const labSouthG = makeBlock(labG, { x: 0, z:  4.9, w: 13.4, h: 11.2, d: 4.5, cols: 7, ...labOpts });
+  labLowProxies.push(labMidG.userData.lowProxy, labNorthG.userData.lowProxy, labSouthG.userData.lowProxy);
   // ③ 工字上下（正北面 & 正南面中央）标志性「深蓝玻璃竖向弧形楼梯间凸出」（照 2023 4K 航拍 `v2_60s.jpg` 醒目白框 + 湛蓝通高玻璃弧面！）
   const bayWallMat = makeFacadeMat({ floors: 4, cols: 6, wall: '#F2EEE5', win: '#2B6294', tealStripes: true, kind: 'teaching' });
   const bayTopMat = MAT(0x6F7378, { roughness: 0.86 });
@@ -2638,14 +2648,17 @@ let flagRed, flagSchool, flagGate;
     bay.position.set(0, 5.6, bz);
     bay.castShadow = true; bay.receiveShadow = true;
     labG.add(bay);
+    labLowProxies.push(bay);
     // 弧面中央通高湛蓝玻璃幕墙竖带（4K 航拍极具辨识度的标志细节！）
-    box(labG, 0, 5.6, bz + (bz > 0 ? 1.80 : -1.80), 1.45, 10.6, 0.16, 0x235B8E, { matOpts: { roughness: 0.18, metalness: 0.30 } });
+    labLowProxies.push(box(labG, 0, 5.6, bz + (bz > 0 ? 1.80 : -1.80), 1.45, 10.6, 0.16, 0x235B8E, { matOpts: { roughness: 0.18, metalness: 0.30 } }));
     const bayCap = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.03, 0.36, 28), MAT(0x487A70));
     bayCap.scale.set(3.2, 1, 1.85);
     bayCap.position.set(0, 11.35, bz);
     labG.add(bayCap);
+    labLowProxies.push(bayCap);
     addSnowMesh(labG, new THREE.CylinderGeometry(1.04, 1.04, 0.26, 28), 0, 11.66, bz, { sx: 3.2, sy: 1, sz: 1.85 });
   }
+  lodTargets.yw_lab_big = { lowProxies: labLowProxies, clickMeta: { title: '工字形大实验楼', filter: F.lab } };
   // 朝东中腰连廊入口大门 + 朝南面向高中部前横路的南门雨棚与台阶（真玻璃门由 addRealisticDoor 统一构建，撤除纯黑块！）
   box(labG, 0, 3.60, 9.25, 4.0, 0.26, 1.4, 0xEFEAE0);
   box(labG, 0, 0.18, 9.25, 3.6, 0.36, 1.0, 0xDFD7C8);
