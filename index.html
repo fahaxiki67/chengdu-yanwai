@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=49" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=49" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=50" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=50" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=50">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -56,7 +56,12 @@
     <div class="campus-head">
       <div class="campus-head-left">
         <h2>3D 校园</h2>
-        <span class="campus-tip">左下摇杆前后左右移 · 拖动旋转 · 滚轮/双指缩放 · 点「漫步」自由逛校园 · 点建筑看老照片</span>
+        <nav class="pill-group mode-group" id="campusModeGroup" aria-label="校园浏览模式">
+          <button type="button" id="btnModeTour" class="mode-btn active" data-mode="tour" aria-pressed="true" title="自动巡游校园 9 大地标，播完自动进入自由漫游">自动导览</button>
+          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面自由逛盐外：8位师生角色、10位楼前向导、360°看人物与3×快走">自由漫游</button>
+          <button type="button" id="btnModeOverview" class="mode-btn" data-mode="overview" aria-pressed="false" title="高空全景俯瞰盐外，自由旋转平移缩放并点击建筑看老照片">校园全景</button>
+        </nav>
+        <span class="campus-tip">摇杆平移 · 拖动旋转 · 滚轮缩放 · 点建筑看老照片</span>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">▶ 播放 · 水边的阿狄丽娜</button>
@@ -105,8 +110,6 @@
               <button data-speed="2" title="2 倍速观察">2×</button>
               <button data-speed="5" title="5 倍速快览">5×</button>
             </div>
-            <button id="tourBtn" class="btn-pill active" title="自动巡游展示校园各建筑全貌，拖动或缩放随时接管">自动导览</button>
-            <button id="walkBtn" type="button" class="btn-pill btn-walk" title="落到地面自由逛盐外：8位师生角色切换、10位楼前向导彩蛋任务、电脑 WASD/拖动环视、手机摇杆与轻点自动走">🚶 漫步</button>
             <button id="pinsBtn" class="btn-pill active">标签</button>
             <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片">📷 拍照</button>
           </div>
@@ -140,11 +143,11 @@
         </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
-            <span id="walkHintText" class="walk-hint">左下摇杆 / WASD 移动（同向推满 2 秒触发 3× 快走）· 空格/右下键三连跳 · 点向导「!」开介绍</span>
+            <span id="walkHintText" class="walk-hint">站定拖动 360° 看人物 · 摇杆/WASD 持续 2 秒触发 3× 快走（拐弯不断档）· 空格三连跳</span>
             <div class="walk-top-btns">
-              <button id="walkRoleBtn" type="button" class="walk-mini-btn" title="切换 8 位校园漫步角色：男女学生与老师慢步（快捷键 C）">🧑 蓝白校服</button>
+              <button id="walkOrbitBtn" type="button" class="walk-mini-btn walk-orbit-btn" data-state="idle" title="镜头拉近绕人物一周看正脸与穿搭，途中可暂停微调或一键归位">↻ 绕一圈</button>
               <button id="walkQuestBtn" type="button" class="walk-mini-btn" title="查看全校 10 位楼前向导老师与校园寻访彩蛋任务（快捷键 Q）">🎒 寻访 0/10</button>
-              <button id="walkViewBtn" type="button" class="walk-mini-btn active" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
+              <button id="walkViewBtn" type="button" class="walk-mini-btn" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 切第一视角</button>
               <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启盐外怀旧故事路线打卡">🧭 路线</button>
               <button id="walkStampBtn" type="button" class="walk-mini-btn" title="查看 6 枚地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
@@ -225,6 +228,11 @@
               <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden><span class="walk-npc-bang">!</span><span id="walkNpcPillName"></span></button>
               <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看老照片 →</button>
             </div>
+            <div id="walkRoleStrip" class="walk-role-strip" role="group" aria-label="切换漫步师生角色">
+              <button type="button" data-gender="male" class="walk-role-chip" aria-pressed="true" title="一键切换男同学 / 男老师">男</button>
+              <button type="button" data-gender="female" class="walk-role-chip" aria-pressed="false" title="一键切换女同学 / 女老师">女</button>
+              <select id="walkRoleSelect" aria-label="选择漫步角色（C 键轮换全部 8 位角色）" title="选择当前性别的 4 位盐外角色（C 键顺序轮换）"></select>
+            </div>
             <div id="walkSpots" class="walk-spots" role="group" aria-label="漫步快捷地标">
               <button type="button" data-spot="gate">校门</button>
               <button type="button" data-spot="avenue">林荫道</button>
@@ -235,9 +243,9 @@
             </div>
           </div>
         </div>
-        <!-- 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平平移镜头，漫步模式自动切为操控人物略高俯角漫步；同向持续拉满 2 秒触发 3× 快走选项！） -->
-        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式按当前朝向前后左右移动，漫步模式同向持续拉满 2 秒触发 3× 快走">
-          <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="持续同向推摇杆满 2 秒触发，点击可切换 3× 快走 / 1× 正常走">⚡ 快走 3×</button>
+        <!-- 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平平移镜头，漫步模式自动切为操控人物略高俯角漫步；持续移动满 2 秒触发 3× 快走，拐弯不断档！） -->
+        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式按当前朝向前后左右移动，漫步模式持续移动满 2 秒触发 3× 快走（拐弯不断档）">
+          <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="持续移动满 2 秒触发（拐弯不断档），点击可切换 3× 快走 / 1× 正常走">⚡ 快走 3×</button>
           <div class="walk-joy-base">
             <span class="walk-joy-arr up">▲</span>
             <span class="walk-joy-arr dn">▼</span>
@@ -253,15 +261,29 @@
           <span class="walk-jump-txt">跳跃</span>
           <span class="walk-jump-dots" id="walkJumpDots"><i></i><i></i><i></i></span>
         </button>
+        <!-- 自动导览播完第 9 站平滑切入自由漫游时的暖纸轻提示卡（点画布/推摇杆/按键自动收起） -->
+        <div id="modeNotice" class="mode-notice" role="status" aria-live="polite" hidden>
+          <button id="modeNoticeClose" type="button" class="mode-notice-x" aria-label="关闭提示">✕</button>
+          <strong>已进入自由漫游</strong>
+          <p>用摇杆或 WASD 移动，长按 2 秒触发 3× 快走（拐弯不断档），站定拖动可 360° 看人物；随时可在上方切换模式。</p>
+          <div class="mode-notice-actions">
+            <button type="button" id="noticeToOverview" data-switch="overview">看校园全景</button>
+            <button type="button" id="noticeReplayTour" data-switch="tour">重播导览</button>
+            <button type="button" id="noticeKeepWalk" class="primary">继续漫游</button>
+          </div>
+        </div>
         <div id="loading">正在还原盐外校园…</div>
       </div>
 
-      <!-- 外部底栏：导览站台提示、手动跳站与届别弹幕（100% 在 3D 画布外零遮挡） -->
+      <!-- 外部底栏：导览站台提示、暂停/进漫游/细进度条与届别弹幕（100% 在 3D 画布外零遮挡） -->
       <div class="campus-footerbar">
-        <div class="tour-bar">
+        <div class="tour-bar" id="tourBar">
           <button id="tourPrev" class="mini-nav" title="上一处建筑" aria-label="上一处建筑">‹</button>
           <button id="tourNext" class="mini-nav" title="下一处建筑" aria-label="下一处建筑">›</button>
+          <button id="tourPauseBtn" type="button" class="mini-pill tour-ctrl-btn" title="暂停或继续自动导览">暂停</button>
           <span id="tourText" class="tour-text">自动导览中 · 拖动旋转或滚轮缩放可随时接管</span>
+          <button id="tourSkipWalkBtn" type="button" class="mini-pill tour-skip-btn" title="结束自动导览，立即进入自由漫游">进入漫游 →</button>
+          <div class="tour-progress" aria-hidden="true"><span id="tourProgressFill"></span></div>
         </div>
         <form id="danmuForm" class="danmu-bar">
           <button id="danmuToggle" type="button" class="mini-pill active" title="开启或关闭弹幕">弹幕 开</button>
@@ -543,6 +565,6 @@
   <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
 </footer>
 
-<script type="module" src="app.js?v=49"></script>
+<script type="module" src="app.js?v=50"></script>
 </body>
 </html>

@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=49';
+import { installBuildingLOD } from './js/building-lod.js?v=50';
+import {
+  makePerson as makeSculptPerson,
+  makeFootShadow,
+  poseWalk,
+  poseGuide,
+  guideProxy,
+  makeCrowdSmoothGeos,
+} from './js/people.js?v=50';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,7 +79,7 @@ function renderAlumniCards(animateDevelop = false) {
         <div class="polaroid-tape"></div>
         <div class="polaroid-face polaroid-front">
           <div class="polaroid-photo-wrap${useClear && animateDevelop ? ' developing' : ''}">
-            <img src="${esc(useClear ? clearUrl : it.cover + '?v=49')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
+            <img src="${esc(useClear ? clearUrl : it.cover + '?v=50')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
             <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 原照已展开' : '🔒 柔光保护中'}</span>
             <span class="polaroid-stamp">${esc(it.stamp)}</span>
           </div>
@@ -109,7 +117,7 @@ function renderAlumniCards(animateDevelop = false) {
       photoWrap.addEventListener('click', () => {
         if (useClear) {
           const lbList = alumniManifest.items.map((x) => ({
-            p: alumniClearUrls.get(x.id) || (x.cover + '?v=49'),
+            p: alumniClearUrls.get(x.id) || (x.cover + '?v=50'),
             t: x.title,
             d: x.era,
             c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -131,7 +139,7 @@ function renderAlumniCards(animateDevelop = false) {
       zoomBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const lbList = alumniManifest.items.map((x) => ({
-          p: alumniClearUrls.get(x.id) || (x.cover + '?v=49'),
+          p: alumniClearUrls.get(x.id) || (x.cover + '?v=50'),
           t: x.title,
           d: x.era,
           c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -209,7 +217,7 @@ async function unlockAlumniWithPass(rawPass) {
     alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
     alumniClearUrls.clear();
     await Promise.all(alumniManifest.items.map(async (it) => {
-      const resp = await fetch(`${it.enc}?v=49`);
+      const resp = await fetch(`${it.enc}?v=50`);
       if (!resp.ok) throw new Error(`fetch_${it.id}`);
       const buf = await resp.arrayBuffer();
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(it.iv) }, aesKey, buf);
@@ -264,7 +272,7 @@ async function initAlumniWall() {
     lockBtn.addEventListener('click', lockAlumniVault);
   }
   try {
-    const r = await fetch('photos/alumni/manifest.json?v=49');
+    const r = await fetch('photos/alumni/manifest.json?v=50');
     if (!r.ok) throw new Error('manifest');
     alumniManifest = await r.json();
     updateAlumniVaultUI();
@@ -485,7 +493,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=49').then((r) => r.json()).then((data) => {
+fetch('data.json?v=50').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -1355,6 +1363,7 @@ function applyPeopleSeason(season) {
     }
     if (p.scarf) p.scarf.visible = isWinter;
   }
+  if (window.__applySculptPeopleSeason) window.__applySculptPeopleSeason(season);
 }
 const swingPivots = [];
 // 有机微起伏碎叶云团几何（彻底取代光滑“圆球气球树”！）
@@ -5266,15 +5275,16 @@ const hairBlackMat = MAT(0x211A16, { roughness: 0.78 });
 const hairBrownMat = MAT(0x463022, { roughness: 0.78 });
 const altHairTips = [0xC93458, 0x8A38C4, 0xE2B236];
 const walkingPeople = [];
-// 全校 152 位人物零冗余共享几何体常量（直砍 1,000+ WebGL 缓冲，大幅压降手机端显存与加载耗时！）
-const P_LEG_GEO = new THREE.CylinderGeometry(0.082, 0.068, 0.48, 7);
+// 全校 152 位人物零冗余共享平滑放样几何体常量（0 新增纹理、0 新增 DrawCall，大幅提升近中景流畅轮廓！）
+const CROWD_SMOOTH_GEOS = makeCrowdSmoothGeos();
+const P_LEG_GEO = CROWD_SMOOTH_GEOS.leg;
 const P_SOCK_GEO = new THREE.CylinderGeometry(0.072, 0.068, 0.14, 7);
-const P_SHOE_GEO = new THREE.BoxGeometry(0.14, 0.09, 0.24);
-const P_TORSO_GEO = new THREE.CapsuleGeometry(0.24, 0.40, 3, 7);
-const P_SKIRT_GEO = new THREE.CylinderGeometry(0.22, 0.38, 0.36, 10);
+const P_SHOE_GEO = CROWD_SMOOTH_GEOS.shoe;
+const P_TORSO_GEO = CROWD_SMOOTH_GEOS.torso;
+const P_SKIRT_GEO = CROWD_SMOOTH_GEOS.skirt;
 const P_HIP_GEO = new THREE.CylinderGeometry(0.23, 0.22, 0.22, 8);
-const P_ARM_UP_GEO = new THREE.CapsuleGeometry(0.074, 0.18, 2, 5);
-const P_ARM_DN_GEO = new THREE.CapsuleGeometry(0.062, 0.20, 2, 5);
+const P_ARM_UP_GEO = CROWD_SMOOTH_GEOS.armUp;
+const P_ARM_DN_GEO = CROWD_SMOOTH_GEOS.armDn;
 const P_PONY_GEO = new THREE.ConeGeometry(0.11, 0.44, 6);
 const P_TWIN_GEO = new THREE.ConeGeometry(0.085, 0.36, 5);
 const P_SCARF_RING_GEO = new THREE.CylinderGeometry(0.22, 0.24, 0.13, 8);
@@ -5984,15 +5994,42 @@ for (let i = 0; i < 24; i++) {
   boarders.push({ g, isGirl, friStart, friDur, sunStart, sunDur, laneOff, phase: i * 1.7 });
 }
 
-// 扎马尾盐外女生主角（平时 07:15–07:30 背墨绿书包；周五下午与周日下午拖拉杆行李箱；雨天撑一把温柔半透明淡蓝小雨伞！）
-const heroine = makePerson(0x365980, 1.0, true, 0xBCE0F5);
-box(heroine, 0, 0.98, 0, 0.64, 0.22, 0.62, 0xF7F5F0);
-cyl(heroine, 0, 1.34, -0.32, 0.09, 0.15, 0.62, 0x261E18, { seg: 8, rx: 0.35 });
-sphere(heroine, 0, 1.62, -0.25, 0.085, 0xC83A2B);
-const backpack = box(heroine, 0, 0.98, -0.40, 0.58, 0.74, 0.30, 0x2B5446);
+// 扎马尾盐外女生主角（升级雕塑级关节精模 + 四季换装 + 墨绿书包 / 周五周日拉杆行李箱 / 雨天半透明淡蓝小雨伞！）
+const HEROINE_PROFILE = {
+  cut: 'pony', slim: true, style: 'skirt', collar: true, bowTie: true,
+  shirt: 0x365980, autumnColor: 0x365980, winterColor: 0x263B59,
+  skirtColor: 0x263854, skirtTrim: 0xF5F2EA, tieColor: 0xC83A2B,
+  accent: 0xC83A2B, scarfColor: 0xE8BA4A, hair: 0x261E18, skin: 0xF4CFB0, height: 0.98,
+};
+const heroine = new THREE.Group();
+const heroineCache = new Map();
+let heroineParts = null;
+const heroineAnim = { phase: 0, clock: 0, move: 0, run: 0 };
+function syncHeroineSeason(season) {
+  const key = (season === 'spring' || season === 'autumn' || season === 'winter') ? season : 'summer';
+  let rec = heroineCache.get(key);
+  if (!rec) {
+    rec = makeSculptPerson(HEROINE_PROFILE, key);
+    heroineCache.set(key, rec);
+    heroine.add(rec.model);
+  }
+  heroineCache.forEach((r, k) => { r.model.visible = (k === key); });
+  heroineParts = rec;
+}
+syncHeroineSeason('summer');
+const heroineShadow = makeFootShadow(0.38);
+heroine.add(heroineShadow);
+const heroineUmb = makeUmbrella(0xBCE0F5, true);
+heroine.add(heroineUmb);
+heroine.userData.umbrella = heroineUmb;
+const backpack = new THREE.Group();
+box(backpack, 0, 1.04, -0.26, 0.36, 0.44, 0.18, 0x2B5446);
+box(backpack, 0, 0.94, -0.35, 0.28, 0.16, 0.05, 0xE8DFCE, { cast: false });
+heroine.add(backpack);
 const heroSuitcase = makeSuitcase(0xD97882);
 heroSuitcase.visible = false;
 heroine.add(heroSuitcase);
+campus.add(heroine);
 
 /* ---------- [11] 完整一周 7 天寄宿循环（周一至周四上学 / 周五下午拖箱放学 / 周六与周日上午空校 / 周日下午零散返校与晚自习） ---------- */
 const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
@@ -6154,7 +6191,7 @@ const periodEls = PERIODS.map((p) => {
 
 let simMin = 435, paused = false, speedMult = 1, animMs = 0, walkOn = false, pinsVisible = true, isOldEra = true;
 let weatherMode = 'sunny', weatherManual = false;
-let tourOn = true, tourIdx = 0, tourElapsed = 0, tourWasUserPaused = false, tourReady = false, mapAutoOpened = false;
+let tourOn = true, tourPaused = false, tourIdx = 0, tourElapsed = 0, tourWasUserPaused = false, tourReady = false, mapAutoOpened = false;
 function setEra(old) {
   isOldEra = old; eraOld.visible = old; eraNew.visible = !old;
   $('#eraOld').classList.toggle('active', old);
@@ -6196,15 +6233,64 @@ const WALK_SPOTS = {
 };
 const walkPos = new THREE.Vector3(17.5, 0, 82.0);
 let walkYaw = Math.PI, walkPitch = 0.04, walkYawTarget = Math.PI, walkPitchTarget = 0.04;
+let walkAvatarYaw = Math.PI; // 人物身体朝向与相机水平角 walkYaw 解耦，站定拖动可 360° 看正面与穿搭
+let walkOrbit = null; // 漫步「↻ 绕一圈」状态机：{ time, angle, focus, paused, returnAngle?, returnFocus? }
 let walkTarget = null, walkBob = 0;
 let walkThirdPerson = true; // 默认稍微拉高拉远的肩后背影视角，镜头开阔顺手；支持一键切纯第一视角！
 let walkActiveSpot = 'avenue', walkNearbyRef = null, walkNearbyTick = 0;
 let walkDoorCooldown = 0, walkLastDoorName = '';
 const walkKeys = Object.create(null);
-// 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平移镜头，漫步模式操控人物略高俯角朝前观察；同向持续拉满 2 秒自动触发 3× 快走选项！）
-const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0, holdSec: 0, holdStartAt: 0, holdDx: 0, holdDy: 0, sprintReady: false, sprintEnabled: true };
+// 左下角全局通用虚拟小摇杆（全景模式水平平移镜头；漫步模式持续移动满 2 秒触发 3× 快走，任意拐弯/掉头不断档，键盘换键留 0.16s 宽限）
+const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0, holdSec: 0, holdStartAt: 0, releaseSec: 0, fromKey: false, sprintReady: false, sprintEnabled: true };
 // 漫步三连跳物理状态（支持连续 3 段跳跃：一跳轻跃 / 二跳连跃 / 三跳高空 360° 翻腾＋弹性落地！）
 const walkJump = { y: 0, vy: 0, count: 0, flip: 0, landSquash: 0 };
+const walkAnim = { phase: 0, clock: 0, move: 0, run: 0, air: 0 };
+function syncWalkOrbitUI() {
+  const btn = $('#walkOrbitBtn');
+  if (!btn) return;
+  btn.hidden = !walkThirdPerson;
+  btn.dataset.state = !walkOrbit ? 'idle' : (walkOrbit.paused ? 'paused' : 'playing');
+  btn.textContent = !walkOrbit ? '↻ 绕一圈' : (walkOrbit.paused ? '↩ 归位' : 'Ⅱ 停在这');
+}
+function resetWalkOrbit() {
+  walkOrbit = null;
+  document.body.classList.remove('walk-orbit');
+  syncWalkOrbitUI();
+}
+function toggleWalkOrbit() {
+  if (!walkOn || !walkThirdPerson) return;
+  if (!walkOrbit) {
+    walkOrbit = { time: 0, angle: 0, focus: 0, paused: false };
+    document.body.classList.add('walk-orbit');
+  } else if (!walkOrbit.paused) {
+    walkOrbit.paused = true;
+  } else {
+    const a = walkOrbit.angle;
+    walkOrbit.returnAngle = Math.atan2(Math.sin(a), Math.cos(a));
+    walkOrbit.returnFocus = walkOrbit.focus;
+    walkOrbit.time = 0;
+  }
+  syncWalkOrbitUI();
+}
+function updateWalkOrbit(dt) {
+  if (!walkOrbit) return;
+  const o = walkOrbit;
+  const ease = (t) => THREE.MathUtils.smoothstep(t, 0, 1);
+  o.time += dt;
+  if (o.returnAngle !== undefined) {
+    const k = 1 - ease(o.time / 0.55);
+    o.angle = o.returnAngle * k;
+    o.focus = o.returnFocus * k;
+    if (k <= 0.0001) resetWalkOrbit();
+  } else if (o.paused) {
+    o.focus += (1 - o.focus) * (1 - Math.exp(-dt * 6));
+  } else {
+    // 前 3 秒绕到正对面、正对面停 1 秒、后 3 秒回到原位，起止平滑拉近拉远
+    o.angle = Math.PI * (ease(o.time / 3) + ease((o.time - 4) / 3));
+    o.focus = ease(o.time / 0.85) * ease((7 - o.time) / 0.85);
+    if (o.time >= 7) resetWalkOrbit();
+  }
+}
 const updateJumpDotsUI = () => {
   const dots = document.querySelectorAll('#walkJumpDots i');
   dots.forEach((d, i) => d.classList.toggle('on', i < walkJump.count));
@@ -6265,7 +6351,7 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
     };
     const resetJoy = () => {
       walkJoy.active = false; walkJoy.pointerId = null; walkJoy.x = 0; walkJoy.y = 0;
-      walkJoy.holdSec = 0; walkJoy.holdStartAt = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
+      walkJoy.holdSec = 0; walkJoy.holdStartAt = 0; walkJoy.releaseSec = 0; walkJoy.fromKey = false; walkJoy.sprintReady = false;
       joyEl.classList.remove('active', 'sprinting');
       if (sprintChip) sprintChip.hidden = true;
       knobEl.style.transform = 'translate(0px, 0px)';
@@ -6308,28 +6394,57 @@ const _invCampus = new THREE.Matrix4(), _hitW = new THREE.Vector3(), _hitL = new
 const _walkEye = new THREE.Vector3(), _walkLook = new THREE.Vector3(), _walkWorldP = new THREE.Vector3();
 const _camLocalP = new THREE.Vector3(), _camLocalFwd = new THREE.Vector3();
 
-// 8 位盐外校园漫步角色体系（3 男学生 + 3 长发百褶裙女学生 + 2 老师慢步机制，全联动四季换装、雨天撑伞、长发随步轻摆！）
+// 8 位盐外校园漫步角色体系（全面接入 js/people.js 雕塑级关节模型 + 四季换装 + 脚底顶点软阴影 + 雨天撑伞 + 老师 0.58× 慢步）
 const WALK_AVATARS = [
-  { id: 'boy_blue',     group: '男学生', short: '蓝白校服', tag: '经典清爽短发', gender: 'male',   isTeacher: false, speedMul: 1.0,  speedLabel: '标准步速', shirt: 0x365980, pants: 0x25344A, winter: 0x263B59, bag: 0x29466B, hair: 'short_black',        umb: 0xBCE0F5 },
-  { id: 'boy_white',    group: '男学生', short: '白衬衣领带', tag: '学院正装风',   gender: 'male',   isTeacher: false, speedMul: 1.0,  speedLabel: '标准步速', shirt: 0xF2EFE8, pants: 0x263448, winter: 0x2F5246, bag: 0x3B495E, hair: 'short_brown',        umb: 0xD8E8F4 },
-  { id: 'boy_hoodie',   group: '男学生', short: '运动卫衣', tag: '操场活力装',   gender: 'male',   isTeacher: false, speedMul: 1.04, speedLabel: '标准步速', shirt: 0x3C6B5C, pants: 0x2B303A, winter: 0x3D4552, bag: 0x2B303A, hair: 'short_black',        umb: 0xCBE2D4 },
-  { id: 'girl_long',    group: '女学生', short: '黑长直披肩', tag: '百褶裙+侧挎包', gender: 'female', isTeacher: false, speedMul: 0.98, speedLabel: '轻盈步速', shirt: 0xF2EFE8, skirt: 0x263854, tie: 0xB83A3A, winter: 0x8A3336, bag: 0xC8A77E, hair: 'long_straight_black', umb: 0xF4CFD8 },
-  { id: 'girl_pony',    group: '女学生', short: '高马尾红裙', tag: '活力马尾摇曳', gender: 'female', isTeacher: false, speedMul: 1.0,  speedLabel: '轻盈步速', shirt: 0xF5F1E8, skirt: 0x7A2E3A, tie: 0x263854, winter: 0x5A3F5E, bag: 0x5E3E3B, hair: 'long_pony_brown',     umb: 0xF7D9A8 },
-  { id: 'girl_twin',    group: '女学生', short: '双马尾开衫', tag: '柔顺双马尾',   gender: 'female', isTeacher: false, speedMul: 0.98, speedLabel: '轻盈步速', shirt: 0x4E7599, skirt: 0x283B58, tie: 0xC8423B, winter: 0xA68966, bag: 0x8B5A42, hair: 'long_twin_black',     umb: 0xCFE4F5 },
-  { id: 'teacher_male', group: '老师',   short: '男老师',   tag: '西装拎公文包', gender: 'male',   isTeacher: true,  speedMul: 0.58, speedLabel: '从容慢步 0.58×', suit: 0x323D4B, winter: 0x27303C, hair: 'short_black',        umb: 0x4A5A6E },
-  { id: 'teacher_fem',  group: '老师',   short: '女老师',   tag: '黑长直套装裙', gender: 'female', isTeacher: true,  speedMul: 0.58, speedLabel: '从容慢步 0.58×', suit: 0x6E3B42, winter: 0x4A2E35, hair: 'long_straight_black', umb: 0xD8B4BE },
+  {
+    id: 'boy_blue', group: '男学生', short: '蓝白校服', tag: '经典清爽短发', gender: 'male', isTeacher: false, speedMul: 1.0, speedLabel: '标准步速',
+    umb: 0xBCE0F5,
+    profile: { cut: 'tousled', style: 'backpack', collar: true, tieColor: 0x243B5C, shirt: 0x365980, pants: 0x25344A, winterColor: 0x263B59, scarfColor: 0xE8BA4A, bagColor: 0x29466B, hair: 0x211B18, skin: 0xF1C7A3, height: 0.96, whiteShoes: true },
+  },
+  {
+    id: 'boy_white', group: '男学生', short: '白衬衣领带', tag: '学院正装风', gender: 'male', isTeacher: false, speedMul: 1.0, speedLabel: '标准步速',
+    umb: 0xD8E8F4,
+    profile: { cut: 'crop', glasses: true, style: 'backpack', collar: true, tieColor: 0x243B5C, shirt: 0xF2EFE8, autumnColor: 0xE6DFD2, pants: 0x263448, winterColor: 0x2F5246, scarfColor: 0xD98A3A, bagColor: 0x3B495E, hair: 0x3D2B20, skin: 0xF1C7A3, height: 0.96, whiteShoes: true },
+  },
+  {
+    id: 'boy_hoodie', group: '男学生', short: '运动卫衣', tag: '操场活力装', gender: 'male', isTeacher: false, speedMul: 1.04, speedLabel: '标准步速',
+    umb: 0xCBE2D4,
+    profile: { cut: 'side', style: 'backpack', collar: false, shirt: 0x3C6B5C, pants: 0x2B303A, winterColor: 0x3D4552, scarfColor: 0xC93832, bagColor: 0x2B303A, hair: 0x211B18, skin: 0xEFC29C, height: 0.97, whiteShoes: true },
+  },
+  {
+    id: 'girl_long', group: '女学生', short: '黑长直披肩', tag: '百褶裙+侧挎包', gender: 'female', isTeacher: false, speedMul: 0.98, speedLabel: '轻盈步速',
+    umb: 0xF4CFD8,
+    profile: { cut: 'long', slim: true, style: 'skirt', collar: true, bowTie: true, tieColor: 0xB83A3A, bagType: 'sidebag', bagColor: 0xC8A77E, shirt: 0xF2EFE8, autumnColor: 0xE6DFD2, skirtColor: 0x263854, skirtTrim: 0xF5F2EA, winterColor: 0x8A3336, scarfColor: 0xE6DFD2, hair: 0x1F1916, skin: 0xF4CFB0, height: 0.94, ribbonColor: 0xA6343C },
+  },
+  {
+    id: 'girl_pony', group: '女学生', short: '高马尾红裙', tag: '活力马尾摇曳', gender: 'female', isTeacher: false, speedMul: 1.0, speedLabel: '轻盈步速',
+    umb: 0xF7D9A8,
+    profile: { cut: 'pony', slim: true, style: 'skirt', collar: true, bowTie: true, tieColor: 0x263854, bagType: 'backpack', bagColor: 0x5E3E3B, accent: 0xD4403A, shirt: 0xF5F1E8, autumnColor: 0xE8E0D2, skirtColor: 0x7A2E3A, skirtTrim: 0xF5F2EA, winterColor: 0x5A3F5E, scarfColor: 0xE8BA4A, hair: 0x3E2A1E, skin: 0xF4CFB0, height: 0.95 },
+  },
+  {
+    id: 'girl_twin', group: '女学生', short: '双马尾开衫', tag: '柔顺双马尾', gender: 'female', isTeacher: false, speedMul: 0.98, speedLabel: '轻盈步速',
+    umb: 0xCFE4F5,
+    profile: { cut: 'twin', slim: true, style: 'skirt', collar: true, bowTie: true, tieColor: 0xC8423B, bagType: 'backpack', bagColor: 0x8B5A42, accent: 0xD4403A, shirt: 0x4E7599, skirtColor: 0x283B58, skirtTrim: 0xF5F2EA, winterColor: 0xA68966, scarfColor: 0xC93832, hair: 0x1F1916, skin: 0xF4CFB0, height: 0.93 },
+  },
+  {
+    id: 'teacher_male', group: '老师', short: '男老师', tag: '西装拎公文包', gender: 'male', isTeacher: true, speedMul: 0.58, speedLabel: '从容慢步 0.58×',
+    umb: 0x4A5A6E,
+    profile: { cut: 'side', glasses: true, style: 'briefcase', shirt: 0x323D4B, pants: 0x232A34, winterColor: 0x27303C, scarfColor: 0x3B6E94, innerColor: 0xFAF8F3, tieColor: 0x7A2A2A, bagColor: 0x563522, hair: 0x1F1B18, skin: 0xEDC29D, height: 1.10, widthScale: 0.92 },
+  },
+  {
+    id: 'teacher_fem', group: '老师', short: '女老师', tag: '黑长直套装裙', gender: 'female', isTeacher: true, speedMul: 0.58, speedLabel: '从容慢步 0.58×',
+    umb: 0xD8B4BE,
+    profile: { cut: 'long', slim: true, style: 'longcoat', handTote: true, shirt: 0x6E3B42, skirtColor: 0x6E3B42, winterColor: 0x4A2E35, winterSkirtColor: 0x3A2E35, scarfColor: 0xE6DFD2, innerColor: 0xFAF6EE, bagColor: 0x5C3328, hair: 0x1F1815, skin: 0xF4CFB0, height: 1.05, widthScale: 0.88, noHairRibbon: true },
+  },
 ];
-const P_AVATAR_SKIRT_GEO = new THREE.CylinderGeometry(0.22, 0.42, 0.42, 14);
-const P_AVATAR_SKIRT_TRIM_GEO = new THREE.CylinderGeometry(0.41, 0.43, 0.036, 14);
-const P_AVATAR_HAIR_RING_GEO = new THREE.TorusGeometry(0.068, 0.022, 6, 12);
-const P_AVATAR_LONG_PONY_GEO = new THREE.ConeGeometry(0.115, 0.58, 8);
-const P_AVATAR_TWIN_LONG_GEO = new THREE.CylinderGeometry(0.068, 0.056, 0.46, 7);
 
 const walkAvatar = new THREE.Group();
 walkAvatar.visible = false;
 walkAvatar.position.set(17.5, 0.62, 82.0);
+const walkFootShadow = makeFootShadow(0.42);
+walkAvatar.add(walkFootShadow);
 campus.add(walkAvatar);
-const walkAvatarCache = new Map();
+const walkAvatarCache = new Map(); // `${roleId}:${season}` -> { parts, umb, holder }
 let walkRoleId = (() => {
   try {
     const saved = localStorage.getItem('yw_walk_role');
@@ -6337,235 +6452,100 @@ let walkRoleId = (() => {
   } catch (_) {}
   return 'boy_blue';
 })();
-let walkAvatarActiveMesh = null;
+const lastRoleByGender = {
+  male: WALK_AVATARS.find((r) => r.id === walkRoleId && r.gender === 'male')?.id || 'boy_blue',
+  female: WALK_AVATARS.find((r) => r.id === walkRoleId && r.gender === 'female')?.id || 'girl_long',
+};
+let walkAvatarActiveEntry = null;
 let walkAvatarPhase = 0;
 
+function getCurrentSeasonKey() {
+  return weatherMode === 'blossom' ? 'spring' : (weatherMode === 'autumn' ? 'autumn' : (weatherMode === 'snow' ? 'winter' : 'summer'));
+}
 function getActiveWalkRole() {
   return WALK_AVATARS.find((r) => r.id === walkRoleId) || WALK_AVATARS[0];
 }
-function applySinglePersonSeason(p, season) {
-  const isWin = season === 'winter', isSum = season === 'summer';
-  if (p.body && p.summerCol !== undefined) {
-    p.body.material.color.setHex(isWin ? p.winterCol : (season === 'autumn' ? p.autumnCol : p.summerCol));
-    p.body.scale.set(isWin ? 1.14 : (p.baseSX || 1.0), p.body.scale.y, isWin ? 1.14 : (p.baseSZ || 1.0));
+function ensureWalkAvatarEntry(cfg, season) {
+  const key = `${cfg.id}:${season}`;
+  let entry = walkAvatarCache.get(key);
+  if (!entry) {
+    const holder = new THREE.Group();
+    const parts = makeSculptPerson(cfg.profile, season);
+    holder.add(parts.model);
+    const umb = makeUmbrella(cfg.umb);
+    umb.position.y = cfg.isTeacher ? 0.16 : 0.04;
+    holder.add(umb);
+    holder.visible = false;
+    walkAvatar.add(holder);
+    entry = { key, cfg, season, parts, umb, holder };
+    walkAvatarCache.set(key, entry);
   }
-  if (p.sleeveMat) p.sleeveMat.color.setHex(isWin ? p.winterCol : (season === 'autumn' ? p.autumnCol : p.summerCol));
-  if (p.forearms) p.forearms.forEach((fm) => { fm.material = isSum ? skinToneMat : p.sleeveMat; });
-  if (p.girlLegs) p.girlLegs.forEach((lm) => { lm.material = isWin ? tightWinterMat : skinToneMat; });
-  if (p.skirtMat && p.summerSkirtCol !== undefined) p.skirtMat.color.setHex(isWin ? p.winterSkirtCol : p.summerSkirtCol);
-  if (p.scarf) p.scarf.visible = isWin;
-}
-function makeWalkAvatarMesh(cfg) {
-  const g = new THREE.Group();
-  const hMat = cfg.hair.includes('brown') ? hairBrownMat : hairBlackMat;
-  const hairSways = [];
-  if (cfg.isTeacher) {
-    const isFemale = cfg.gender === 'female';
-    const legL = new THREE.Group(); legL.position.set(-0.125, 0.66, 0);
-    const legR = new THREE.Group(); legR.position.set( 0.125, 0.66, 0);
-    const legMeshes = [];
-    for (const lg of [legL, legR]) {
-      const lm = new THREE.Mesh(P_LEG_GEO, isFemale ? skinToneMat : pantNavyMat);
-      lm.position.y = -0.29; lm.scale.set(0.95, 1.18, 0.95); lg.add(lm); legMeshes.push(lm);
-      const sh = new THREE.Mesh(P_SHOE_GEO, shoeDarkMat); sh.position.set(0, -0.60, 0.05); lg.add(sh);
-    }
-    g.add(legL, legR);
-    let skirtMat = null;
-    if (isFemale) {
-      skirtMat = MAT(cfg.suit, { roughness: 0.84 });
-      const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.37, 0.66, 14), skirtMat);
-      sk.position.y = 0.64; g.add(sk);
-    }
-    const coatMat = MAT(cfg.suit, { roughness: 0.82 }), sleeveMat = MAT(cfg.suit, { roughness: 0.82 });
-    const coat = new THREE.Mesh(P_TORSO_GEO, coatMat); coat.position.y = 1.12; coat.scale.set(1.06, 1.15, 1.06); coat.castShadow = true; g.add(coat);
-    box(g, 0, 1.32, 0.21, 0.20, 0.24, 0.09, 0xFAF8F3, { cast: false });
-    if (!isFemale) box(g, 0, 1.24, 0.26, 0.055, 0.24, 0.03, 0x7A2A2A, { cast: false });
-    const armL = new THREE.Group(); armL.position.set(-0.32, 1.28, 0);
-    const armR = new THREE.Group(); armR.position.set( 0.32, 1.28, 0);
-    const foreMeshes = [];
-    for (const ag of [armL, armR]) {
-      const up = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); up.position.y = -0.12; ag.add(up);
-      const fm = new THREE.Mesh(P_ARM_DN_GEO, sleeveMat); fm.position.y = -0.35; ag.add(fm); foreMeshes.push(fm);
-    }
-    const handBag = new THREE.Group(); handBag.position.set(0.08, -0.47, 0.04);
-    if (!isFemale) {
-      box(handBag, 0, 0, 0, 0.14, 0.34, 0.48, 0x4D3020);
-      box(handBag, 0.078, 0.02, -0.11, 0.02, 0.05, 0.04, 0xD8B45C, { cast: false });
-      box(handBag, 0.078, 0.02,  0.11, 0.02, 0.05, 0.04, 0xD8B45C, { cast: false });
-    } else {
-      box(handBag, 0, 0, 0, 0.12, 0.28, 0.36, 0x5C3328);
-      box(handBag, 0, 0.16, 0, 0.04, 0.10, 0.20, 0x3D2119, { cast: false });
-      box(handBag, 0.068, 0.02, 0, 0.02, 0.04, 0.07, 0xDFBF68, { cast: false });
-    }
-    armR.add(handBag);
-    g.add(armL, armR);
-    const scarf = new THREE.Group();
-    const scRing = new THREE.Mesh(P_SCARF_RING_GEO, MAT(isFemale ? 0xE6DFD2 : 0x3B6E94)); scRing.position.y = 1.44; scarf.add(scRing);
-    scarf.visible = false; g.add(scarf);
-    sphere(g, 0, 1.66, 0, 0.25, 0xF2CCA6, { cast: false });
-    addFaceFeatures(g, 1.66, 0.25, isFemale);
-    if (isFemale) {
-      sphere(g, 0, 1.72, -0.05, 0.265, 0, { mat: hMat, cast: false });
-      box(g, 0, 1.32, -0.16, 0.46, 0.72, 0.16, 0, { mat: hMat, cast: false });
-      for (const sx of [-0.22, 0.22]) box(g, sx, 1.44, -0.02, 0.09, 0.42, 0.12, 0, { mat: hMat, cast: false });
-    } else {
-      sphere(g, 0, 1.75, -0.04, 0.255, 0, { mat: hMat, sy: 0.86, cast: false });
-      sphere(g, 0, 1.82,  0.04, 0.21,  0, { mat: hMat, sx: 1.04, sy: 0.48, sz: 0.84, cast: false });
-    }
-    const umb = makeUmbrella(cfg.umb); umb.position.y = 0.18; g.add(umb); g.userData.umbrella = umb;
-    g.userData.legL = legL; g.userData.legR = legR; g.userData.armL = armL; g.userData.armR = armR;
-    g.userData.hairSways = hairSways; g.userData.isTeacher = true;
-    const spRec = {
-      body: coat, baseSX: 1.06, baseSZ: 1.06, sleeveMat, forearms: foreMeshes, scarf,
-      girlLegs: isFemale ? legMeshes : null, skirtMat, summerSkirtCol: cfg.suit, winterSkirtCol: 0x3A2E35,
-      summerCol: cfg.suit, autumnCol: cfg.suit, winterCol: cfg.winter,
-    };
-    seasonalPeople.push(spRec); g.userData.seasonRec = spRec;
-    g.scale.setScalar(isFemale ? 1.08 : 1.14);
-    return g;
-  }
-
-  const isGirl = cfg.gender === 'female';
-  const bodyMat = MAT(cfg.shirt), sleeveMat = MAT(cfg.shirt);
-  const legMat = isGirl ? skinToneMat : MAT(cfg.pants || 0x25344A, { roughness: 0.82 });
-  const legL = new THREE.Group(); legL.position.set(-0.125, 0.56, 0);
-  const legR = new THREE.Group(); legR.position.set( 0.125, 0.56, 0);
-  const legMeshes = [];
-  for (const lg of [legL, legR]) {
-    const lm = new THREE.Mesh(P_LEG_GEO, legMat); lm.position.y = -0.24; lm.castShadow = !IS_MOBILE; lg.add(lm); legMeshes.push(lm);
-    if (isGirl) { const sk = new THREE.Mesh(P_SOCK_GEO, shoeWhiteMat); sk.position.y = -0.40; lg.add(sk); }
-    const sh = new THREE.Mesh(P_SHOE_GEO, isGirl ? shoeDarkMat : shoeWhiteMat); sh.position.set(0, -0.51, 0.045); lg.add(sh);
-  }
-  g.add(legL, legR);
-  const body = new THREE.Mesh(P_TORSO_GEO, bodyMat); body.position.y = 0.94; body.castShadow = true; g.add(body);
-  box(g, 0, 1.18, 0.21, 0.20, 0.12, 0.08, 0xFAF8F3, { cast: false });
-  box(g, 0, 1.12, 0.24, isGirl ? 0.15 : 0.07, isGirl ? 0.085 : 0.22, 0.05, isGirl ? (cfg.tie || 0xB83A3A) : 0x243B5C, { cast: false });
-  if (isGirl) {
-    const skirtMat = MAT(cfg.skirt, { roughness: 0.84 });
-    const skirt = new THREE.Mesh(P_AVATAR_SKIRT_GEO, skirtMat); skirt.position.y = 0.61; skirt.castShadow = !IS_MOBILE; g.add(skirt);
-    const trim = new THREE.Mesh(P_AVATAR_SKIRT_TRIM_GEO, MAT(0xF5F2EA, { roughness: 0.8 })); trim.position.y = 0.415; g.add(trim);
-  } else {
-    const hip = new THREE.Mesh(P_HIP_GEO, legMat); hip.position.y = 0.64; g.add(hip);
-  }
-  const armL = new THREE.Group(); armL.position.set(-0.30, 1.12, 0);
-  const armR = new THREE.Group(); armR.position.set( 0.30, 1.12, 0);
-  const foreMeshes = [];
-  for (const ag of [armL, armR]) {
-    const up = new THREE.Mesh(P_ARM_UP_GEO, sleeveMat); up.position.y = -0.10; ag.add(up);
-    const fm = new THREE.Mesh(P_ARM_DN_GEO, skinToneMat); fm.position.y = -0.31; ag.add(fm); foreMeshes.push(fm);
-  }
-  g.add(armL, armR);
-  const scarf = new THREE.Group();
-  const scRing = new THREE.Mesh(P_SCARF_RING_GEO, MAT(isGirl ? 0xC93832 : 0xE8BA4A)); scRing.position.y = 1.27; scarf.add(scRing);
-  box(scarf, 0.09, 1.09, 0.20, 0.12, 0.30, 0.07, isGirl ? 0xC93832 : 0xE8BA4A, { rz: -0.12, cast: false });
-  scarf.visible = false; g.add(scarf);
-  sphere(g, 0, 1.49, 0, 0.24, 0xF2CCA6, { cast: false });
-  addFaceFeatures(g, 1.49, 0.24, isGirl);
-  if (isGirl) {
-    sphere(g, 0, 1.56, -0.04, 0.258, 0, { mat: hMat, cast: false });
-    if (cfg.hair === 'long_straight_black') {
-      const backHair = new THREE.Group(); backHair.position.set(0, 1.52, -0.17);
-      box(backHair, 0, -0.36, 0, 0.46, 0.76, 0.14, 0, { mat: hMat, cast: false });
-      box(backHair, 0, -0.74, 0.01, 0.40, 0.12, 0.10, 0, { mat: hMat, cast: false });
-      g.add(backHair); hairSways.push({ g: backHair, baseRz: 0, amp: 0.055 });
-      for (const sx of [-0.22, 0.22]) box(g, sx, 1.26, -0.02, 0.095, 0.48, 0.12, 0, { mat: hMat, cast: false });
-      const sideBag = new THREE.Group();
-      box(sideBag, 0.30, 0.78, -0.02, 0.14, 0.32, 0.28, cfg.bag);
-      box(sideBag, 0.36, 0.84, -0.02, 0.04, 0.14, 0.26, 0xF3ECE0, { cast: false });
-      g.add(sideBag);
-    } else if (cfg.hair === 'long_pony_brown') {
-      const ring = new THREE.Mesh(P_AVATAR_HAIR_RING_GEO, MAT(0xD4403A));
-      ring.position.set(0, 1.57, -0.24); ring.rotation.x = 0.45; g.add(ring);
-      const pony = new THREE.Group(); pony.position.set(0, 1.57, -0.25);
-      const pCone = new THREE.Mesh(P_AVATAR_LONG_PONY_GEO, hMat);
-      pCone.position.set(0, -0.28, -0.14); pCone.rotation.x = -2.62; pony.add(pCone);
-      sphere(pony, 0, -0.04, -0.04, 0.115, 0, { mat: hMat, cast: false });
-      g.add(pony); hairSways.push({ g: pony, baseRz: 0, amp: 0.14 });
-      for (const sx of [-0.20, 0.20]) box(g, sx, 1.38, 0.05, 0.065, 0.26, 0.07, 0, { mat: hMat, cast: false });
-      const bag = new THREE.Group();
-      box(bag, 0, 0.90, -0.21, 0.32, 0.36, 0.16, cfg.bag);
-      box(bag, 0, 0.82, -0.29, 0.24, 0.14, 0.04, 0xF3ECE0, { cast: false });
-      g.add(bag);
-    } else {
-      for (const sx of [-1, 1]) {
-        const ring = new THREE.Mesh(P_AVATAR_HAIR_RING_GEO, MAT(0xD4403A));
-        ring.position.set(sx * 0.22, 1.50, -0.10); ring.rotation.y = sx * 0.55; g.add(ring);
-        const tw = new THREE.Group(); tw.position.set(sx * 0.23, 1.49, -0.11);
-        const tc = new THREE.Mesh(P_AVATAR_TWIN_LONG_GEO, hMat);
-        tc.position.set(sx * 0.05, -0.26, -0.05); tc.rotation.z = sx * 0.14; tc.rotation.x = 0.14; tw.add(tc);
-        const tip = new THREE.Mesh(P_TWIN_GEO, hMat);
-        tip.scale.set(0.68, 0.65, 0.68); tip.position.set(sx * 0.08, -0.52, -0.08); tip.rotation.x = Math.PI + 0.12; tw.add(tip);
-        g.add(tw); hairSways.push({ g: tw, baseRz: 0, amp: 0.11 });
-      }
-      const bag = new THREE.Group();
-      box(bag, 0, 0.92, -0.20, 0.32, 0.36, 0.16, cfg.bag);
-      box(bag, 0, 0.84, -0.28, 0.24, 0.14, 0.04, 0xF3ECE0, { cast: false });
-      g.add(bag);
-    }
-  } else {
-    sphere(g, 0, 1.58, -0.04, 0.25, 0, { mat: hMat, sy: 0.86, cast: false });
-    sphere(g, 0, 1.65,  0.04, 0.215, 0, { mat: hMat, sx: 1.05, sy: 0.50, sz: 0.85, cast: false });
-    const bag = new THREE.Group();
-    box(bag, 0, 1.02, -0.22, 0.38, 0.44, 0.20, cfg.bag);
-    box(bag, 0, 0.92, -0.32, 0.28, 0.18, 0.05, 0xEDE6D8, { cast: false });
-    g.add(bag);
-  }
-  const umb = makeUmbrella(cfg.umb); g.add(umb); g.userData.umbrella = umb;
-  g.userData.legL = legL; g.userData.legR = legR; g.userData.armL = armL; g.userData.armR = armR;
-  g.userData.hairSways = hairSways; g.userData.isTeacher = false;
-  const spRec = {
-    body, baseSX: 1.0, baseSZ: 1.0, sleeveMat, forearms: foreMeshes, scarf,
-    girlLegs: isGirl ? legMeshes : null,
-    summerCol: cfg.shirt, autumnCol: cfg.shirt === 0xF2EFE8 ? 0xE5DDD0 : cfg.shirt, winterCol: cfg.winter,
-  };
-  seasonalPeople.push(spRec); g.userData.seasonRec = spRec;
-  g.scale.setScalar(0.98);
-  return g;
+  return entry;
 }
 function renderWalkRoleUI() {
-  const bodyEl = $('#walkRoleBody'), btnEl = $('#walkRoleBtn'), active = getActiveWalkRole();
-  if (btnEl) btnEl.textContent = `🧑 ${active.short}`;
-  if (!bodyEl) return;
-  bodyEl.innerHTML = '';
-  ['男学生', '女学生', '老师'].forEach((grp) => {
-    const items = WALK_AVATARS.filter((r) => r.group === grp);
-    const wrap = document.createElement('div');
-    const head = document.createElement('div');
-    head.className = 'walk-role-group-title';
-    head.innerHTML = `<span>${grp}</span><span class="walk-role-group-speed">${items[0].speedLabel}</span>`;
-    wrap.appendChild(head);
-    const grid = document.createElement('div');
-    grid.className = 'walk-role-grid' + (items.length === 2 ? ' cols-2' : '');
-    items.forEach((r) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'walk-role-card' + (r.id === walkRoleId ? ' active' : '');
-      b.dataset.role = r.id;
-      b.innerHTML = `<strong>${r.short}</strong><span>${r.tag}</span>`;
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setWalkRole(r.id, true);
-        if ($('#walkRolePanel')) $('#walkRolePanel').hidden = true;
-      });
-      grid.appendChild(b);
+  const active = getActiveWalkRole();
+  const strip = $('#walkRoleStrip');
+  if (strip) {
+    strip.querySelectorAll('.walk-role-chip').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.gender === active.gender));
     });
-    wrap.appendChild(grid);
-    bodyEl.appendChild(wrap);
-  });
+  }
+  const sel = $('#walkRoleSelect');
+  if (sel) {
+    const sameGender = WALK_AVATARS.filter((r) => r.gender === active.gender);
+    sel.innerHTML = '';
+    sameGender.forEach((r) => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.isTeacher ? `${r.short} (0.58×)` : r.short;
+      if (r.id === active.id) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.value = active.id;
+  }
 }
 function setWalkRole(roleId, fromUser = false) {
   const cfg = WALK_AVATARS.find((r) => r.id === roleId) || WALK_AVATARS[0];
   walkRoleId = cfg.id;
+  lastRoleByGender[cfg.gender] = cfg.id;
   try { localStorage.setItem('yw_walk_role', walkRoleId); } catch (_) {}
-  let mesh = walkAvatarCache.get(cfg.id);
-  if (!mesh) { mesh = makeWalkAvatarMesh(cfg); walkAvatarCache.set(cfg.id, mesh); walkAvatar.add(mesh); }
-  walkAvatarCache.forEach((m, id) => { m.visible = (id === cfg.id); });
-  walkAvatarActiveMesh = mesh;
-  const curSeason = weatherMode === 'blossom' ? 'spring' : (weatherMode === 'autumn' ? 'autumn' : (weatherMode === 'snow' ? 'winter' : 'summer'));
-  if (mesh.userData.seasonRec) applySinglePersonSeason(mesh.userData.seasonRec, curSeason);
-  if (mesh.userData.umbrella) mesh.userData.umbrella.visible = (weatherMode === 'rain');
+  const curSeason = getCurrentSeasonKey();
+  const entry = ensureWalkAvatarEntry(cfg, curSeason);
+  walkAvatarCache.forEach((e) => { e.holder.visible = (e === entry); });
+  walkAvatarActiveEntry = entry;
+  entry.umb.visible = (weatherMode === 'rain');
   renderWalkRoleUI();
-  if (fromUser) showWalkToast(`🧑 已切换角色：${cfg.group} · ${cfg.short}（${cfg.isTeacher ? '步速更从容稳重' : cfg.tag}）`, 2600);
+  if (fromUser) showWalkToast(`🧑 已切换角色：${cfg.group} · ${cfg.short}（${cfg.isTeacher ? '步速更从容稳重 0.58×' : cfg.tag}）`, 2400);
+}
+function cycleWalkRole() {
+  const idx = WALK_AVATARS.findIndex((r) => r.id === walkRoleId);
+  const next = WALK_AVATARS[(idx + 1) % WALK_AVATARS.length];
+  setWalkRole(next.id, true);
+}
+{
+  const strip = $('#walkRoleStrip');
+  const sel = $('#walkRoleSelect');
+  if (strip) {
+    strip.addEventListener('pointerdown', (e) => e.stopPropagation());
+    strip.querySelectorAll('.walk-role-chip').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const g = btn.dataset.gender;
+        const active = getActiveWalkRole();
+        if (active.gender !== g) {
+          setWalkRole(lastRoleByGender[g] || WALK_AVATARS.find((r) => r.gender === g)?.id, true);
+        }
+      });
+    });
+  }
+  if (sel) {
+    sel.addEventListener('pointerdown', (e) => e.stopPropagation());
+    sel.addEventListener('change', (e) => {
+      e.stopPropagation();
+      setWalkRole(sel.value, true);
+      sel.blur();
+    });
+  }
 }
 setWalkRole(walkRoleId, false);
 
@@ -6731,32 +6711,97 @@ let npcCurrentAutoId = null;
 function getNpcDisplayName(npc) { return (!isOldEra && npc.newName) ? npc.newName : npc.name; }
 function getNpcDisplayText(npc) { return (!isOldEra && npc.newText) ? npc.newText : npc.text; }
 
+const NPC_SCULPT_PROFILES = {
+  guard:   { style: 'security',  cut: 'crop',    shirt: 0x2A4158, pants: 0x1E2B3A, accent: 0x20354B, winterColor: 0x1D2E40, scarfColor: 0x3B6E94, hair: 0x221E1C, skin: 0xEBC09A, height: 1.08, widthScale: 0.92, umb: 0x2A3644 },
+  hall:    { style: 'longcoat',  cut: 'long',    slim: true, handTote: true, shirt: 0x7A4856, skirtColor: 0x7A4856, winterColor: 0x58333E, winterSkirtColor: 0x452A33, scarfColor: 0xF2E4CF, bagColor: 0x5C3328, hair: 0x211916, skin: 0xF4CFB0, height: 1.03, noHairRibbon: true, umb: 0x8F4A58 },
+  middle:  { style: 'briefcase', cut: 'side',    glasses: true, shirt: 0x324152, pants: 0x232B36, winterColor: 0x25303D, scarfColor: 0x6E2A28, bagColor: 0x563522, hair: 0x1F1B18, skin: 0xEDC29D, height: 1.08, widthScale: 0.92, umb: 0x2A3644 },
+  admin:   { style: 'longcoat',  cut: 'bob',     slim: true, glasses: true, shirt: 0x355C54, skirtColor: 0x355C54, winterColor: 0x28433D, winterSkirtColor: 0x243430, scarfColor: 0xE6DFD2, hair: 0x221A16, skin: 0xF3CCB0, height: 1.03, umb: 0x4F7A70 },
+  intl:    { style: 'badge',     cut: 'pony',    slim: true, shirt: 0x486580, pants: 0x2B3644, accent: 0xD9A74A, winterColor: 0x33495E, scarfColor: 0xC93832, hair: 0x36241C, skin: 0xF3CCB0, height: 1.02, umb: 0x5C7E9E },
+  pe:      { style: 'sport',     cut: 'crop',    shirt: 0xB84A39, pants: 0x252C36, winterColor: 0x8F3426, scarfColor: 0xE6DFD2, hair: 0x201B18, skin: 0xE9BB94, height: 1.08, widthScale: 0.92, whiteShoes: true, umb: 0x2A3644 },
+  primary: { style: 'longcoat',  cut: 'bun',     slim: true, glasses: true, shirt: 0x8F5246, skirtColor: 0x8F5246, accent: 0xE8BA4A, winterColor: 0x6C3D34, winterSkirtColor: 0x4D302A, scarfColor: 0xF0E4CF, hair: 0x241B17, skin: 0xF4CFB0, height: 1.02, umb: 0xA86B5E },
+  pool:    { style: 'book',      cut: 'long',    slim: true, collar: true, shirt: 0xF2EFEA, autumnColor: 0xE5DDD0, pants: 0x2C3C54, accent: 0x5C89A6, winterColor: 0x4C6B82, scarfColor: 0xC93832, hair: 0x231B17, skin: 0xF4CFB0, height: 0.95, umb: 0xBCE0F5 },
+  canteen: { style: 'backpack',  cut: 'tousled', shirt: 0x3D6A62, pants: 0x2B303A, bagColor: 0x2D4A44, winterColor: 0x2C4B45, scarfColor: 0xE8BA4A, hair: 0x211B18, skin: 0xEFC29C, height: 0.97, whiteShoes: true, umb: 0xCBE2D4 },
+  kinder:  { style: 'skirt',     cut: 'bob',     slim: true, shirt: 0xC46C45, skirtColor: 0x4F3D35, skirtTrim: 0xF5E8D4, winterColor: 0x994F30, scarfColor: 0xF2E4CF, hair: 0x2B1E18, skin: 0xF4CFB0, height: 1.01, umb: 0xD98B68 },
+};
+
 const npcRings = [];
 const npcClickTargets = [];
+function registerNpcClickable(root, npc) {
+  root.traverse((ch) => {
+    if (ch.isMesh) {
+      ch.userData.npcObj = npc;
+      npcClickTargets.push(ch);
+    }
+  });
+}
+function ensureNpcNear(npc, season) {
+  const key = (season === 'spring' || season === 'autumn' || season === 'winter') ? season : 'summer';
+  let rec = npc.nearCache.get(key);
+  if (!rec) {
+    rec = makeSculptPerson(npc.sculptProfile, key);
+    rec.model.visible = false;
+    npc.nearHolder.add(rec.model);
+    registerNpcClickable(rec.model, npc);
+    npc.nearCache.set(key, rec);
+  }
+  return rec;
+}
+function setNpcLodState(npc, showNear, season) {
+  npc.isNear = showNear;
+  npc.proxy.group.visible = !showNear;
+  const wantKey = (season === 'spring' || season === 'autumn' || season === 'winter') ? season : 'summer';
+  npc.proxy.topMat.color.setHex(wantKey === 'winter' ? (npc.sculptProfile.winterColor || npc.suit) : npc.suit);
+  if (showNear) {
+    const rec = ensureNpcNear(npc, wantKey);
+    npc.nearCache.forEach((r, k) => { r.model.visible = (k === wantKey); });
+    npc.activeNear = rec;
+  } else {
+    npc.nearCache.forEach((r) => { r.model.visible = false; });
+    npc.activeNear = null;
+  }
+}
+
 WALK_NPCS.forEach((npc, idx) => {
-  const g = npc.role === 'teacher_male'
-    ? makeTeacherPerson(npc.suit, 0x4D3020, 'male')
-    : (npc.role === 'teacher_female'
-      ? makeTeacherPerson(npc.suit, 0x7A4238, 'female')
-      : makePerson(npc.suit, 0.90, Boolean(npc.girl)));
+  const prof = NPC_SCULPT_PROFILES[npc.id] || { style: 'badge', cut: 'side', shirt: npc.suit, pants: 0x2B3644, hair: 0x211B18, skin: 0xF1C7A3, height: 1.0, umb: 0x4A5A6E };
+  npc.sculptProfile = prof;
+  const g = new THREE.Group();
   g.position.set(npc.x, 0.62, npc.z);
   g.rotation.y = npc.ry;
   g.userData.customPose = true;
+
+  const footShadow = makeFootShadow(0.40);
+  g.add(footShadow);
+
+  const proxy = guideProxy(npc.suit, prof.height || 1.0);
+  g.add(proxy.group);
+  registerNpcClickable(proxy.group, npc);
+
+  const nearHolder = new THREE.Group();
+  g.add(nearHolder);
+
+  const umb = makeUmbrella(prof.umb || 0x4A5A6E);
+  umb.position.y = npc.role.startsWith('teacher') ? 0.16 : 0.04;
+  g.add(umb);
+  g.userData.umbrella = umb;
+
   npc.mesh = g;
+  npc.proxy = proxy;
+  npc.nearHolder = nearHolder;
+  npc.nearCache = new Map();
+  npc.activeNear = null;
+  npc.isNear = false;
   npc.curYaw = npc.ry;
   npc.waveAmt = 0;
-  g.traverse((ch) => {
-    if (ch.isMesh) { ch.userData.npcObj = npc; npcClickTargets.push(ch); }
-  });
 
   const sp = new THREE.Sprite(metNpcs.has(npc.id) ? npcSpriteMatDone : npcSpriteMatNew);
   sp.scale.set(0.86, 0.86, 1);
-  sp.position.set(0, npc.role.startsWith('teacher') ? 2.55 : 2.25, 0);
+  sp.position.set(0, npc.role.startsWith('teacher') ? 2.48 : 2.22, 0);
   sp.userData.npcObj = npc;
   g.add(sp);
   npcClickTargets.push(sp);
   npc.badgeSprite = sp;
   npc.badgeBaseY = sp.position.y;
+  campus.add(g);
 
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.65, 0.95, 22),
@@ -6767,6 +6812,18 @@ WALK_NPCS.forEach((npc, idx) => {
   campus.add(ring);
   npcRings.push({ ring, phase: idx * 1.1, npc });
 });
+
+window.__applySculptPeopleSeason = (season) => {
+  syncHeroineSeason(season);
+  const cfg = getActiveWalkRole();
+  const entry = ensureWalkAvatarEntry(cfg, season);
+  walkAvatarCache.forEach((e) => { e.holder.visible = (e === entry); });
+  walkAvatarActiveEntry = entry;
+  entry.umb.visible = (weatherMode === 'rain');
+  WALK_NPCS.forEach((npc) => {
+    setNpcLodState(npc, npc.isNear, season);
+  });
+};
 function refreshNpcSprites() {
   WALK_NPCS.forEach((npc) => {
     if (!npc.badgeSprite) return;
@@ -7192,6 +7249,8 @@ function setMapOpen(on, fromUser = true) {
 
 function setWalkViewMode(thirdPerson) {
   walkThirdPerson = Boolean(thirdPerson);
+  walkAvatarYaw = walkYaw;
+  resetWalkOrbit();
   const vb = $('#walkViewBtn');
   if (vb) {
     vb.classList.toggle('active', !walkThirdPerson);
@@ -7247,8 +7306,9 @@ function setWalkViewMode(thirdPerson) {
     const nm = (!isOldEra && mapSelectedPoi.newName) ? mapSelectedPoi.newName : mapSelectedPoi.name;
     if (walkOn) {
       walkPos.set(mapSelectedPoi.tx, 0, mapSelectedPoi.tz);
-      walkYaw = walkYawTarget = mapSelectedPoi.yaw;
+      walkYaw = walkYawTarget = walkAvatarYaw = mapSelectedPoi.yaw;
       walkPitch = walkPitchTarget = 0.04;
+      resetWalkOrbit();
       walkTarget = null; walkMarker.visible = false;
       showWalkToast(`⚡ 已抵达「${nm}」`);
     } else {
@@ -7262,6 +7322,9 @@ function setWalkViewMode(thirdPerson) {
 
   const vb = $('#walkViewBtn');
   if (vb) vb.addEventListener('click', (e) => { e.stopPropagation(); setWalkViewMode(!walkThirdPerson); });
+  const ob = $('#walkOrbitBtn');
+  if (ob) ob.addEventListener('click', (e) => { e.stopPropagation(); toggleWalkOrbit(); });
+  syncWalkOrbitUI();
   const roleBtn = $('#walkRoleBtn'), roleClose = $('#walkRoleClose'), rolePanel = $('#walkRolePanel');
   const qBtn = $('#walkQuestBtn'), qClose = $('#walkQuestClose'), qPanel = $('#walkQuestPanel');
   const rb = $('#walkRouteBtn'), rc = $('#walkRouteClose'), rp = $('#walkRoutePanel');
@@ -7440,8 +7503,8 @@ function setWalkViewMode(thirdPerson) {
         pn.textContent = getNpcDisplayName(npc);
         npcPill.hidden = !npcModal.hidden;
       }
-      // 仅当用户手动开启「自动招呼」时才自动弹卡；默认只浮轻量「!」感叹号胶囊不挡视线！
-      if (npcAutoPopup && dist < 5.6 && npcModal && npcModal.hidden) {
+      // 仅当用户手动开启「自动招呼」且不在绕拍特写时才自动弹卡；默认只浮轻量「!」感叹号胶囊不挡视线！
+      if (npcAutoPopup && !walkOrbit && dist < 5.6 && npcModal && npcModal.hidden) {
         const lastAt = npcAutoCooldown.has(npc.id) ? npcAutoCooldown.get(npc.id) : -999999;
         if (nowMs - lastAt > 60000) {
           npcAutoCooldown.set(npc.id, nowMs);
@@ -7596,8 +7659,9 @@ function teleportWalkSpot(key) {
   const sp = WALK_SPOTS[key] || WALK_SPOTS.avenue;
   walkActiveSpot = key;
   walkPos.set(sp.x, 0, sp.z);
-  walkYaw = walkYawTarget = sp.yaw;
+  walkYaw = walkYawTarget = walkAvatarYaw = sp.yaw;
   walkPitch = walkPitchTarget = sp.pitch;
+  resetWalkOrbit();
   walkTarget = null;
   walkMarker.visible = false;
   document.querySelectorAll('#walkSpots button').forEach((b) => b.classList.toggle('active', b.dataset.spot === key));
@@ -7616,6 +7680,8 @@ function setShadowQuality(closeMode) {
 }
 function setWalk(on, spotKey = null) {
   if (on && tourOn) setTour(false, true);
+  resetWalkOrbit();
+  if (!on && window.__dismissModeNotice) window.__dismissModeNotice();
   walkOn = on;
   const wb = $('#walkBtn');
   if (wb) {
@@ -7635,8 +7701,8 @@ function setWalk(on, spotKey = null) {
   if (hint) {
     const isTouch = (window.innerWidth <= 760) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
     hint.textContent = isTouch
-      ? '单指拖动环视 · 摇杆/轻点路面行走 · 靠近楼前老师触发对话'
-      : 'WASD 移动 · C 切角色 · Q 寻访任务 · 靠近楼前老师自动招呼';
+      ? '站定拖动 360° 看人物 · 摇杆长推 2 秒 3× 快走（拐弯不断档）· 点「!」找向导'
+      : '站定拖动 360° 看人物 · WASD 持续 2 秒 3× 快走 · C 切角色 · 空格三连跳';
   }
   controls.enabled = !on;
   setShadowQuality(on);
@@ -7655,6 +7721,9 @@ function setWalk(on, spotKey = null) {
     walkTarget = null;
     walkMarker.visible = false;
     walkAvatar.visible = false;
+    walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
+    updateJumpDotsUI();
+    walkAnim.move = 0; walkAnim.run = 0; walkAnim.air = 0;
     if (window.__resetWalkJoy) window.__resetWalkJoy();
     setActiveNav(null);
     ['#walkRolePanel', '#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal'].forEach((sel) => {
@@ -7698,8 +7767,9 @@ if (walkNearbyEl) {
 }
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (!$('#view-campus').classList.contains('active')) return;
+  if (window.__dismissModeNotice && /^(Escape|Key[WASDCV]|Arrow.+|Space)$/.test(e.code)) window.__dismissModeNotice();
   if (e.code === 'KeyM') { setMapOpen(!mapOpen, true); return; }
   if (e.code === 'KeyP') {
     checkPhotoStampUnlock();
@@ -7709,7 +7779,7 @@ window.addEventListener('keydown', (e) => {
   if (walkOn) {
     if (e.code === 'Space') { e.preventDefault(); triggerWalkJump(); return; }
     if (e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
-    if (e.code === 'KeyC') { const rp = $('#walkRolePanel'); if (rp) { const n = rp.hidden; ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel'].forEach((s) => { if ($(s)) $(s).hidden = true; }); rp.hidden = !n; if (n) renderWalkRoleUI(); } return; }
+    if (e.code === 'KeyC') { cycleWalkRole(); return; }
     if (e.code === 'KeyQ') { const qp = $('#walkQuestPanel'); if (qp) { const n = qp.hidden; ['#walkRolePanel', '#walkRoutePanel', '#walkStampPanel'].forEach((s) => { if ($(s)) $(s).hidden = true; }); qp.hidden = !n; if (n && window.__renderQuestUI) window.__renderQuestUI(); } return; }
     if (e.code === 'Escape') { setWalk(false); return; }
   }
@@ -7788,6 +7858,77 @@ let tourFlyDur = 2.4;
 function stopLabel(s) { return (isOldEra ? s.oldName : s.newName) || s.name; }
 function stopDesc(s)  { return (isOldEra ? s.oldDesc : s.newDesc) || s.desc; }
 
+const TOUR_TOTAL_DUR = TOUR_STOPS.reduce((acc, s) => acc + (s.dur || 8.2), 0);
+let modeNoticeTimer = null;
+function dismissModeNotice() {
+  clearTimeout(modeNoticeTimer);
+  modeNoticeTimer = null;
+  const el = $('#modeNotice');
+  if (el) el.hidden = true;
+}
+window.__dismissModeNotice = dismissModeNotice;
+
+function getCampusMode() {
+  return walkOn ? 'walk' : (tourOn ? 'tour' : 'overview');
+}
+function syncCampusModeUI() {
+  const mode = getCampusMode();
+  document.querySelectorAll('#campusModeGroup .mode-btn').forEach((b) => {
+    const active = b.dataset.mode === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  const bar = $('#tourBar');
+  if (bar) bar.classList.toggle('is-tour', mode === 'tour');
+  const pBtn = $('#tourPauseBtn');
+  if (pBtn) {
+    pBtn.hidden = (mode !== 'tour');
+    pBtn.textContent = tourPaused ? '继续' : '暂停';
+    pBtn.classList.toggle('active', tourPaused);
+  }
+  const sBtn = $('#tourSkipWalkBtn');
+  if (sBtn) sBtn.hidden = (mode !== 'tour');
+  if (mode !== 'tour') {
+    const fill = $('#tourProgressFill');
+    if (fill) fill.style.transform = 'scaleX(0)';
+  }
+  if (mode !== 'walk') dismissModeNotice();
+}
+function switchCampusMode(mode, opts = {}) {
+  dismissModeNotice();
+  if (mode === 'walk') {
+    setWalk(true, opts.spot || 'avenue');
+  } else if (mode === 'tour') {
+    tourPaused = false;
+    goTourStop(opts.stop !== undefined ? opts.stop : 0, true);
+  } else {
+    if (walkOn) setWalk(false);
+    if (tourOn) setTour(false, true);
+    syncCampusModeUI();
+  }
+}
+function finishTourToWalk() {
+  if (seasonShowcaseOn) stopSeasonShowcase();
+  tourOn = false;
+  tourPaused = false;
+  setWalk(true, 'avenue');
+  const notice = $('#modeNotice');
+  if (notice) {
+    notice.hidden = false;
+    clearTimeout(modeNoticeTimer);
+    modeNoticeTimer = setTimeout(dismissModeNotice, 12000);
+  }
+}
+function updateTourProgressBar() {
+  const fill = $('#tourProgressFill');
+  if (!fill || !tourOn) return;
+  let passed = 0;
+  for (let i = 0; i < tourIdx; i++) passed += (TOUR_STOPS[i].dur || 8.2);
+  passed += Math.min(tourElapsed, TOUR_STOPS[tourIdx]?.dur || 8.2);
+  const ratio = Math.max(0, Math.min(1, passed / Math.max(1, TOUR_TOTAL_DUR)));
+  fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+}
+
 function updateTourBar() {
   const el = $('#tourText');
   const btn = $('#tourBtn');
@@ -7795,23 +7936,27 @@ function updateTourBar() {
     btn.classList.toggle('active', tourOn);
     btn.textContent = tourOn ? '自动导览' : '开启导览';
   }
+  syncCampusModeUI();
   if (!el) return;
   const s = TOUR_STOPS[tourIdx];
   if (tourOn) {
     const showBadge = seasonShowcaseOn && seasonShowcaseStep >= 0
       ? ` · 四季光影 ${seasonShowcaseStep + 1}/${SHOWCASE_SEQ.length}（${SHOWCASE_TITLES[SHOWCASE_SEQ[seasonShowcaseStep]]}）`
       : '';
-    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length} · ${esc(stopLabel(s))}${esc(showBadge)}</strong> — ${esc(stopDesc(s))}`;
+    const pauseTag = tourPaused ? '（已暂停）' : '';
+    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length}${pauseTag} · ${esc(stopLabel(s))}${esc(showBadge)}</strong> — ${esc(stopDesc(s))}`;
+    updateTourProgressBar();
   } else if (walkOn) {
-    el.innerHTML = `<strong>校园自由漫步中</strong> · 8 位角色可切 / 10 位楼前向导走近自动对话 / 左下摇杆或 WASD 逛全校`;
+    el.innerHTML = `<strong>校园自由漫游中</strong> · 站定拖动 360° 看人物 / 持续移动 2 秒 3× 快走 / 左下摇杆或 WASD 逛全校`;
   } else {
-    el.innerHTML = `<strong>自由操控中</strong> · 左下摇杆或方向键/WASD平移 / 拖动旋转 / 滚轮缩放 / 点「🚶 漫步」落到地面逛盐外`;
+    el.innerHTML = `<strong>校园全景中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 上方可一键进入自由漫游`;
   }
 }
 
 function goTourStop(idx, startTour = true) {
   tourIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length;
   tourElapsed = 0;
+  tourPaused = false;
   _tStartPos.copy(camera.position);
   _tStartTgt.copy(controls.target);
   const s = TOUR_STOPS[tourIdx];
@@ -7828,6 +7973,7 @@ function goTourStop(idx, startTour = true) {
 
 function setTour(on, byUser = false) {
   tourOn = on;
+  tourPaused = false;
   if (!on) {
     tourWasUserPaused = byUser;
     if (byUser && seasonShowcaseOn) stopSeasonShowcase();
@@ -7845,12 +7991,40 @@ function setTour(on, byUser = false) {
   updateTourBar();
 }
 
-$('#tourBtn').addEventListener('click', () => {
-  if (tourOn) setTour(false, true);
-  else goTourStop(tourIdx === 0 && tourWasUserPaused ? 1 : tourIdx, true);
-});
+const legacyTourBtn = $('#tourBtn');
+if (legacyTourBtn) {
+  legacyTourBtn.addEventListener('click', () => {
+    if (tourOn) setTour(false, true);
+    else goTourStop(tourIdx === 0 && tourWasUserPaused ? 1 : tourIdx, true);
+  });
+}
 $('#tourPrev').addEventListener('click', () => goTourStop(tourIdx - 1, true));
 $('#tourNext').addEventListener('click', () => goTourStop(tourIdx + 1, true));
+if ($('#tourPauseBtn')) {
+  $('#tourPauseBtn').addEventListener('click', () => {
+    if (!tourOn) return;
+    tourPaused = !tourPaused;
+    updateTourBar();
+  });
+}
+if ($('#tourSkipWalkBtn')) {
+  $('#tourSkipWalkBtn').addEventListener('click', () => finishTourToWalk());
+}
+document.querySelectorAll('#campusModeGroup .mode-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const targetMode = btn.dataset.mode;
+    if (targetMode !== getCampusMode()) switchCampusMode(targetMode);
+  });
+});
+if ($('#modeNoticeClose')) $('#modeNoticeClose').addEventListener('click', dismissModeNotice);
+if ($('#noticeKeepWalk')) $('#noticeKeepWalk').addEventListener('click', dismissModeNotice);
+document.querySelectorAll('#modeNotice [data-switch]').forEach((btn) => {
+  btn.addEventListener('click', () => switchCampusMode(btn.dataset.switch));
+});
+document.addEventListener('pointerdown', (e) => {
+  const notice = $('#modeNotice');
+  if (notice && !notice.hidden && !notice.contains(e.target)) dismissModeNotice();
+}, true);
 
 /* ---------- [13] 校园回忆弹幕（接地气、有梗、有温度的盐外校友真实大白话，仅占顶 2 排与底 2 排半透明飘过，中间 3D 视野 100% 不挡！） ---------- */
 const SEED_DANMU = [
@@ -8081,8 +8255,13 @@ canvas.addEventListener('pointermove', (e) => {
     if (moved > 5) walkDragged = true;
     if (walkDragged) {
       const sens = e.pointerType === 'touch' ? 0.0046 : 0.0034;
-      // 横纵触控方向 100% 统一：左拉左看、右拉右看、上拉抬头看、下拉低头看！
-      walkYawTarget -= dx * sens;
+      // 横纵触控方向 100% 统一：左拉左看、右拉右看、上拉抬头看、下拉低头看；绕拍中拖动自动暂停并微调偏角！
+      if (walkOrbit) {
+        if (!walkOrbit.paused) toggleWalkOrbit();
+        walkOrbit.angle -= dx * sens;
+      } else {
+        walkYawTarget -= dx * sens;
+      }
       walkPitchTarget = Math.max(-0.42, Math.min(0.56, walkPitchTarget - dy * sens * 0.85));
     }
     return;
@@ -8108,8 +8287,9 @@ canvas.addEventListener('pointerup', (e) => {
     const rect = canvas.getBoundingClientRect();
     const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(mouse, camera);
-    // 优先检测是否直接点击了 3D 场景中的向导 NPC 或头顶「!」感叹号图标
-    const npcHits = raycaster.intersectObjects(npcClickTargets, false);
+    // 优先检测是否直接点击了 3D 场景中当前可见的向导 NPC 或头顶「!」感叹号图标
+    const visNpcTargets = npcClickTargets.filter((o) => { let c = o; while (c) { if (!c.visible) return false; c = c.parent; } return true; });
+    const npcHits = raycaster.intersectObjects(visNpcTargets, false);
     if (npcHits.length && npcHits[0].distance < 26 && npcHits[0].object.userData.npcObj) {
       if (window.__openNpcDialog) window.__openNpcDialog(npcHits[0].object.userData.npcObj, false);
       return;
@@ -8141,7 +8321,8 @@ canvas.addEventListener('pointerup', (e) => {
   const rect = canvas.getBoundingClientRect();
   const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(mouse, camera);
-  const npcHits = raycaster.intersectObjects(npcClickTargets, false);
+  const visNpcTargets2 = npcClickTargets.filter((o) => { let c = o; while (c) { if (!c.visible) return false; c = c.parent; } return true; });
+  const npcHits = raycaster.intersectObjects(visNpcTargets2, false);
   if (npcHits.length && npcHits[0].distance < 48 && npcHits[0].object.userData.npcObj) {
     if (tourOn) setTour(false, true);
     if (window.__openNpcDialog) window.__openNpcDialog(npcHits[0].object.userData.npcObj, false);
@@ -9579,15 +9760,23 @@ function animate(now) {
     else { t.g.position.set(-4 + Math.sin(t.t) * 14, 0.58, 43.8); t.g.rotation.y = Math.cos(t.t) >= 0 ? Math.PI / 2 : -Math.PI / 2; }
   });
 
-  // 女生主角（周一～周五早背书包；周五下午与周日下午拖拉杆行李箱；周六与周日上午在家里不在校园！）
+  // 女生主角（雕塑级关节精模 + 四季换装 + 周一～周五早背书包 / 周五周日拖拉杆行李箱 / 跑步走路自然姿态！）
   const hp = heroineAt(m);
-  heroine.position.set(hp.x, 0.58 + (hp.moving ? Math.abs(Math.sin(animMs / (hp.running ? 95 : 150))) * 0.10 : 0), hp.z);
+  heroine.position.set(hp.x, 0.58, hp.z);
   if (isFlagStanding) heroYaw = -Math.PI / 2;
   else if (hp.yaw !== null) heroYaw = hp.yaw;
   heroine.rotation.y = heroYaw;
   backpack.visible = isWeekday && m >= 435 && m < 450;
   heroSuitcase.visible = Boolean(hp.suitcase);
   heroine.visible = !indoor;
+  if (heroine.visible && heroineParts) {
+    const hk = 1 - Math.exp(-dt * 12);
+    heroineAnim.move += (Number(Boolean(hp.moving)) - heroineAnim.move) * hk;
+    heroineAnim.run += (Number(Boolean(hp.running)) - heroineAnim.run) * hk;
+    heroineAnim.clock += dt;
+    heroineAnim.phase += dt * (7.5 + heroineAnim.run * 5.0) * heroineAnim.move;
+    poseWalk(heroineParts, heroineAnim.phase, heroineAnim.move, heroineAnim.run * 0.45, 0, 0, heroineAnim.clock, true);
+  }
 
   // 全校行人主动靠边避让车辆（与车辆自动刹停组成双保险，彻底杜绝上下学车辆从任何人身上穿过去！）
   if (activeVehicles.length) {
@@ -9663,31 +9852,40 @@ function animate(now) {
   }
 
   campus.updateMatrixWorld(true);
-  if (walkOn) {
-    // 10 位楼前向导 NPC 呼吸标识浮动 + 走近 7.2m 内缓缓转身面向玩家并抬臂轻挥手迎宾！
+  // 10 位楼前向导 NPC 近远分级切换（<34m 雕塑精模屈肘挥手 / >36m 40 面轻量代理控面数，滞回 2m 防抖）
+  {
     const npcSec = now * 0.001;
+    const curSeasonKey = getCurrentSeasonKey();
+    _invCampus.copy(campus.matrixWorld).invert();
+    _camLocalP.copy(camera.position).applyMatrix4(_invCampus);
     for (let i = 0; i < npcRings.length; i++) {
       const nr = npcRings[i], npc = nr.npc;
+      const refX = walkOn ? walkPos.x : _camLocalP.x;
+      const refZ = walkOn ? walkPos.z : _camLocalP.z;
+      const dCam = Math.hypot(refX - npc.x, refZ - npc.z);
+      const wantNear = npc.isNear ? (dCam < 36.0) : (dCam < 34.0);
+      if (wantNear !== npc.isNear) setNpcLodState(npc, wantNear, curSeasonKey);
       if (npc.badgeSprite) {
         npc.badgeSprite.position.y = npc.badgeBaseY + Math.sin(npcSec * 2.6 + nr.phase) * 0.14;
       }
       if (npc.mesh) {
-        const dNpc = Math.hypot(walkPos.x - npc.x, walkPos.z - npc.z);
-        const targetYaw = dNpc < 7.2 ? Math.atan2(walkPos.x - npc.x, walkPos.z - npc.z) : npc.ry;
+        const dPlayer = walkOn ? Math.hypot(walkPos.x - npc.x, walkPos.z - npc.z) : 99;
+        const targetYaw = (walkOn && dPlayer < 7.2) ? Math.atan2(walkPos.x - npc.x, walkPos.z - npc.z) : npc.ry;
         let dy = targetYaw - npc.curYaw;
         while (dy > Math.PI) dy -= Math.PI * 2;
         while (dy < -Math.PI) dy += Math.PI * 2;
         npc.curYaw += dy * Math.min(1, dt * 4.2);
         npc.mesh.rotation.y = npc.curYaw;
-        const wantWave = dNpc < 6.4 ? 1 : 0;
+        const wantWave = (walkOn && dPlayer < 6.6) ? 1 : 0;
         npc.waveAmt += (wantWave - npc.waveAmt) * Math.min(1, dt * 5.0);
-        if (npc.mesh.userData.armL) {
-          // 优雅向前上方自然抬臂挥手迎宾（贴合肩轴、不横甩穿帮！）
-          npc.mesh.userData.armL.rotation.x = -npc.waveAmt * 2.15;
-          npc.mesh.userData.armL.rotation.z = -npc.waveAmt * (0.26 + Math.sin(npcSec * 7.2 + nr.phase) * 0.24);
+        if (npc.activeNear) {
+          poseGuide(npc.activeNear, npcSec + nr.phase * 0.5, npc.waveAmt, npc.sculptProfile);
         }
       }
     }
+  }
+  if (walkOn) {
+    updateWalkOrbit(dt);
 
     // E 键微转头 + 阻尼柔和插值视角（彻底消除拖动顿挫和晕眩感！）
     if (walkKeys.KeyE) walkYawTarget -= 1.65 * dt;
@@ -9701,30 +9899,30 @@ function animate(now) {
     const roleSpdMul = activeRole.speedMul || 1.0;
     const fKey = (walkKeys.KeyW || walkKeys.ArrowUp ? 1 : 0) - (walkKeys.KeyS || walkKeys.ArrowDown ? 1 : 0);
     const rKey = (walkKeys.KeyD || walkKeys.ArrowRight ? 1 : 0) - (walkKeys.KeyA || walkKeys.ArrowLeft ? 1 : 0);
+    const keyMoveActive = (fKey !== 0 || rKey !== 0);
     const joyMag = walkJoy.active ? Math.hypot(walkJoy.x, walkJoy.y) : 0;
     const usingJoy = joyMag > 0.12;
     const fIn = usingJoy ? walkJoy.y : fKey;
     const rIn = usingJoy ? walkJoy.x : rKey;
     const inMag = Math.hypot(fIn, rIn);
-    // 持续朝同一方向推摇杆（或按方向键）满 2.0 秒：显示「⚡ 快走 3×」选项并默认切入 3 倍速，松开或换向立即恢复 1× 正常走路！
+    // 持续移动满 2.0 秒触发 3× 快走（解除同向限制：任意拐弯、急转、180° 掉头均不断档；电脑键盘换键留 0.16s 宽限期）
     const joyElRef = $('#walkJoystick'), sprintChipRef = $('#walkSprintChip');
     if (inMag > 0.35) {
-      const ndx = rIn / inMag, ndy = fIn / inMag;
-      if (walkJoy.holdStartAt > 0 && (ndx * walkJoy.holdDx + ndy * walkJoy.holdDy) > 0.78) {
-        walkJoy.holdSec = (now - walkJoy.holdStartAt) * 0.001;
-        walkJoy.holdDx = walkJoy.holdDx * 0.92 + ndx * 0.08;
-        walkJoy.holdDy = walkJoy.holdDy * 0.92 + ndy * 0.08;
-        const hLen = Math.hypot(walkJoy.holdDx, walkJoy.holdDy) || 1;
-        walkJoy.holdDx /= hLen; walkJoy.holdDy /= hLen;
+      if (walkJoy.holdStartAt <= 0) walkJoy.holdStartAt = now;
+      walkJoy.holdSec = (now - walkJoy.holdStartAt) * 0.001;
+      walkJoy.releaseSec = 0;
+      walkJoy.fromKey = keyMoveActive && !usingJoy;
+      if (walkJoy.holdSec >= 2.0) walkJoy.sprintReady = true;
+    } else if (walkJoy.holdStartAt > 0 || walkJoy.sprintReady) {
+      if (walkJoy.fromKey && walkJoy.releaseSec < 0.16) {
+        walkJoy.releaseSec += dt;
       } else {
-        walkJoy.holdStartAt = now;
+        walkJoy.holdStartAt = 0;
         walkJoy.holdSec = 0;
-        walkJoy.holdDx = ndx; walkJoy.holdDy = ndy;
+        walkJoy.releaseSec = 0;
+        walkJoy.fromKey = false;
         walkJoy.sprintReady = false;
       }
-      if (walkJoy.holdSec >= 2.0) walkJoy.sprintReady = true;
-    } else {
-      walkJoy.holdStartAt = 0; walkJoy.holdSec = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
     }
     const isSprint3x = walkJoy.sprintReady && walkJoy.sprintEnabled;
     if (sprintChipRef) {
@@ -9740,6 +9938,7 @@ function animate(now) {
     const speedMul = isSprint3x ? 3.0 : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 1.85 : 1.0);
     const speed = walk1xSpd * speedMul * roleSpdMul;
     let movedDist = 0, blockedMove = false;
+    const prevX = walkPos.x, prevZ = walkPos.z;
     if (Math.abs(fIn) > 0.02 || Math.abs(rIn) > 0.02) {
       const len = Math.max(1, Math.hypot(fIn, rIn));
       const nf = fIn / len, nr = rIn / len;
@@ -9751,7 +9950,7 @@ function animate(now) {
       movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
       if (Math.hypot(stepX, stepZ) > 0.02 && movedDist < Math.hypot(stepX, stepZ) * 0.45) blockedMove = true;
       walkPos.x = res.x; walkPos.z = res.z;
-      if (usingJoy) {
+      if (usingJoy && !walkOrbit) {
         if (!walkDragged && Math.abs(walkJoy.x) > 0.14) walkYawTarget -= walkJoy.x * 1.42 * dt;
         if (!walkDragged) walkPitchTarget += (-0.12 - walkPitchTarget) * Math.min(1, dt * 3.8);
       }
@@ -9768,7 +9967,7 @@ function animate(now) {
         const res = resolveWalkPos(walkPos.x, walkPos.z, nx, nz);
         movedDist = Math.hypot(res.x - walkPos.x, res.z - walkPos.z);
         walkPos.x = res.x; walkPos.z = res.z;
-        if (!walkDragged) {
+        if (!walkDragged && !walkOrbit) {
           const targetYaw = Math.atan2(dx, dz);
           let diff = targetYaw - walkYawTarget;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -9782,6 +9981,17 @@ function animate(now) {
         }
       }
     }
+    // 移动时人物身体朝向平滑转向实际行进方向；站定时保留上次朝向，拖动屏幕可 360° 自由环看正面与穿搭
+    if (movedDist > 0.002) {
+      const moveYaw = Math.atan2(walkPos.x - prevX, walkPos.z - prevZ);
+      let aDiff = moveYaw - walkAvatarYaw;
+      while (aDiff > Math.PI) aDiff -= Math.PI * 2;
+      while (aDiff < -Math.PI) aDiff += Math.PI * 2;
+      walkAvatarYaw += aDiff * Math.min(1, dt * 14);
+    } else if (!walkThirdPerson) {
+      walkAvatarYaw = walkYaw;
+    }
+
     walkJoy.elevBlend += ((usingJoy ? 1 : 0) - walkJoy.elevBlend) * Math.min(1, dt * 4.5);
     if (walkMarker.visible) {
       const pulse = (now * 0.0022) % 1;
@@ -9810,69 +10020,77 @@ function animate(now) {
       walkJump.landSquash = Math.max(0, walkJump.landSquash - dt * 6.5);
     }
 
-    // 同步 8 角色替身位置、转向、三连跳腾空/前翻、迈腿摆臂、女生发丝轻摆与雨天撑伞！
+    // 同步 8 位雕塑级角色替身位置、解耦朝向、脚底软阴影、三连跳前空翻、地面 3× 火影跑与雨天撑伞！
     walkAvatar.visible = walkThirdPerson;
-    const lift = pathLift(walkPos.x,walkPos.z);
+    const lift = pathLift(walkPos.x, walkPos.z);
     walkAvatar.position.set(walkPos.x, 0.62 + lift + walkJump.y, walkPos.z);
-    walkAvatar.rotation.y = walkYaw;
-    const sqY = 1 - Math.sin(walkJump.landSquash * Math.PI) * 0.14;
-    const sqXZ = 1 + Math.sin(walkJump.landSquash * Math.PI) * 0.08;
+    walkAvatar.rotation.y = walkAvatarYaw;
+    const sqY = 1 - Math.sin(walkJump.landSquash * Math.PI) * 0.12;
+    const sqXZ = 1 + Math.sin(walkJump.landSquash * Math.PI) * 0.06;
     walkAvatar.scale.set(sqXZ, sqY, sqXZ);
-    if (walkAvatarActiveMesh) {
-      walkAvatarActiveMesh.rotation.x = walkJump.flip;
-      const ud = walkAvatarActiveMesh.userData;
-      if (ud.umbrella) ud.umbrella.visible = (weatherMode === 'rain');
-      const ampLeg = activeRole.isTeacher ? 0.34 : 0.56;
-      const ampArm = activeRole.isTeacher ? 0.24 : 0.44;
-      if (walkJump.y > 0.05) {
-        // 空中腾跃舒展姿态（第 2/3 跳抬手抬膝更有动感！）
-        const airBoost = walkJump.count >= 2 ? 1.25 : 1.0;
-        if (ud.legL) ud.legL.rotation.x = -0.52 * airBoost;
-        if (ud.legR) ud.legR.rotation.x = 0.42 * airBoost;
-        if (ud.armL) ud.armL.rotation.x = -1.15 * airBoost;
-        if (ud.armR) ud.armR.rotation.x = -1.15 * airBoost;
-      } else if (movedDist > 0.004) {
-        const sw = Math.sin(walkAvatarPhase);
-        if (ud.legL) ud.legL.rotation.x = sw * ampLeg;
-        if (ud.legR) ud.legR.rotation.x = -sw * ampLeg;
-        if (ud.armL) ud.armL.rotation.x = -sw * ampArm;
-        if (ud.armR) ud.armR.rotation.x = sw * (activeRole.isTeacher ? ampArm * 0.45 : ampArm);
-        if (ud.hairSways) ud.hairSways.forEach((hs) => { hs.g.rotation.z = hs.baseRz + sw * hs.amp; });
-      } else {
-        if (ud.legL) ud.legL.rotation.x *= 0.80;
-        if (ud.legR) ud.legR.rotation.x *= 0.80;
-        if (ud.armL) ud.armL.rotation.x *= 0.80;
-        if (ud.armR) ud.armR.rotation.x *= 0.80;
-        if (ud.hairSways) ud.hairSways.forEach((hs) => { hs.g.rotation.z *= 0.85; });
-      }
+
+    const kAnim = 1 - Math.exp(-dt * 14);
+    const isMovingNow = movedDist > 0.003;
+    const inAirNow = walkJump.y > 0.05;
+    walkAnim.move += (Number(isMovingNow) - walkAnim.move) * kAnim;
+    walkAnim.air += (Number(inAirNow) - walkAnim.air) * (1 - Math.exp(-dt * 24));
+    walkAnim.run += (Number(isMovingNow && isSprint3x && !inAirNow) - walkAnim.run) * kAnim;
+    walkAnim.clock += dt;
+    walkAnim.phase += dt * (8.4 + walkAnim.run * 7.6 + Number(speedMul > 1.5 && !isSprint3x) * 2.4) * roleSpdMul * walkAnim.move;
+
+    walkFootShadow.position.y = 0.018 - walkJump.y;
+    walkFootShadow.scale.set(1, 1, 0.74 + 0.30 * walkAnim.move);
+    walkFootShadow.material.opacity = 1 / (1 + walkJump.y * 0.67);
+
+    if (walkAvatarActiveEntry) {
+      walkAvatarActiveEntry.umb.visible = (weatherMode === 'rain');
+      const hasCoatOrSkirt = ['skirt', 'longcoat', 'labcoat'].includes(activeRole.profile.style);
+      poseWalk(
+        walkAvatarActiveEntry.parts,
+        walkAnim.phase,
+        walkAnim.move,
+        walkAnim.run * (1 - walkAnim.air),
+        walkAnim.air,
+        walkJump.flip,
+        walkAnim.clock,
+        hasCoatOrSkirt
+      );
     }
 
-    // 漫步相机：舒适背影视角完整展示女生百褶裙/长发与老师公文包；平滑跟随三连跳腾空高度！
+    // 漫步相机：支持 360° 环绕人物视角与「↻ 绕一圈」近景特写，同时严格兼容 5 处长廊限高与防穿墙回拉！
     const cp = Math.cos(walkPitch);
     if (walkThirdPerson) {
       const eb = walkJoy.elevBlend;
-      let camBack = 5.0 + eb * 1.45;
-      const backDirX = -Math.sin(walkYaw), backDirZ = -Math.cos(walkYaw);
+      const focus = walkOrbit?.focus || 0;
+      const camYaw = walkYaw + (walkOrbit?.angle || 0);
+      let camBack = THREE.MathUtils.lerp(5.0 + eb * 1.45, 2.55, focus);
+      const backDirX = -Math.sin(camYaw), backDirZ = -Math.cos(camYaw);
       for (let t = 1.0; t >= 0.35; t -= 0.15) {
         if (!isWalkBlocked(walkPos.x + backDirX * camBack * t, walkPos.z + backDirZ * camBack * t, 0.35)) {
           camBack *= t; break;
         }
       }
-      const underCover = corridorZone(walkPos.x,walkPos.z);
+      const underCover = corridorZone(walkPos.x, walkPos.z);
       if (underCover) {
-        camBack = Math.min(camBack,3.2);
-        for (let d=0.3;d<=camBack;d+=0.15) {
-          if (isWalkBlocked(walkPos.x+backDirX*d,walkPos.z+backDirZ*d,0.15)) { camBack=d-0.15; break; }
+        camBack = Math.min(camBack, Math.min(3.2, THREE.MathUtils.lerp(3.2, 2.35, focus)));
+        for (let d = 0.3; d <= camBack; d += 0.15) {
+          if (isWalkBlocked(walkPos.x + backDirX * d, walkPos.z + backDirZ * d, 0.15)) { camBack = Math.max(0.75, d - 0.15); break; }
         }
       }
       const camX = walkPos.x + backDirX * camBack;
       const camZ = walkPos.z + backDirZ * camBack;
-      const camY = underCover ? 2.72 + lift : Math.max(2.05, (3.32 + eb * 1.45) - Math.sin(walkPitch) * 2.0) + walkJump.y * 0.72;
+      const baseCamY = Math.max(2.05, (3.32 + eb * 1.45) - Math.sin(walkPitch) * 2.0) + walkJump.y * 0.72;
+      const focusCamY = Math.max(1.48 + lift, 1.92 + lift - Math.sin(walkPitch) * 1.25) + walkJump.y * 0.85;
+      let camY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
+      if (underCover) camY = Math.min(camY, 2.72 + lift);
       _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);
+      const lookFarX = walkPos.x + Math.sin(camYaw) * (8.6 + eb * 2.5);
+      const lookFarY = (1.68 - eb * 0.18) + Math.sin(walkPitch) * 6.0 + walkJump.y * 0.85;
+      const lookFarZ = walkPos.z + Math.cos(camYaw) * (8.6 + eb * 2.5);
       _walkLook.set(
-        walkPos.x + Math.sin(walkYaw) * (8.6 + eb * 2.5),
-        (1.68 - eb * 0.18) + Math.sin(walkPitch) * 6.0 + walkJump.y * 0.85,
-        walkPos.z + Math.cos(walkYaw) * (8.6 + eb * 2.5)
+        THREE.MathUtils.lerp(lookFarX, walkPos.x, focus),
+        THREE.MathUtils.lerp(lookFarY, 1.54 + lift + walkJump.y, focus),
+        THREE.MathUtils.lerp(lookFarZ, walkPos.z, focus)
       ).applyMatrix4(campus.matrixWorld);
     } else {
       const bobY = (walkJump.y <= 0.02 && movedDist > 0.005) ? Math.sin(walkBob) * (activeRole.isTeacher ? 0.042 : 0.065) : 0;
@@ -9964,10 +10182,11 @@ function animate(now) {
       if (window.__setNearbyNpc) window.__setNearbyNpc(bestNpc, bestNpcD, now);
     }
   } else if (tourOn && $('#view-campus').classList.contains('active')) {
-    // 电影感两段无跳帧巡游：先走二次贝塞尔抬高弧线顺滑飞跃楼顶树冠，再平稳赏景！
+    // 电影感两段无跳帧巡游：先走二次贝塞尔抬高弧线顺滑飞跃楼顶树冠，再平稳赏景；播完第 9 站平滑进入自由漫游！
     const s = TOUR_STOPS[tourIdx];
     const totalDur = s.dur || 8.2;
-    tourElapsed += dt;
+    if (!tourPaused) tourElapsed += dt;
+    updateTourProgressBar();
     _tGoalTgt.set(s.tgt[0], s.tgt[1], s.tgt[2]).applyMatrix4(campus.matrixWorld);
     _tFromPos.set(s.from[0], s.from[1], s.from[2]).applyMatrix4(campus.matrixWorld);
     _tToPos.set(s.to[0], s.to[1], s.to[2]).applyMatrix4(campus.matrixWorld);
@@ -9990,8 +10209,12 @@ function animate(now) {
     camera.position.copy(_tCurPos);
     controls.target.copy(_tCurTgt);
     camera.lookAt(_tCurTgt);
-    if (tourElapsed >= totalDur) {
-      goTourStop(tourIdx + 1, true);
+    if (!tourPaused && tourElapsed >= totalDur) {
+      if (tourIdx >= TOUR_STOPS.length - 1) {
+        finishTourToWalk();
+      } else {
+        goTourStop(tourIdx + 1, true);
+      }
     }
   } else {
     // 全局全景模式：虚拟小摇杆 + 电脑方向键/WASD 共用四向纯水平平滑平移（高度与俯角稳如泰山！）
@@ -10102,9 +10325,57 @@ window.__yanwaiDebug = {
     return g;
   },
   setWalkPose: (x, z, yaw, pitch = 0.04) => {
-    walkPos.set(x, 0, z); walkYaw = walkYawTarget = yaw; walkPitch = walkPitchTarget = pitch; walkTarget = null; walkMarker.visible = false;
+    walkPos.set(x, 0, z); walkYaw = walkYawTarget = walkAvatarYaw = yaw; walkPitch = walkPitchTarget = pitch; resetWalkOrbit(); walkTarget = null; walkMarker.visible = false;
   },
   setWalkView: (thirdPerson) => setWalkViewMode(thirdPerson),
+  getMode: () => getCampusMode(),
+  switchMode: (m, opts) => switchCampusMode(m, opts),
+  toggleWalkOrbit: () => toggleWalkOrbit(),
+  getOrbitState: () => walkOrbit ? { time: Number(walkOrbit.time.toFixed(3)), angle: Number(walkOrbit.angle.toFixed(3)), focus: Number(walkOrbit.focus.toFixed(3)), paused: Boolean(walkOrbit.paused), returning: walkOrbit.returnAngle !== undefined } : null,
+  finishTourNow: () => {
+    if (!tourOn) switchCampusMode('tour', { stop: TOUR_STOPS.length - 1 });
+    tourIdx = TOUR_STOPS.length - 1;
+    tourElapsed = (TOUR_STOPS[tourIdx].dur || 8.2) + 0.05;
+    tourPaused = false;
+  },
+  dragWalkLook: (dx, dy = 0) => {
+    if (!walkOn) return;
+    if (walkOrbit) {
+      if (!walkOrbit.paused) toggleWalkOrbit();
+      walkOrbit.angle -= dx * 0.0034;
+    } else {
+      walkYawTarget -= dx * 0.0034;
+    }
+    walkPitchTarget = Math.max(-0.42, Math.min(0.56, walkPitchTarget - dy * 0.0034 * 0.85));
+  },
+  setWalkKey: (code, down) => {
+    if (down) walkKeys[code] = true;
+    else delete walkKeys[code];
+  },
+  getAvatarStats: () => ({
+    roleId: walkRoleId,
+    gender: getActiveWalkRole().gender,
+    isTeacher: getActiveWalkRole().isTeacher,
+    speedMul: getActiveWalkRole().speedMul,
+    season: walkAvatarActiveEntry?.season || getCurrentSeasonKey(),
+    umbrellaVisible: Boolean(walkAvatarActiveEntry?.umb?.visible),
+    avatarYaw: Number(walkAvatarYaw.toFixed(3)),
+    walkYaw: Number(walkYaw.toFixed(3)),
+    runBlend: Number(walkAnim.run.toFixed(3)),
+    moveBlend: Number(walkAnim.move.toFixed(3)),
+    airBlend: Number(walkAnim.air.toFixed(3)),
+    cachedAvatars: walkAvatarCache.size,
+    hasTwinTails: Boolean(walkAvatarActiveEntry?.parts?.twinTails?.length === 2),
+    hasTail: Boolean(walkAvatarActiveEntry?.parts?.tail),
+  }),
+  getPeopleSummary: () => ({
+    npcsTotal: WALK_NPCS.length,
+    npcsNear: WALK_NPCS.filter((n) => n.isNear).map((n) => n.id),
+    npcsWave: WALK_NPCS.filter((n) => n.waveAmt > 0.2).map((n) => ({ id: n.id, wave: Number(n.waveAmt.toFixed(2)) })),
+    heroineSeason: heroineParts?.season || null,
+    walkingPeople: walkingPeople.length,
+    crowdSmoothVerts: P_TORSO_GEO.attributes.position.count,
+  }),
   setJoy: (x, y) => { walkJoy.active = (Math.hypot(x, y) > 0.05); walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active && tourOn) setTour(false, true); },
   jump: () => triggerWalkJump(),
   getCam: () => ({ cam: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))], tgt: [Number(controls.target.x.toFixed(2)), Number(controls.target.y.toFixed(2)), Number(controls.target.z.toFixed(2))] }),
@@ -10117,7 +10388,7 @@ window.__yanwaiDebug = {
   unlockStamp: () => checkPhotoStampUnlock(),
   triggerToast: (msg) => showWalkToast(msg, 5000),
   spawnPlane: (progress = 0.46, routeIdx = 0) => { planeSys.spawn(progress, routeIdx); },
-  getWalkState: () => ({ jumpCount: walkJump.count, flip: walkJump.flip, holdSec: walkJoy.holdSec, sprintReady: walkJoy.sprintReady, sprintEnabled: walkJoy.sprintEnabled, speedFactor: walkJoy.sprintReady && walkJoy.sprintEnabled ? 3 : 1, walkOn, walkThirdPerson, mapOpen, mapAutoOpened, role: walkRoleId, metNpcs: metNpcs.size, x: Number(walkPos.x.toFixed(2)), z: Number(walkPos.z.toFixed(2)), yaw: Number(walkYaw.toFixed(2)), pitch: Number(walkPitch.toFixed(2)), hasTarget: Boolean(walkTarget), nearby: walkNearbyRef?.title || null, stamps: unlockedStamps.size }),
+  getWalkState: () => ({ jumpCount: walkJump.count, flip: walkJump.flip, holdSec: walkJoy.holdSec, sprintReady: walkJoy.sprintReady, sprintEnabled: walkJoy.sprintEnabled, speedFactor: walkJoy.sprintReady && walkJoy.sprintEnabled ? 3 : 1, runBlend: Number(walkAnim.run.toFixed(3)), walkOn, walkThirdPerson, mapOpen, mapAutoOpened, role: walkRoleId, metNpcs: metNpcs.size, x: Number(walkPos.x.toFixed(2)), z: Number(walkPos.z.toFixed(2)), yaw: Number(walkYaw.toFixed(2)), avatarYaw: Number(walkAvatarYaw.toFixed(2)), pitch: Number(walkPitch.toFixed(2)), orbit: Boolean(walkOrbit), hasTarget: Boolean(walkTarget), nearby: walkNearbyRef?.title || null, stamps: unlockedStamps.size }),
   setCam: (x, y, z, tx, ty, tz) => { if (walkOn) setWalk(false); setTour(false, true); camera.position.set(x, y, z); controls.target.set(tx, ty, tz); controls.update(); },
   setPins: (v) => { pinsVisible = v; $('#pinsBtn').classList.toggle('active', v); if (!v) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); },
   traceWalk: (points) => {

@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=49") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=50") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=49") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=50") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -713,6 +713,183 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
   cursor: pointer;
 }
 .walk-mini-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.walk-orbit-btn {
+  background: #244F45;
+  border-color: rgba(255, 244, 214, 0.56);
+  color: #FFFDF8;
+  font-weight: 600;
+}
+.walk-orbit-btn:hover { background: #2D6155; }
+.walk-orbit-btn[data-state="playing"] {
+  background: #B84A39;
+  border-color: #FFD9B8;
+  color: #FFFDF8;
+}
+.walk-orbit-btn[data-state="paused"] {
+  background: #8B5A1E;
+  border-color: #FFE49E;
+  color: #FFFDF8;
+}
+.walk-orbit-btn[hidden] { display: none !important; }
+body.walk-orbit #walkNpcModal { visibility: hidden; pointer-events: none; }
+
+/* 常驻画布上方的三态模式切换胶囊（桌面紧邻 3D 校园标题，手机免横滑一眼直达） */
+.mode-group {
+  padding: 2.5px;
+  gap: 2px;
+  border: 1.5px solid rgba(36, 79, 69, 0.42);
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(36, 33, 29, 0.06);
+}
+.mode-group .mode-btn {
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border-radius: 999px;
+}
+.mode-group .mode-btn[data-mode="walk"].active {
+  background: var(--warm);
+  color: #FFFFFF;
+}
+body[data-theme="dark"] .mode-group {
+  border-color: rgba(150, 200, 178, 0.36);
+  background: var(--surface-2);
+}
+
+/* 漫步快捷「男 / 女」切换 + 同性别 4 角色下拉直选 */
+.walk-role-strip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: rgba(252, 248, 240, 0.90);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(36, 79, 69, 0.32);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.20);
+}
+.walk-role-chip {
+  min-width: 30px;
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid #D8CFC0;
+  background: #FFFDF8;
+  color: #362E25;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+.walk-role-chip[aria-pressed="true"] {
+  background: #244F45;
+  color: #FFFDF8;
+  border-color: #244F45;
+}
+#walkRoleSelect {
+  height: 25px;
+  padding: 0 8px 0 7px;
+  border-radius: 999px;
+  border: 1px solid #D8CFC0;
+  background: #FFFDF8;
+  color: #244F45;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  max-width: 176px;
+}
+#walkRoleSelect:focus { border-color: #244F45; }
+
+/* 自动导览播完平滑进自由漫游的暖纸轻提示卡 */
+.mode-notice {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  transform: translateX(-50%);
+  width: min(392px, calc(100% - 24px));
+  z-index: 26;
+  padding: 13px 16px 12px;
+  border-radius: 15px;
+  background: rgba(255, 252, 245, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(196, 152, 72, 0.65);
+  color: #24211D;
+  box-shadow: 0 10px 30px rgba(20, 28, 26, 0.22);
+}
+.mode-notice[hidden] { display: none !important; }
+.mode-notice strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: #244F45;
+  padding-right: 22px;
+}
+.mode-notice p {
+  margin: 5px 0 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5C554B;
+}
+.mode-notice-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(36, 79, 69, 0.10);
+  color: #244F45;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mode-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mode-notice-actions button {
+  padding: 4.5px 11px;
+  border-radius: 999px;
+  border: 1px solid #D8CFC0;
+  background: #FFFDF8;
+  color: #2C2722;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mode-notice-actions button:hover { border-color: #244F45; color: #244F45; }
+.mode-notice-actions button.primary {
+  margin-left: auto;
+  background: #244F45;
+  border-color: #244F45;
+  color: #FFFDF8;
+}
+body[data-theme="dark"] .mode-notice {
+  background: rgba(36, 34, 30, 0.95);
+  color: #F4EFE6;
+  border-color: rgba(224, 184, 108, 0.52);
+}
+body[data-theme="dark"] .mode-notice strong { color: #9ED3BE; }
+body[data-theme="dark"] .mode-notice p { color: #C4BBB0; }
+body[data-theme="dark"] .mode-notice-actions button {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.20);
+  color: #F4EFE6;
+}
+body[data-theme="dark"] .mode-notice-actions button.primary {
+  background: #2D6B5D;
+  border-color: #2D6B5D;
+  color: #FFFFFF;
+}
 
 /* 左下角全局通用虚拟小摇杆（全景模式水平前后左右移镜头，漫步模式自动上移避让快捷条并操控人物行走） */
 .walk-joystick {
@@ -874,12 +1051,12 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
     height: 78px;
   }
   #stage.is-walking .walk-joystick {
-    bottom: 122px;
+    bottom: 116px;
   }
   .walk-joy-knob { width: 32px; height: 32px; }
   .walk-joy-lbl { font-size: 9.5px; bottom: -15px; }
   .walk-sprint-chip { top: -30px; font-size: 10px; padding: 2.5px 8px; }
-  .walk-jump-btn { right: 12px; bottom: 128px; width: 62px; height: 62px; }
+  .walk-jump-btn { right: 12px; bottom: 122px; width: 62px; height: 62px; }
   .walk-jump-icon { font-size: 15px; }
   .walk-jump-txt { font-size: 10px; }
 }
@@ -1547,6 +1724,9 @@ body[data-theme="dark"] .polaroid-face {
   font-weight: 600;
   cursor: pointer;
 }
+.walk-nav-banner[hidden],
+.walk-npc-pill[hidden],
+.walk-nearby[hidden] { display: none !important; }
 .walk-npc-pill {
   pointer-events: auto;
   display: inline-flex;
@@ -1720,11 +1900,48 @@ body[data-theme="dark"] .danmu-item.mine {
   font-size: 12px;
 }
 .tour-bar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  flex: 1 1 300px;
+  flex: 1 1 320px;
+  padding-bottom: 4px;
+}
+.tour-ctrl-btn[hidden],
+.tour-skip-btn[hidden] { display: none !important; }
+.tour-skip-btn {
+  background: var(--warm-soft);
+  color: var(--warm);
+  border-color: rgba(184, 74, 57, 0.36);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.tour-skip-btn:hover {
+  background: var(--warm);
+  color: #FFFFFF;
+  border-color: var(--warm);
+}
+.tour-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(36, 79, 69, 0.14);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.tour-bar.is-tour .tour-progress { opacity: 1; }
+#tourProgressFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #244F45, #D29A3A);
+  transform-origin: left center;
+  transform: scaleX(0);
 }
 .mini-nav {
   width: 24px;
@@ -2589,9 +2806,19 @@ body[data-theme="dark"] .danmu-item.mine {
   .alumni-unlock-form { width: 100%; }
   .alumni-unlock-form input { flex: 1; min-width: 140px; width: auto; font-size: 16px; }
   .page-main { padding: 10px 10px 22px; }
-  .campus-head { margin-bottom: 6px; }
-  .campus-head h2 { font-size: 19px; }
+  .campus-head { margin-bottom: 6px; gap: 6px; }
+  .campus-head-left { width: 100%; gap: 6px; }
+  .campus-head h2 { font-size: 17px; }
+  .mode-group { flex: 1 1 auto; justify-content: space-between; }
+  .mode-group .mode-btn { flex: 1 1 0; padding: 5px 4px; font-size: 12px; text-align: center; }
   .campus-tip { display: none; }
+  .mode-notice { top: 54px; padding: 11px 13px; }
+  .mode-notice p { font-size: 11.5px; }
+  .mode-notice-actions button { padding: 4px 9px; font-size: 11px; }
+  .walk-role-strip { padding: 2.5px 4px; gap: 3px; max-width: calc(100% - 12px); }
+  .walk-role-chip { min-width: 28px; height: 24px; padding: 0 7px; font-size: 11.5px; }
+  #walkRoleSelect { height: 24px; font-size: 11px; padding: 0 5px; max-width: 158px; }
+  .walk-hud-bottom { gap: 5px; }
   .campus-toolbar { padding: 6px 8px; gap: 5px; }
   /* 手机端三合一横滑引导：左右渐隐遮罩 + 醒目可点击翻页箭头 + 核心王牌按钮前置 */
   .tb-scroll-wrap {
@@ -2698,8 +2925,9 @@ body[data-theme="dark"] .danmu-item.mine {
   .walk-minimap-box { left: 8px; top: 42px; width: 174px; padding: 6px; }
   #walkMinimap { width: 162px; height: 186px; }
   .walk-side-panel { right: 8px; left: 8px; width: auto; top: 48px; max-height: 58%; }
-  .walk-spots { border-radius: 14px; gap: 3px; padding: 4px; }
-  .walk-spots button { padding: 4px 8px; font-size: 11px; }
+  .walk-hud-bottom { gap: 4px; }
+  .walk-spots { border-radius: 14px; gap: 3px; padding: 3px 4px; }
+  .walk-spots button { padding: 3.5px 7.5px; font-size: 11px; }
   .tb-row2 {
     display: flex;
     overflow-x: auto;
@@ -2712,7 +2940,7 @@ body[data-theme="dark"] .danmu-item.mine {
   .tb-row2::-webkit-scrollbar { display: none; }
   .tb-row2 button { flex: 0 0 auto; padding: 4px 10px; }
   .period-btn .pr-range { font-size: 9px; }
-  #gl { height: 54vh; min-height: 360px; }
+  #gl { height: min(50vh, 424px); min-height: 340px; }
   .danmu-bar { width: 100%; }
   .danmu-nick { width: 66px !important; }
   .danmu-grade { width: 66px !important; }
