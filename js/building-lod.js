@@ -1,0 +1,313 @@
+import * as THREE from 'three';
+
+// 成都盐外 3D 校园 · 双年代 / 四季兼容型轻量化近景 LOD 引擎
+// 0 新增纹理：全局共享 1 份单位立方体几何 + 1 份不透明 PBR 材质 + 1 份玻璃反光材质
+// 近景隐藏原 makeBlock 贴图盒体，完整保留 37 处活动窗、22 处微敞大门、241 处冬雪积雪、牌匾校训与 10 位向导 NPC
+
+export const LOD_BUILDING_REGISTRY = [
+  {
+    id: 'yw_middle',
+    url: '../assets/models/yw_middle.glb?v=43',
+    era: 'both',
+    x: -0.5, y: 0.55, z: 54.0,
+    w: 26.4, d: 10.0, cxOff: 0, czOff: 0,
+    heightBias: 7.5,
+  },
+  {
+    id: 'yw_primary',
+    url: '../assets/models/yw_primary.glb?v=43',
+    era: 'both',
+    x: -29.0, y: 0.55, z: 17.5,
+    w: 26.0, d: 52.0, cxOff: -6.0, czOff: -4.0,
+    heightBias: 6.0,
+  },
+  {
+    id: 'yw_girls_dorm',
+    url: '../assets/models/yw_girls_dorm.glb?v=43',
+    era: 'both',
+    x: 32.0, y: 0.55, z: 83.5,
+    w: 24.0, d: 25.0, cxOff: 2.0, czOff: -8.0,
+    heightBias: 8.0,
+  },
+];
+
+export function installBuildingLOD({
+  campus,
+  eraOld,
+  eraNew,
+  camera,
+  unitBoxGeo,
+  isMobile = false,
+  isOldEraFn = () => true,
+  onRegisterMesh = null,
+  onUnregisterMesh = null,
+}) {
+  const NEAR_DIST = isMobile ? 48 : 68;
+  const FAR_DIST = isMobile ? 62 : 86;
+  const MAX_ACTIVE = isMobile ? 2 : 3;
+  const MAX_CACHED = isMobile ? 4 : 6;
+
+  const rootBoth = new THREE.Group(); rootBoth.name = 'yanwaiLodBoth'; campus.add(rootBoth);
+  const rootOld = new THREE.Group(); rootOld.name = 'yanwaiLodOld'; eraOld.add(rootOld);
+  const rootNew = new THREE.Group(); rootNew.name = 'yanwaiLodNew'; eraNew.add(rootNew);
+  const getEraRoot = (era) => (era === 'old' ? rootOld : (era === 'new' ? rootNew : rootBoth));
+
+  // 全局共享材质（0 新增纹理）
+  const sharedOpaqueMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
+  const sharedGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.18,
+    metalness: 0.22,
+    emissive: new THREE.Color(0xffe0a3),
+    emissiveIntensity: 0,
+  });
+
+  let gltfLoaderPromise = null;
+  function getLoader() {
+    if (!gltfLoaderPromise) {
+      const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=43', import.meta.url).href;
+      gltfLoaderPromise = import(loaderUrl).then((m) => new m.GLTFLoader());
+    }
+    return gltfLoaderPromise;
+  }
+
+  const entries = new Map();
+  let useSeq = 0;
+
+  for (const cfg of LOD_BUILDING_REGISTRY) {
+    entries.set(cfg.id, {
+      id: cfg.id,
+      cfg,
+      lowProxies: [],
+      nearExtras: [],
+      clickMeta: null,
+      group: null,
+      meshes: [],
+      retryAt: 0,
+      lastUsed: 0,
+      state: {
+        id: cfg.id,
+        era: cfg.era,
+        mode: 'auto',
+        near: false,
+        status: 'idle',
+        distance: Infinity,
+      },
+    });
+  }
+
+  function registerTarget(id, { lowProxies = [], nearExtras = [], clickMeta = null } = {}) {
+    const entry = entries.get(id);
+    if (!entry) return;
+    entry.lowProxies = lowProxies.filter(Boolean);
+    entry.nearExtras = nearExtras.filter(Boolean);
+    entry.clickMeta = clickMeta;
+    for (const ex of entry.nearExtras) ex.visible = false;
+  }
+
+  function isEraVisible(era) {
+    if (era === 'both') return true;
+    const oldNow = Boolean(isOldEraFn());
+    return era === 'old' ? oldNow : !oldNow;
+  }
+
+  const _camLocal = new THREE.Vector3();
+  function calcDistance(entry) {
+    campus.updateWorldMatrix(true, false);
+    _camLocal.copy(camera.position);
+    campus.worldToLocal(_camLocal);
+    const c = entry.cfg;
+    const cx = c.x + (c.cxOff || 0);
+    const cz = c.z + (c.czOff || 0);
+    const ox = Math.max(0, Math.abs(_camLocal.x - cx) - c.w * 0.5);
+    const oz = Math.max(0, Math.abs(_camLocal.z - cz) - c.d * 0.5);
+    const dy = _camLocal.y - c.y - (c.heightBias || 7);
+    return Math.hypot(ox, oz, dy);
+  }
+
+  function setEntryVisible(entry, active) {
+    if (!entry.group || entry.state.near === active) return;
+    for (const lp of entry.lowProxies) lp.visible = !active;
+    for (const ex of entry.nearExtras) ex.visible = active;
+    entry.group.visible = active;
+    entry.state.near = active;
+    if (active) entry.lastUsed = ++useSeq;
+  }
+
+  function disposeEntryModel(entry) {
+    if (!entry.group) return;
+    setEntryVisible(entry, false);
+    const parent = getEraRoot(entry.cfg.era);
+    parent.remove(entry.group);
+    for (const m of entry.meshes) {
+      if (onUnregisterMesh) onUnregisterMesh(m);
+      if (typeof m.dispose === 'function') m.dispose();
+    }
+    entry.group = null;
+    entry.meshes = [];
+    entry.state.status = 'idle';
+  }
+
+  function pruneCacheIfNeeded() {
+    const loaded = [...entries.values()].filter((e) => e.group !== null);
+    if (loaded.length <= MAX_CACHED) return;
+    const evictable = loaded.filter((e) => !e.state.near).sort((a, b) => a.lastUsed - b.lastUsed);
+    let currentCount = loaded.length;
+    while (currentCount > MAX_CACHED && evictable.length > 0) {
+      disposeEntryModel(evictable.shift());
+      currentCount--;
+    }
+  }
+
+  async function loadEntry(entry) {
+    entry.state.status = 'loading';
+    try {
+      const loader = await getLoader();
+      const gltf = await loader.loadAsync(new URL(entry.cfg.url, import.meta.url).href);
+      const parts = [];
+      gltf.scene.traverse((obj) => {
+        if (obj.isInstancedMesh && obj.instanceColor && obj.count > 0) parts.push(obj);
+      });
+      if (!parts.length) throw new Error('empty GLB instanced meshes');
+
+      const opaqueParts = [];
+      const glassParts = [];
+      for (const p of parts) {
+        if (p.name === 'Glass') glassParts.push(p);
+        else opaqueParts.push(p);
+      }
+
+      const origin = new THREE.Matrix4().makeTranslation(entry.cfg.x, entry.cfg.y, entry.cfg.z);
+      const tmpMat = new THREE.Matrix4();
+      const tmpColor = new THREE.Color();
+      const grp = new THREE.Group();
+      grp.name = 'LOD_' + entry.id;
+      grp.visible = false;
+      const created = [];
+
+      const buildMerged = (list, mat, castShadow, suffix) => {
+        const total = list.reduce((s, p) => s + p.count, 0);
+        if (!total) return;
+        const im = new THREE.InstancedMesh(unitBoxGeo, mat, total);
+        im.name = `LOD_${entry.id}_${suffix}`;
+        im.castShadow = castShadow;
+        im.receiveShadow = true;
+        let dst = 0;
+        for (const p of list) {
+          for (let j = 0; j < p.count; j++) {
+            p.getMatrixAt(j, tmpMat);
+            p.getColorAt(j, tmpColor);
+            im.setMatrixAt(dst, tmpMat.premultiply(origin));
+            im.setColorAt(dst++, tmpColor);
+          }
+        }
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.computeBoundingSphere();
+        if (entry.clickMeta && onRegisterMesh) onRegisterMesh(im, entry.clickMeta);
+        grp.add(im);
+        created.push(im);
+      };
+
+      buildMerged(opaqueParts, sharedOpaqueMat, !isMobile, 'opaque');
+      buildMerged(glassParts, sharedGlassMat, false, 'glass');
+
+      for (const p of parts) {
+        p.geometry?.dispose?.();
+        p.material?.dispose?.();
+        p.dispose?.();
+      }
+
+      getEraRoot(entry.cfg.era).add(grp);
+      entry.group = grp;
+      entry.meshes = created;
+      entry.lastUsed = ++useSeq;
+      entry.state.status = 'ready';
+      pruneCacheIfNeeded();
+    } catch (err) {
+      entry.state.status = 'fallback';
+      entry.retryAt = performance.now() + 30000;
+      console.warn(`建筑 ${entry.id} 近景保留原模型`, err);
+    }
+  }
+
+  let lastDusk = -1;
+  function update(dusk = 0) {
+    if (Math.abs(dusk - lastDusk) > 0.02) {
+      lastDusk = dusk;
+      sharedGlassMat.emissiveIntensity = dusk > 0.12 ? dusk * 0.24 : 0;
+    }
+
+    const now = performance.now();
+    const candidates = [];
+
+    for (const entry of entries.values()) {
+      if (!isEraVisible(entry.cfg.era)) {
+        entry.state.distance = Infinity;
+        if (entry.group) setEntryVisible(entry, false);
+        continue;
+      }
+      const dist = calcDistance(entry);
+      entry.state.distance = dist;
+      const nearLimit = entry.cfg.nearM ?? NEAR_DIST;
+      const farLimit = entry.cfg.farM ?? FAR_DIST;
+      const threshold = entry.state.near ? farLimit : nearLimit;
+      const forceNear = entry.state.mode === 'force_near';
+      const eligible = entry.state.mode !== 'original' && (forceNear || dist < threshold);
+      if (eligible) candidates.push(entry);
+    }
+
+    candidates.sort((a, b) => a.state.distance - b.state.distance);
+    const activeSet = new Set(candidates.slice(0, MAX_ACTIVE).map((e) => e.id));
+
+    for (const entry of entries.values()) {
+      const wantActive = activeSet.has(entry.id);
+      if (wantActive && !entry.group && entry.state.status !== 'loading' && now >= entry.retryAt) {
+        loadEntry(entry);
+      }
+      if (entry.group) {
+        setEntryVisible(entry, wantActive);
+      }
+    }
+  }
+
+  function setMode(mode, id = null) {
+    if (id) {
+      const e = entries.get(id);
+      if (e) e.state.mode = mode;
+    } else {
+      for (const e of entries.values()) e.state.mode = mode;
+    }
+    update(lastDusk < 0 ? 0 : lastDusk);
+  }
+
+  function getStats() {
+    const list = [...entries.values()].map((e) => ({
+      id: e.id,
+      era: e.cfg.era,
+      status: e.state.status,
+      near: e.state.near,
+      mode: e.state.mode,
+      distance: Number.isFinite(e.state.distance) ? Number(e.state.distance.toFixed(1)) : null,
+    }));
+    return {
+      nearM: NEAR_DIST,
+      farM: FAR_DIST,
+      maxActive: MAX_ACTIVE,
+      activeIds: list.filter((x) => x.near).map((x) => x.id),
+      loadedIds: list.filter((x) => x.status === 'ready').map((x) => x.id),
+      buildings: list,
+    };
+  }
+
+  return {
+    registerTarget,
+    update,
+    setMode,
+    getStats,
+  };
+}

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { installBuildingLOD } from './js/building-lod.js?v=43';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,7 +71,7 @@ function renderAlumniCards(animateDevelop = false) {
         <div class="polaroid-tape"></div>
         <div class="polaroid-face polaroid-front">
           <div class="polaroid-photo-wrap${useClear && animateDevelop ? ' developing' : ''}">
-            <img src="${esc(useClear ? clearUrl : it.cover + '?v=42')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
+            <img src="${esc(useClear ? clearUrl : it.cover + '?v=43')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
             <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 原照已展开' : '🔒 柔光保护中'}</span>
             <span class="polaroid-stamp">${esc(it.stamp)}</span>
           </div>
@@ -108,7 +109,7 @@ function renderAlumniCards(animateDevelop = false) {
       photoWrap.addEventListener('click', () => {
         if (useClear) {
           const lbList = alumniManifest.items.map((x) => ({
-            p: alumniClearUrls.get(x.id) || (x.cover + '?v=42'),
+            p: alumniClearUrls.get(x.id) || (x.cover + '?v=43'),
             t: x.title,
             d: x.era,
             c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -130,7 +131,7 @@ function renderAlumniCards(animateDevelop = false) {
       zoomBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const lbList = alumniManifest.items.map((x) => ({
-          p: alumniClearUrls.get(x.id) || (x.cover + '?v=42'),
+          p: alumniClearUrls.get(x.id) || (x.cover + '?v=43'),
           t: x.title,
           d: x.era,
           c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -208,7 +209,7 @@ async function unlockAlumniWithPass(rawPass) {
     alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
     alumniClearUrls.clear();
     await Promise.all(alumniManifest.items.map(async (it) => {
-      const resp = await fetch(`${it.enc}?v=42`);
+      const resp = await fetch(`${it.enc}?v=43`);
       if (!resp.ok) throw new Error(`fetch_${it.id}`);
       const buf = await resp.arrayBuffer();
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(it.iv) }, aesKey, buf);
@@ -263,7 +264,7 @@ async function initAlumniWall() {
     lockBtn.addEventListener('click', lockAlumniVault);
   }
   try {
-    const r = await fetch('photos/alumni/manifest.json?v=42');
+    const r = await fetch('photos/alumni/manifest.json?v=43');
     if (!r.ok) throw new Error('manifest');
     alumniManifest = await r.json();
     updateAlumniVaultUI();
@@ -484,7 +485,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json').then((r) => r.json()).then((data) => {
+fetch('data.json?v=43').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -1721,8 +1722,12 @@ function addBasketballHoop(parent, x, z, rotY = 0, poleCol = 0x3B6B58, scale = 1
   return hg;
 }
 
+const lodTargets = {};
 function makeBlock(parent, { x, z, w, h, d, floors = 5, cols = 10, endCols = null, wall = '#F3EFE6', win = '#7697AF', grid = false, tealStripes = false, kind = 'teaching', motto = null, pitched = false, pitchAxis = 'x', roofColor = 0xD6CEBF, pitchColor = 0x6F675E }) {
   const g = new THREE.Group(); g.position.set(x, 0.55, z);
+  const lowProxy = new THREE.Group();
+  lowProxy.name = 'lowProxy';
+  g.add(lowProxy);
   const realEndCols = endCols !== null ? endCols : (motto ? Math.max(4, Math.round(cols * 0.5)) : Math.max(3, Math.min(18, Math.round(cols * (d / w)))));
   const sideMat = makeFacadeMat({ floors, cols, wall, win, grid, tealStripes, kind });
   const endMat = motto
@@ -1732,20 +1737,22 @@ function makeBlock(parent, { x, z, w, h, d, floors = 5, cols = 10, endCols = nul
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [endMat, endMat, roofMat, roofMat, sideMat, sideMat]);
   body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true;
   body.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry), edgeMat));
-  g.add(body);
+  lowProxy.add(body);
   addContactShadow(g, 0, 0, w, d, 0.03);
-  box(g, 0, 0.4, 0, w + 0.45, 0.8, d + 0.45, 0xC6BEB0);
+  box(lowProxy, 0, 0.4, 0, w + 0.45, 0.8, d + 0.45, 0xC6BEB0);
   if (pitched) pitchedRoof(g, 0, h, 0, w, d, Math.min(2.8, h * 0.3), pitchColor, pitchAxis);
   else {
-    box(g, 0, h + 0.3, 0, w + 0.3, 0.62, d + 0.3, 0xE6DFD2);
+    box(lowProxy, 0, h + 0.3, 0, w + 0.3, 0.62, d + 0.3, 0xE6DFD2);
     addSnowBox(g, 0, h + 0.75, 0, w + 0.34, 0.28, d + 0.34);
     // 屋顶楼梯间小机房（建筑比例层次）
     if (h >= 11) {
       const mw = Math.min(4.2, w * 0.22), md = Math.min(3.5, d * 0.4);
-      box(g, w * 0.22, h + 1.1, 0, mw, 1.4, md, 0xDDD6C8);
+      box(lowProxy, w * 0.22, h + 1.1, 0, mw, 1.4, md, 0xDDD6C8);
       addSnowBox(g, w * 0.22, h + 1.91, 0, mw + 0.18, 0.22, md + 0.18);
     }
   }
+  g.userData.lowProxy = lowProxy;
+  g.userData.endMat = endMat;
   parent.add(g); return g;
 }
 
@@ -2247,6 +2254,7 @@ let flagRed, flagSchool, flagGate;
 
   // 中学部（高中/初中教学楼，严格 1:1 对照 2025 卫星图与 2014 规划图：中心 x=-0.5 正对十字喷水池与操场中轴线，东端紧贴行政楼蓝白格广场，背面紧贴一整排浓密树木掩映！）
   const midG = makeBlock(campus, { x: -0.5, z: 54, w: 26.4, h: 14.5, d: 10.0, floors: 5, cols: 12, wall: '#F5F2EB', win: '#7292A8', tealStripes: true, kind: 'teaching' });
+  lodTargets.yw_middle = { lowProxies: [midG.userData.lowProxy], clickMeta: { title: '中学部教学楼', filter: F.middle } };
   // 1:1 卫星图：高中教学楼背面（南侧墙后）一整排茂密高大树木与绿篱灌木墙挡着，最东止于 x=10.0 严避林荫道西矮围墙(x=11.4)！
   for (const [bx, bz, bh, br] of [
     [-13.2, 61.6, 3.6, 2.3], [-9.2, 61.2, 4.1, 2.5], [-5.2, 61.8, 3.8, 2.4],
@@ -2468,7 +2476,7 @@ let flagRed, flagSchool, flagGate;
 /* ---------- [4] 操场西侧：小学部大院（按俯瞰图南延紧凑贴近中学部！北端圆弧波浪青绿压顶无窗户屋顶 + 蓝小操场与露天洗手台 + 实验楼连廊 + 圆形实验楼 + 路尽头独立公共厕所） ---------- */
 {
   const priG = new THREE.Group();
-  makeBlock(priG, { x: -29, z: 17.5, w: 9.2, h: 11.6, d: 42, floors: 4, cols: 4, endCols: 16, wall: '#F5F1E8', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0xE6DFD0 });
+  const priMainG = makeBlock(priG, { x: -29, z: 17.5, w: 9.2, h: 11.6, d: 42, floors: 4, cols: 4, endCols: 16, wall: '#F5F1E8', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0xE6DFD0 });
   // 北端招牌圆弧曲面山墙（3 元材质数组 [侧立面, 纯浅米平整屋顶, 屋顶]，屋顶绝无窗户！）
   const arcWall = makeFacadeMat({ floors: 4, cols: 8, wall: '#F5F1E8', win: '#7294AC', tealStripes: true, kind: 'teaching' });
   const arcRoof = MAT(0xE8E1D2, { roughness: 0.86 });
@@ -2486,7 +2494,8 @@ let flagRed, flagSchool, flagGate;
     cyl(priG, -29 + Math.sin(a) * 5.05, 0.55 + 1.55, -3.5 + Math.cos(a) * 5.05, 0.16, 0.16, 3.0, 0x2E6D9A, { seg: 8 });
   }
   // 1:1 卫星图 `crop_west_sat.jpg` & 2014 规划图：小学部北端向西横拉的 2 层「北翼横楼」（紧贴蓝小操场北沿小红棚，无缝咬合小学圆弧楼，彻底填实小操场与泳池间空档！）
-  makeBlock(priG, { x: -42.0, z: -5.6, w: 15.6, h: 7.6, d: 4.6, floors: 2, cols: 7, wall: '#F5F1E8', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0x6A6D72 });
+  const priNorthWingG = makeBlock(priG, { x: -42.0, z: -5.6, w: 15.6, h: 7.6, d: 4.6, floors: 2, cols: 7, wall: '#F5F1E8', win: '#7294AC', tealStripes: true, kind: 'teaching', roofColor: 0x6A6D72 });
+  lodTargets.yw_primary = { lowProxies: [priMainG.userData.lowProxy, arcCyl, priNorthWingG.userData.lowProxy], clickMeta: { title: '小学部教学楼', filter: F.primary } };
   // 1:1 卫星图 `crop_west_sat.jpg`：泳池/下沉图书馆西侧「更衣生活配套平房 + 紧贴西沿亮蓝色长雨棚」（补齐清晰 10 扇工整窗、朝东门与标牌！）
   {
     const westSvcG = new THREE.Group();
@@ -2791,8 +2800,21 @@ const staffParkingCars = [];
 {
   const girlsG = new THREE.Group();
   // 女生公寓西墙精准对齐林荫大道右手边（x=22.0），确保林荫道一路笔直畅通直通操场东侧与老图书馆广场！
-  makeBlock(girlsG, { x: 32.0, z: 83.5, w: 20, h: 15.6, d: 9.0, floors: 6, cols: 10, endCols: 5, wall: '#EFE2D4', win: '#7B8E9C', grid: true, kind: 'dorm', motto: '知而获智智达高远|修身立德德识双馨' });
-  makeBlock(girlsG, { x: 41.5, z: 73.5, w: 9.0, h: 15.6, d: 21, floors: 6, cols: 4, endCols: 9, wall: '#EFE2D4', win: '#7B8E9C', grid: true, kind: 'dorm' });
+  const girlsSouthG = makeBlock(girlsG, { x: 32.0, z: 83.5, w: 20, h: 15.6, d: 9.0, floors: 6, cols: 10, endCols: 5, wall: '#EFE2D4', win: '#7B8E9C', grid: true, kind: 'dorm', motto: '知而获智智达高远|修身立德德识双馨' });
+  const girlsEastG = makeBlock(girlsG, { x: 41.5, z: 73.5, w: 9.0, h: 15.6, d: 21, floors: 6, cols: 4, endCols: 9, wall: '#EFE2D4', win: '#7B8E9C', grid: true, kind: 'dorm' });
+  // 近景 LOD 激活时无缝保留西墙 3..4 列竖排盐外校训（直接复用原 endMat 裁剪 UV，严格 0 新增纹理！）
+  const girlsMottoGeo = new THREE.PlaneGeometry(3.52, 15.4);
+  const gUv = girlsMottoGeo.attributes.uv;
+  for (let i = 0; i < gUv.count; i++) {
+    gUv.setX(i, 0.60 + gUv.getX(i) * 0.40);
+    gUv.setY(i, gUv.getY(i));
+  }
+  const girlsMottoPlane = new THREE.Mesh(girlsMottoGeo, girlsSouthG.userData.endMat);
+  girlsMottoPlane.position.set(21.91, 0.55 + 7.80, 83.5 + 2.68);
+  girlsMottoPlane.rotation.y = -Math.PI / 2;
+  girlsMottoPlane.visible = false;
+  girlsG.add(girlsMottoPlane);
+  lodTargets.yw_girls_dorm = { lowProxies: [girlsSouthG.userData.lowProxy, girlsEastG.userData.lowProxy], nearExtras: [girlsMottoPlane], clickMeta: { title: '女生公寓 · 水池假山', filter: F.dorm } };
   // L 型女生公寓内院暖红砖广场（紧贴水池南岸，照 `girls_pond_sat_zoom.jpg`！）
   box(girlsG, 31.2, 0.59, 71.5, 11.4, 0.08, 14.0, 0xC99882, { cast: false });
   // 1:1 实拍原照 `lm_036.webp`「女生公寓大门厅」（紧扣 L 形内角，右缘严守 x≤36.9 绝不穿入东翼楼，门厅内实心高台 + 柱前紧凑 5 级落地石台阶 + 两盆门前绿植稳立平台！）
@@ -3043,6 +3065,27 @@ const staffParkingCars = [];
 const eraOld = new THREE.Group();
 const eraNew = new THREE.Group();
 campus.add(eraOld, eraNew);
+const buildingLOD = installBuildingLOD({
+  campus,
+  eraOld,
+  eraNew,
+  camera,
+  unitBoxGeo: UNIT_BOX_GEO,
+  isMobile: IS_MOBILE,
+  isOldEraFn: () => eraOld.visible,
+  onRegisterMesh: (mesh, meta) => {
+    mesh.userData.drawerTitle = meta.title;
+    mesh.userData.drawerFilter = meta.filter;
+    clickableMeshes.push(mesh);
+  },
+  onUnregisterMesh: (mesh) => {
+    const idx = clickableMeshes.indexOf(mesh);
+    if (idx >= 0) clickableMeshes.splice(idx, 1);
+  },
+});
+for (const [lodId, target] of Object.entries(lodTargets)) {
+  buildingLOD.registerTarget(lodId, target);
+}
 const gateBarPivots = [];
 function addGateBarrier(parent, x, z, len = 3.6) {
   box(parent, x, 0.55, z, 0.42, 1.10, 0.40, 0xF0A629);
@@ -9720,6 +9763,7 @@ function animate(now) {
     // 阴影贴图按设备频率节流更新（桌面每 3 帧、手机每 8 帧），彻底避免手机每帧重复提交海量阴影 DrawCall 导致卡顿闪退！
     shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
     if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
+    buildingLOD.update(dusk);
     updateWaterReflection();
     renderer.render(scene, camera);
     updatePins(dusk > 0.45);
@@ -9816,6 +9860,8 @@ window.__yanwaiDebug = {
   getWalkState: () => ({ walkOn, walkThirdPerson, mapOpen, mapAutoOpened, role: walkRoleId, metNpcs: metNpcs.size, x: Number(walkPos.x.toFixed(2)), z: Number(walkPos.z.toFixed(2)), yaw: Number(walkYaw.toFixed(2)), pitch: Number(walkPitch.toFixed(2)), hasTarget: Boolean(walkTarget), nearby: walkNearbyRef?.title || null, stamps: unlockedStamps.size }),
   setCam: (x, y, z, tx, ty, tz) => { if (walkOn) setWalk(false); setTour(false, true); camera.position.set(x, y, z); controls.target.set(tx, ty, tz); controls.update(); },
   setPins: (v) => { pinsVisible = v; $('#pinsBtn').classList.toggle('active', v); if (!v) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); },
+  getLodStats: () => buildingLOD.getStats(),
+  setLodMode: (mode, id = null) => buildingLOD.setMode(mode, id),
   showView,
   stats: () => ({
     photos: PHOTOS.length,
@@ -9829,6 +9875,8 @@ window.__yanwaiDebug = {
     walkingPeople: walkingPeople.length,
     npcs: WALK_NPCS.length,
     gardenV41: window.__v41GardenCount || null,
+    lodActive: buildingLOD.getStats().activeIds,
+    lodLoaded: buildingLOD.getStats().loadedIds,
     stamps: unlockedStamps.size,
     glGeos: renderer.info.memory.geometries,
     glTexs: renderer.info.memory.textures,
