@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=46';
+import { installBuildingLOD } from './js/building-lod.js?v=47';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,7 +71,7 @@ function renderAlumniCards(animateDevelop = false) {
         <div class="polaroid-tape"></div>
         <div class="polaroid-face polaroid-front">
           <div class="polaroid-photo-wrap${useClear && animateDevelop ? ' developing' : ''}">
-            <img src="${esc(useClear ? clearUrl : it.cover + '?v=46')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
+            <img src="${esc(useClear ? clearUrl : it.cover + '?v=47')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
             <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 原照已展开' : '🔒 柔光保护中'}</span>
             <span class="polaroid-stamp">${esc(it.stamp)}</span>
           </div>
@@ -109,7 +109,7 @@ function renderAlumniCards(animateDevelop = false) {
       photoWrap.addEventListener('click', () => {
         if (useClear) {
           const lbList = alumniManifest.items.map((x) => ({
-            p: alumniClearUrls.get(x.id) || (x.cover + '?v=46'),
+            p: alumniClearUrls.get(x.id) || (x.cover + '?v=47'),
             t: x.title,
             d: x.era,
             c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -131,7 +131,7 @@ function renderAlumniCards(animateDevelop = false) {
       zoomBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const lbList = alumniManifest.items.map((x) => ({
-          p: alumniClearUrls.get(x.id) || (x.cover + '?v=46'),
+          p: alumniClearUrls.get(x.id) || (x.cover + '?v=47'),
           t: x.title,
           d: x.era,
           c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
@@ -209,7 +209,7 @@ async function unlockAlumniWithPass(rawPass) {
     alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
     alumniClearUrls.clear();
     await Promise.all(alumniManifest.items.map(async (it) => {
-      const resp = await fetch(`${it.enc}?v=46`);
+      const resp = await fetch(`${it.enc}?v=47`);
       if (!resp.ok) throw new Error(`fetch_${it.id}`);
       const buf = await resp.arrayBuffer();
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(it.iv) }, aesKey, buf);
@@ -264,7 +264,7 @@ async function initAlumniWall() {
     lockBtn.addEventListener('click', lockAlumniVault);
   }
   try {
-    const r = await fetch('photos/alumni/manifest.json?v=46');
+    const r = await fetch('photos/alumni/manifest.json?v=47');
     if (!r.ok) throw new Error('manifest');
     alumniManifest = await r.json();
     updateAlumniVaultUI();
@@ -485,7 +485,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=46').then((r) => r.json()).then((data) => {
+fetch('data.json?v=47').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -3514,78 +3514,100 @@ function addGateBarrier(parent, x, z, len = 3.6) {
       if (rnd() > 0.45) registerBlossom(sphere(wCorrG, -6.72, 4.65, vz - 0.3, 0.22, 0xFFFDF2, { cast: false }));
     }
   }
-  // 折向东无缝衔接小学北翼与圆弧蓝柱廊外缘（贴走泳池南墙与小学北翼间 3.5m 走廊，零穿模！）
-  for (let x = -7.0; x <= -2.8; x += 2.1) {
-    box(wCorrG, x, 2.25, 13.4, 0.32, 3.5, 0.32, 0, { mat: cBlueMat });
-    box(wCorrG, x, 2.25, 15.6, 0.32, 3.5, 0.32, 0, { mat: cBlueMat });
+  // 折向东无缝衔接小学北翼、北圆弧与西林荫大道（x_local=-8.4..+6.4 即 x_world=-39.4..-24.6，全线贯通小学部！）
+  for (let x = -7.0; x <= 6.2; x += 2.2) {
+    box(wCorrG, x, 2.25, 13.3, 0.30, 3.5, 0.30, 0, { mat: cBlueMat });
+    box(wCorrG, x, 2.25, 15.7, 0.30, 3.5, 0.30, 0, { mat: cBlueMat });
   }
-  box(wCorrG, -5.0, 0.62, 14.5, 7.6, 0.10, 2.8, 0xE6DFD2, { cast: false });
-  box(wCorrG, -5.0, 3.92, 14.5, 7.5, 0.10, 2.9, 0xF7F6F0, { cast: false });
-  box(wCorrG, -5.0, 4.16, 14.5, 7.9, 0.34, 3.2, 0, { mat: cTopBlueMat });
-  addSnowBox(wCorrG, -5.0, 4.46, 14.5, 8.0, 0.24, 3.3);
-  for (let vx = -7.6; vx <= -2.6; vx += 1.4) {
-    registerVine(sphere(wCorrG, vx, 4.42, 13.1, 0.56, 0x458046, { sy: 0.75, cast: false }));
-    registerBlossom(sphere(wCorrG, vx, 4.25, 12.9, 0.22, 0xFAF7E8, { cast: false }));
+  box(wCorrG, -0.8, 0.62, 14.5, 15.2, 0.10, 2.6, 0xE6DFD2, { cast: false });
+  box(wCorrG, -0.8, 3.92, 14.5, 15.0, 0.10, 2.7, 0xF7F6F0, { cast: false });
+  box(wCorrG, -0.8, 4.16, 14.5, 15.4, 0.34, 3.0, 0, { mat: cTopBlueMat });
+  addSnowBox(wCorrG, -0.8, 4.46, 14.5, 15.5, 0.24, 3.1);
+  for (let vx = -7.6; vx <= 6.2; vx += 1.6) {
+    registerVine(sphere(wCorrG, vx, 4.42, 13.0, 0.56, 0x458046, { sy: 0.75, cast: false }));
+    registerBlossom(sphere(wCorrG, vx, 4.25, 12.8, 0.22, 0xFAF7E8, { cast: false }));
+  }
+  // 北端沿小卖部西侧笔直向北延至男生公寓南横道（z_local=-16.0..-22.4 即 z_world=-40.0..-46.4），再折向东直通一食堂干饭大道口（x_world=-39.4..-25.6）！
+  for (let z = -18.2; z >= -22.6; z -= 2.2) {
+    box(wCorrG, -9.6, 2.25, z, 0.32, 3.5, 0.32, 0, { mat: cBlueMat });
+    box(wCorrG, -7.2, 2.25, z, 0.32, 3.5, 0.32, 0, { mat: cBlueMat });
+    box(wCorrG, -8.4, 3.78, z, 2.5, 0.24, 0.26, 0, { mat: cBlueMat, cast: false });
+  }
+  box(wCorrG, -8.4, 0.62, -19.5, 3.0, 0.10, 7.2, 0xE6DFD2, { cast: false });
+  box(wCorrG, -8.4, 3.92, -19.5, 3.1, 0.10, 7.2, 0xF7F6F0, { cast: false });
+  box(wCorrG, -8.4, 4.16, -19.5, 3.5, 0.34, 7.5, 0, { mat: cTopBlueMat });
+  addSnowBox(wCorrG, -8.4, 4.46, -19.5, 3.58, 0.24, 7.6);
+  for (let x = -6.0; x <= 5.4; x += 2.28) {
+    box(wCorrG, x, 2.25, -23.4, 0.30, 3.5, 0.30, 0, { mat: cBlueMat });
+    box(wCorrG, x, 2.25, -21.0, 0.30, 3.5, 0.30, 0, { mat: cBlueMat });
+  }
+  box(wCorrG, -1.2, 0.62, -22.2, 13.8, 0.10, 2.6, 0xE6DFD2, { cast: false });
+  box(wCorrG, -1.2, 3.92, -22.2, 13.6, 0.10, 2.7, 0xF7F6F0, { cast: false });
+  box(wCorrG, -1.2, 4.16, -22.2, 14.0, 0.34, 3.0, 0, { mat: cTopBlueMat });
+  addSnowBox(wCorrG, -1.2, 4.46, -22.2, 14.1, 0.24, 3.1);
+  for (let vx = -7.6; vx <= 5.2; vx += 1.8) {
+    registerVine(sphere(wCorrG, vx, 4.42, -23.5, 0.54, 0x458046, { sy: 0.72, cast: false }));
+    registerBlossom(sphere(wCorrG, vx, 4.24, -23.6, 0.20, 0xFAF7E8, { cast: false }));
   }
   poolG.add(wCorrG);
   eraOld.add(poolG);
   registerClickable(poolG, { title: '露天老泳池', filter: F.pool, pinName: '露天老泳池', pinPos: [-31, 6.5, -22], pinColor: '#2F87A8', priority: 10, tier: 1, era: 'old' });
   registerClickable(wCorrG, { title: '泳池爬山虎风雨走廊', filter: F.pool, pinName: '风雨走廊', pinPos: [-39.4, 6.6, -11], pinColor: '#3D8266', priority: 6, tier: 2, era: 'old' });
 
-  // (c) 昔日「临时板房小卖部」（照 2014 规划图与校友记忆：非全封闭实心墙房，而是泳池北端路边搭的轻型浅蓝白彩钢活动板房，敞开式卷帘门铺面，里面清清楚楚可见暖黄内景、彩色零食货架、透明冷饮冰柜、收银柜台与小卖部阿姨，朝北/朝东均清晰可看！）
-  const shopG = new THREE.Group(); shopG.position.set(-34.0, 0.55, -42.5);
+  // (c) 昔日「临时板房小卖部」（微东移至 x=-31.6 为西侧风雨连廊直通一食堂留足 3.8m 宽畅通大道，照旧保留敞开式铺面、货架、冷饮冰柜与小卖部阿姨！）
+  const shopG = new THREE.Group(); shopG.position.set(-31.6, 0.55, -42.5);
   // 轻型活动板房地台 + 后墙/西墙蓝白彩钢板（敞开朝北与朝东拐角铺面，告别封闭死墙！）
-  box(shopG, 0, 0.14, 0, 12.6, 0.28, 4.4, 0xD8D3C8, { cast: false });
-  box(shopG, 0, 1.68, 2.05, 12.4, 3.0, 0.24, 0xE6EEF4);        // 南侧彩钢活动板后墙
-  box(shopG, -6.1, 1.68, 0, 0.24, 3.0, 4.2, 0xE6EEF4);         // 西侧彩钢板墙
-  box(shopG, -4.6, 1.68, -2.05, 3.0, 3.0, 0.24, 0xE6EEF4);     // 朝北西段储物小间
-  box(shopG, 0, 3.28, 0, 13.2, 0.22, 4.9, 0x4E7BA3, { rx: 0.05 }); // 轻薄蓝灰彩钢板斜顶屋面
-  addSnowBox(shopG, 0, 3.49, 0, 13.32, 0.22, 5.02, { rx: 0.05 });
+  box(shopG, 0, 0.14, 0, 11.4, 0.28, 4.4, 0xD8D3C8, { cast: false });
+  box(shopG, 0, 1.68, 2.05, 11.2, 3.0, 0.24, 0xE6EEF4);        // 南侧彩钢活动板后墙
+  box(shopG, -5.5, 1.68, 0, 0.24, 3.0, 4.2, 0xE6EEF4);         // 西侧彩钢板墙
+  box(shopG, -4.2, 1.68, -2.05, 2.6, 3.0, 0.24, 0xE6EEF4);     // 朝北西段储物小间
+  box(shopG, 0, 3.28, 0, 12.0, 0.22, 4.9, 0x4E7BA3, { rx: 0.05 }); // 轻薄蓝灰彩钢板斜顶屋面
+  addSnowBox(shopG, 0, 3.49, 0, 12.12, 0.22, 5.02, { rx: 0.05 });
   // 彩钢板竖向接缝装饰条（一眼辨认活动板房质感！）
-  for (let sx = -5.6; sx <= 5.6; sx += 1.6) {
+  for (let sx = -5.0; sx <= 5.0; sx += 1.6) {
     box(shopG, sx, 1.68, 2.19, 0.06, 2.9, 0.04, 0xB8C8D6, { cast: false });
   }
   // 敞开式铺面内景（暖黄内灯墙面 + 银灰卷起的卷帘门顶罩 + 3 排彩色零食货架 + 透明门冷饮冰柜 + 敞开售卖柜台 + 小卖部阿姨！）
-  box(shopG, 1.4, 1.55, 1.85, 9.2, 2.55, 0.12, 0xFFF2D2, { cast: false }); // 暖黄明亮店铺内墙
-  box(shopG, 1.4, 2.86, -2.02, 9.2, 0.44, 0.26, 0xB6BDC4);                 // 向上卷起的银灰卷帘门罩
+  box(shopG, 1.2, 1.55, 1.85, 8.6, 2.55, 0.12, 0xFFF2D2, { cast: false }); // 暖黄明亮店铺内墙
+  box(shopG, 1.2, 2.86, -2.02, 8.6, 0.44, 0.26, 0xB6BDC4);                 // 向上卷起的银灰卷帘门罩
   // 靠后墙 3 排彩色零食饮料货架（红/黄/蓝/绿商品点缀！）
   const snackCols = [0xD94B3D, 0xF2BE38, 0x3D85B8, 0x4E9E5A, 0xE67E45];
   for (let r = 0; r < 3; r++) {
-    const rx = -1.8 + r * 2.5;
-    box(shopG, rx, 1.25, 1.45, 2.1, 2.1, 0.52, 0xF5F2EB);
+    const rx = -1.8 + r * 2.35;
+    box(shopG, rx, 1.25, 1.45, 2.0, 2.1, 0.52, 0xF5F2EB);
     for (let lv = 0; lv < 3; lv++) {
       for (let c = 0; c < 4; c++) {
-        box(shopG, rx - 0.72 + c * 0.48, 0.65 + lv * 0.62, 1.26, 0.34, 0.36, 0.22, snackCols[(r + lv + c) % snackCols.length], { cast: false });
+        box(shopG, rx - 0.68 + c * 0.45, 0.65 + lv * 0.62, 1.26, 0.32, 0.36, 0.22, snackCols[(r + lv + c) % snackCols.length], { cast: false });
       }
     }
   }
   // 铺面右侧白色玻璃门冷饮冰柜（朝北/朝东拐角一眼可见！）
-  box(shopG, 5.2, 1.15, 0.9, 1.15, 2.0, 0.95, 0xF7F9FB);
-  box(shopG, 5.2, 1.22, 0.40, 0.92, 1.55, 0.06, 0x7EC4E0, { cast: false });
-  box(shopG, 5.80, 1.22, 0.9, 0.06, 1.55, 0.72, 0x7EC4E0, { cast: false });
+  box(shopG, 4.7, 1.15, 0.9, 1.10, 2.0, 0.95, 0xF7F9FB);
+  box(shopG, 4.7, 1.22, 0.40, 0.88, 1.55, 0.06, 0x7EC4E0, { cast: false });
+  box(shopG, 5.26, 1.22, 0.9, 0.06, 1.55, 0.72, 0x7EC4E0, { cast: false });
   // 敞开式售卖收银柜台（横在朝北与朝东拐角，底下留空不封闭，买零食直接伸手递！）
-  box(shopG, 1.1, 0.62, -1.65, 8.2, 1.0, 0.68, 0xC98D56);
-  box(shopG, 1.1, 1.14, -1.65, 8.3, 0.08, 0.76, 0xF5EFE4, { cast: false });
-  box(shopG, 5.9, 0.62, -0.3, 0.68, 1.0, 2.2, 0xC98D56); // 东侧敞开小卖窗台
+  box(shopG, 0.9, 0.62, -1.65, 7.6, 1.0, 0.68, 0xC98D56);
+  box(shopG, 0.9, 1.14, -1.65, 7.7, 0.08, 0.76, 0xF5EFE4, { cast: false });
+  box(shopG, 5.3, 0.62, -0.3, 0.68, 1.0, 2.2, 0xC98D56); // 东侧敞开小卖窗台
   // 柜台后戴围裙的小卖部阿姨
-  const auntG = new THREE.Group(); auntG.position.set(1.2, 0.28, -0.75);
+  const auntG = new THREE.Group(); auntG.position.set(1.0, 0.28, -0.75);
   const aBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.58, 4, 8), MAT(0xD96B5E));
   aBody.position.y = 0.78; auntG.add(aBody);
   sphere(auntG, 0, 1.46, 0, 0.25, 0xF2CCA6);
   sphere(auntG, 0, 1.54, 0.05, 0.26, 0x261E18);
   shopG.add(auntG);
   // 铺面前伸出的红白条纹伸缩遮阳雨棚 + 门口小冰棍箱与双面「小卖部」店招！
-  box(shopG, 1.4, 2.55, -2.95, 9.6, 0.12, 1.9, 0xD94B3D, { rx: -0.26 });
-  addSnowBox(shopG, 1.4, 2.71, -2.99, 9.68, 0.16, 1.96, { rx: -0.26 });
-  for (let bx = -2.8; bx <= 5.4; bx += 1.6) box(shopG, bx, 2.58, -2.95, 0.65, 0.13, 1.92, 0xFAF6EE, { rx: -0.26, cast: false });
-  box(shopG, 4.2, 0.56, -2.55, 1.25, 0.85, 0.72, 0xF7FAFC); // 门口冷饮冰棍箱
+  box(shopG, 1.1, 2.55, -2.95, 8.8, 0.12, 1.8, 0xD94B3D, { rx: -0.26 });
+  addSnowBox(shopG, 1.1, 2.71, -2.99, 8.88, 0.16, 1.86, { rx: -0.26 });
+  for (let bx = -2.6; bx <= 4.8; bx += 1.6) box(shopG, bx, 2.58, -2.95, 0.65, 0.13, 1.82, 0xFAF6EE, { rx: -0.26, cast: false });
+  box(shopG, 3.8, 0.56, -2.55, 1.25, 0.85, 0.72, 0xF7FAFC); // 门口冷饮冰棍箱
   const shSignMat = new THREE.MeshStandardMaterial({ map: makeSignTex(['小 卖 部 · 零食冷饮'], { bg: '#C63A2E', fg: '#FFF6E0', cw: 512, ch: 112, font: 'bold 48px "PingFang SC", sans-serif' }), side: THREE.DoubleSide });
-  const shSignN = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.82), shSignMat);
-  shSignN.position.set(1.2, 3.35, -2.18); shSignN.rotation.y = Math.PI; shopG.add(shSignN);
+  const shSignN = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.82), shSignMat);
+  shSignN.position.set(1.0, 3.35, -2.18); shSignN.rotation.y = Math.PI; shopG.add(shSignN);
   const shSignE = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.72), shSignMat);
-  shSignE.position.set(6.28, 3.32, 0); shSignE.rotation.y = Math.PI / 2; shopG.add(shSignE);
+  shSignE.position.set(5.68, 3.32, 0); shSignE.rotation.y = Math.PI / 2; shopG.add(shSignE);
   eraOld.add(shopG);
-  registerClickable(shopG, { title: '昔日临时板房小卖部', filter: F.canteen, pinName: '小卖部', pinPos: [-34.0, 6.2, -42.5], pinColor: '#C46838', priority: 6, tier: 2, era: 'old' });
+  registerClickable(shopG, { title: '昔日临时板房小卖部', filter: F.canteen, pinName: '小卖部', pinPos: [-31.6, 6.2, -42.5], pinColor: '#C46838', priority: 6, tier: 2, era: 'old' });
 
   // (d) 篮球场正北偏东（食堂正东侧，1:1 卫星图 16 号！）：原美乐幼儿园（正常建筑平檐门厅 + 宽大双开透明玻璃大门 + 实心落地台阶！）
   const kdG = makeBlock(eraOld, { x: 6, z: -69, w: 22, h: 7.2, d: 10.5, floors: 2, cols: 7, wall: '#F8DFB6', win: '#7FA0B8', pitched: true, pitchAxis: 'x', pitchColor: 0xC86B4E, kind: 'teaching' });
@@ -3902,18 +3924,18 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   lifeSign.position.set(-34.0, 3.92, -45.38); lifeSign.rotation.y = Math.PI; eraNew.add(lifeSign);
   registerClickable(lifeG, { title: '后勤配套房（原小卖部位置）', filter: F.canteen, pinName: '后勤配套房', pinPos: [-34.0, 7.2, -42.4], pinColor: '#7B7468', priority: 5, tier: 2, era: 'new' });
 
-  // (c) 今日翻新标识：小学部东侧「蓝色连续圆拱文化长廊（欧式长廊）」随小学部南延拉长（z=1..35），紧贴小学东墙（x=-23.8）彻底避让西林荫大道与操场高台树！
+  // (c) 今日翻新标识：小学部东侧「蓝色连续圆拱文化长廊（欧式长廊）」顺势北延至小学北端（z=-8.8..36.2），无缝衔接西林荫道与下沉馆→食堂主通道！
   const blueArchG = new THREE.Group();
   const bArchMat = MAT(0x2B72A8, { roughness: 0.72 });
-  for (let z = 1; z <= 36.2; z += 4.4) {
+  for (let z = -8.6; z <= 36.2; z += 4.4) {
     box(blueArchG, -23.8, 2.0, z, 0.36, 3.0, 0.36, 0, { mat: bArchMat });
     if (z < 35) {
       const a = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.22, 8, 14, Math.PI), bArchMat);
       a.rotation.y = Math.PI / 2; a.position.set(-23.8, 3.0, z + 2.2); blueArchG.add(a);
     }
   }
-  box(blueArchG, -24.15, 4.95, 18.6, 1.2, 0.28, 35.8, 0x2B72A8);
-  addSnowBox(blueArchG, -24.15, 5.21, 18.6, 1.32, 0.24, 35.92);
+  box(blueArchG, -24.15, 4.95, 13.8, 1.2, 0.28, 45.4, 0x2B72A8);
+  addSnowBox(blueArchG, -24.15, 5.21, 13.8, 1.32, 0.24, 45.52);
   const topSign = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.6), new THREE.MeshStandardMaterial({ map: makeSignTex(['关怀心灵 · 关注个性'], { bg: '#21619A', fg: '#FFFFFF', cw: 768, ch: 128, font: 'bold 54px "PingFang SC", sans-serif' }) }));
   topSign.position.set(-24.2, 13.2, 16); topSign.rotation.y = Math.PI / 2; blueArchG.add(topSign);
   eraNew.add(blueArchG);
@@ -4372,8 +4394,8 @@ for (const c of [
   [ 24.4, 47.6,  29.2,  54.8, 'both'], // 行政楼
   [ 25.6, 36.4,  -8.0,  19.0, 'both'], // 国际部双楼
   [ 27.8, 36.2, -14.8,  -8.2, 'both'], // 体育室
-  [-34.2,-24.0,  -4.0,  39.0, 'both'], // 小学部南北主楼
-  [-50.2,-33.8,  -8.2,  -3.0, 'both'], // 小学部北翼
+  [-34.2,-24.0,  -8.0,  39.0, 'both'], // 小学部南北主楼（含北圆弧，北缘留足风雨连廊通往小学畅通净宽！）
+  [-50.2,-33.8,  -8.0,  -3.0, 'both'], // 小学部北翼
   [-47.2,-41.2, -36.2, -10.8, 'both'], // 小学西配套房
   [-49.5,-40.5,  13.8,  22.6, 'both'], // 小实验楼
   [-51.4,-37.0,  25.2,  40.4, 'both'], // 工字大实验楼
@@ -4419,8 +4441,8 @@ for (const c of [
   [  4.2, 12.8, 123.0, 129.8, 'old'],  // 老校门左门房
   [ 28.0, 38.6, 122.4, 129.6, 'old'],  // 老校门右门房
   [ 14.2, 25.4, 122.6, 125.6, 'old'],  // 老校门棕褐影壁墙
-  [-39.2,-22.5, -40.2, -10.8, 'old'],  // 露天老泳池与东侧绿篱围栏
-  [-41.2,-26.8, -45.4, -39.4, 'old'],  // 昔日小卖部
+  [-38.0,-23.1, -39.8, -11.4, 'old'],  // 露天老泳池与东侧绿篱围栏（严格收在铁栏内，全线打通西侧与南侧爬山虎风雨走廊！）
+  [-37.5,-25.9, -44.7, -39.8, 'old'],  // 昔日小卖部（西侧留足 3.8m 通道让风雨连廊直通一食堂！）
   [ -5.4, 17.4, -74.6, -63.4, 'old'],  // 原美乐幼儿园
   // 今日盐外专属（新校门门房、下沉图书馆主楼与阅览厅与东侧木箱花坛、后勤配套房、盐外附小北楼群）
   [  6.4, 12.6, 122.2, 127.8, 'new'],  // 新校门左门房
@@ -6149,11 +6171,56 @@ let walkThirdPerson = true; // 默认稍微拉高拉远的肩后背影视角，�
 let walkActiveSpot = 'avenue', walkNearbyRef = null, walkNearbyTick = 0;
 let walkDoorCooldown = 0, walkLastDoorName = '';
 const walkKeys = Object.create(null);
-// 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平移镜头，漫步模式操控人物略高俯角朝前观察；多指独立 pointerId 与主屏旋转/缩放完美共存！）
-const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0 };
+// 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平移镜头，漫步模式操控人物略高俯角朝前观察；同向持续拉满 2 秒自动触发 3× 快走选项！）
+const walkJoy = { active: false, pointerId: null, x: 0, y: 0, elevBlend: 0, holdSec: 0, holdDx: 0, holdDy: 0, sprintReady: false, sprintEnabled: true };
+// 漫步三连跳物理状态（支持连续 3 段跳跃：一跳轻跃 / 二跳连跃 / 三跳高空 360° 翻腾＋弹性落地！）
+const walkJump = { y: 0, vy: 0, count: 0, flip: 0, landSquash: 0 };
+const updateJumpDotsUI = () => {
+  const dots = document.querySelectorAll('#walkJumpDots i');
+  dots.forEach((d, i) => d.classList.toggle('on', i < walkJump.count));
+  const btn = $('#walkJumpBtn');
+  if (btn) btn.classList.toggle('combo3', walkJump.count >= 3);
+};
+function triggerWalkJump() {
+  if (!walkOn) return false;
+  if (walkJump.count >= 3) return false;
+  walkJump.count += 1;
+  // 1 跳轻跃、2 跳再拔高、3 跳高空前空翻，走起来轻快有弹性！
+  const impulses = [0, 8.4, 9.6, 11.0];
+  walkJump.vy = impulses[walkJump.count];
+  if (walkJump.count === 3) walkJump.flip = 0.001;
+  walkJump.landSquash = 0;
+  updateJumpDotsUI();
+  const btn = $('#walkJumpBtn');
+  if (btn) {
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 120);
+  }
+  return true;
+}
 const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
 {
   const joyEl = $('#walkJoystick'), knobEl = $('#walkJoyKnob');
+  const sprintChip = $('#walkSprintChip'), jumpBtn = $('#walkJumpBtn');
+  if (sprintChip) {
+    const syncSprintChip = () => {
+      sprintChip.classList.toggle('active', walkJoy.sprintEnabled);
+      sprintChip.textContent = walkJoy.sprintEnabled ? '⚡ 快走 3×' : '🚶 正常 1×';
+    };
+    sprintChip.addEventListener('pointerdown', (e) => e.stopPropagation());
+    sprintChip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      walkJoy.sprintEnabled = !walkJoy.sprintEnabled;
+      syncSprintChip();
+    });
+    window.__syncSprintChip = syncSprintChip;
+  }
+  if (jumpBtn) {
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      triggerWalkJump();
+    });
+  }
   if (joyEl && knobEl) {
     const MAX_R = 28;
     const setJoyVec = (clientX, clientY) => {
@@ -6168,10 +6235,13 @@ const _joyFwd = new THREE.Vector3(), _joyRight = new THREE.Vector3();
     };
     const resetJoy = () => {
       walkJoy.active = false; walkJoy.pointerId = null; walkJoy.x = 0; walkJoy.y = 0;
-      joyEl.classList.remove('active');
+      walkJoy.holdSec = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
+      joyEl.classList.remove('active', 'sprinting');
+      if (sprintChip) sprintChip.hidden = true;
       knobEl.style.transform = 'translate(0px, 0px)';
     };
     joyEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#walkSprintChip')) return;
       e.stopPropagation(); e.preventDefault();
       walkJoy.active = true; walkJoy.pointerId = e.pointerId;
       joyEl.classList.add('active');
@@ -7574,6 +7644,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (walkOn) {
+    if (e.code === 'Space') { e.preventDefault(); triggerWalkJump(); return; }
     if (e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
     if (e.code === 'KeyC') { const rp = $('#walkRolePanel'); if (rp) { const n = rp.hidden; ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel'].forEach((s) => { if ($(s)) $(s).hidden = true; }); rp.hidden = !n; if (n) renderWalkRoleUI(); } return; }
     if (e.code === 'KeyQ') { const qp = $('#walkQuestPanel'); if (qp) { const n = qp.hidden; ['#walkRolePanel', '#walkRoutePanel', '#walkStampPanel'].forEach((s) => { if ($(s)) $(s).hidden = true; }); qp.hidden = !n; if (n && window.__renderQuestUI) window.__renderQuestUI(); } return; }
@@ -9571,8 +9642,39 @@ function animate(now) {
     const usingJoy = joyMag > 0.12;
     const fIn = usingJoy ? walkJoy.y : fKey;
     const rIn = usingJoy ? walkJoy.x : rKey;
-    const baseSpd = usingJoy ? (5.2 + Math.min(1, joyMag) * 6.8) : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 16.5 : 9.8);
-    const speed = baseSpd * roleSpdMul;
+    const inMag = Math.hypot(fIn, rIn);
+    // 持续朝同一方向推摇杆（或按方向键）满 2.0 秒：显示「⚡ 快走 3×」选项并默认切入 3 倍速，松开或换向立即恢复 1× 正常走路！
+    const joyElRef = $('#walkJoystick'), sprintChipRef = $('#walkSprintChip');
+    if (inMag > 0.35) {
+      const ndx = rIn / inMag, ndy = fIn / inMag;
+      if (walkJoy.holdSec > 0 && (ndx * walkJoy.holdDx + ndy * walkJoy.holdDy) > 0.78) {
+        walkJoy.holdSec += dt;
+        walkJoy.holdDx = walkJoy.holdDx * 0.92 + ndx * 0.08;
+        walkJoy.holdDy = walkJoy.holdDy * 0.92 + ndy * 0.08;
+        const hLen = Math.hypot(walkJoy.holdDx, walkJoy.holdDy) || 1;
+        walkJoy.holdDx /= hLen; walkJoy.holdDy /= hLen;
+      } else {
+        walkJoy.holdSec = dt;
+        walkJoy.holdDx = ndx; walkJoy.holdDy = ndy;
+        walkJoy.sprintReady = false;
+      }
+      if (walkJoy.holdSec >= 2.0) walkJoy.sprintReady = true;
+    } else {
+      walkJoy.holdSec = 0; walkJoy.holdDx = 0; walkJoy.holdDy = 0; walkJoy.sprintReady = false;
+    }
+    const isSprint3x = walkJoy.sprintReady && walkJoy.sprintEnabled;
+    if (sprintChipRef) {
+      const wantHidden = !walkJoy.sprintReady;
+      if (sprintChipRef.hidden !== wantHidden) {
+        sprintChipRef.hidden = wantHidden;
+        if (!wantHidden && window.__syncSprintChip) window.__syncSprintChip();
+      }
+    }
+    if (joyElRef) joyElRef.classList.toggle('sprinting', isSprint3x);
+
+    const walk1xSpd = usingJoy ? (5.2 + Math.min(1, joyMag) * 4.6) : 9.8;
+    const speedMul = isSprint3x ? 3.0 : ((walkKeys.ShiftLeft || walkKeys.ShiftRight) ? 1.85 : 1.0);
+    const speed = walk1xSpd * speedMul * roleSpdMul;
     let movedDist = 0, blockedMove = false;
     if (Math.abs(fIn) > 0.02 || Math.abs(rIn) > 0.02) {
       const len = Math.max(1, Math.hypot(fIn, rIn));
@@ -9628,16 +9730,43 @@ function animate(now) {
       walkAvatarPhase += movedDist * (activeRole.isTeacher ? 1.75 : 2.35);
     }
 
-    // 同步 8 角色替身位置、转向、迈腿摆臂、女生发丝轻摆与雨天撑伞！
+    // 三连跳竖直抛物线物理 + 第三跳 360° 空中前空翻 + 落地弹性缓冲！
+    if (walkJump.y > 0 || walkJump.vy !== 0) {
+      walkJump.vy -= 26.0 * dt;
+      walkJump.y += walkJump.vy * dt;
+      if (walkJump.flip > 0) {
+        walkJump.flip = Math.min(Math.PI * 2, walkJump.flip + dt * 11.2);
+      }
+      if (walkJump.y <= 0) {
+        walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0;
+        walkJump.landSquash = 1.0;
+        updateJumpDotsUI();
+      }
+    } else if (walkJump.landSquash > 0) {
+      walkJump.landSquash = Math.max(0, walkJump.landSquash - dt * 6.5);
+    }
+
+    // 同步 8 角色替身位置、转向、三连跳腾空/前翻、迈腿摆臂、女生发丝轻摆与雨天撑伞！
     walkAvatar.visible = walkThirdPerson;
-    walkAvatar.position.set(walkPos.x, 0.62, walkPos.z);
+    walkAvatar.position.set(walkPos.x, 0.62 + walkJump.y, walkPos.z);
     walkAvatar.rotation.y = walkYaw;
+    const sqY = 1 - Math.sin(walkJump.landSquash * Math.PI) * 0.14;
+    const sqXZ = 1 + Math.sin(walkJump.landSquash * Math.PI) * 0.08;
+    walkAvatar.scale.set(sqXZ, sqY, sqXZ);
     if (walkAvatarActiveMesh) {
+      walkAvatarActiveMesh.rotation.x = walkJump.flip;
       const ud = walkAvatarActiveMesh.userData;
       if (ud.umbrella) ud.umbrella.visible = (weatherMode === 'rain');
       const ampLeg = activeRole.isTeacher ? 0.34 : 0.56;
       const ampArm = activeRole.isTeacher ? 0.24 : 0.44;
-      if (movedDist > 0.004) {
+      if (walkJump.y > 0.05) {
+        // 空中腾跃舒展姿态（第 2/3 跳抬手抬膝更有动感！）
+        const airBoost = walkJump.count >= 2 ? 1.25 : 1.0;
+        if (ud.legL) ud.legL.rotation.x = -0.52 * airBoost;
+        if (ud.legR) ud.legR.rotation.x = 0.42 * airBoost;
+        if (ud.armL) ud.armL.rotation.x = -1.15 * airBoost;
+        if (ud.armR) ud.armR.rotation.x = -1.15 * airBoost;
+      } else if (movedDist > 0.004) {
         const sw = Math.sin(walkAvatarPhase);
         if (ud.legL) ud.legL.rotation.x = sw * ampLeg;
         if (ud.legR) ud.legR.rotation.x = -sw * ampLeg;
@@ -9653,7 +9782,7 @@ function animate(now) {
       }
     }
 
-    // 漫步相机：舒适背影视角完整展示女生百褶裙/长发与老师公文包；老师第一视角略高更有大人感
+    // 漫步相机：舒适背影视角完整展示女生百褶裙/长发与老师公文包；平滑跟随三连跳腾空高度！
     const cp = Math.cos(walkPitch);
     if (walkThirdPerson) {
       const eb = walkJoy.elevBlend;
@@ -9666,16 +9795,16 @@ function animate(now) {
       }
       const camX = walkPos.x + backDirX * camBack;
       const camZ = walkPos.z + backDirZ * camBack;
-      const camY = Math.max(2.05, (3.32 + eb * 1.45) - Math.sin(walkPitch) * 2.0);
+      const camY = Math.max(2.05, (3.32 + eb * 1.45) - Math.sin(walkPitch) * 2.0) + walkJump.y * 0.72;
       _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);
       _walkLook.set(
         walkPos.x + Math.sin(walkYaw) * (8.6 + eb * 2.5),
-        (1.68 - eb * 0.18) + Math.sin(walkPitch) * 6.0,
+        (1.68 - eb * 0.18) + Math.sin(walkPitch) * 6.0 + walkJump.y * 0.85,
         walkPos.z + Math.cos(walkYaw) * (8.6 + eb * 2.5)
       ).applyMatrix4(campus.matrixWorld);
     } else {
-      const bobY = movedDist > 0.005 ? Math.sin(walkBob) * (activeRole.isTeacher ? 0.042 : 0.065) : 0;
-      const eyeY = (activeRole.isTeacher ? 2.68 : 2.45) + bobY;
+      const bobY = (walkJump.y <= 0.02 && movedDist > 0.005) ? Math.sin(walkBob) * (activeRole.isTeacher ? 0.042 : 0.065) : 0;
+      const eyeY = (activeRole.isTeacher ? 2.68 : 2.45) + bobY + walkJump.y;
       _walkEye.set(walkPos.x, eyeY, walkPos.z).applyMatrix4(campus.matrixWorld);
       _walkLook.set(
         walkPos.x + Math.sin(walkYaw) * cp * 12,
@@ -9905,6 +10034,8 @@ window.__yanwaiDebug = {
   },
   setWalkView: (thirdPerson) => setWalkViewMode(thirdPerson),
   setJoy: (x, y) => { walkJoy.active = (Math.hypot(x, y) > 0.05); walkJoy.x = x; walkJoy.y = y; if (!walkOn && walkJoy.active && tourOn) setTour(false, true); },
+  jump: () => triggerWalkJump(),
+  getWalkState: () => ({ x: Number(walkPos.x.toFixed(2)), z: Number(walkPos.z.toFixed(2)), y: Number(walkJump.y.toFixed(2)), jumpCount: walkJump.count, holdSec: Number(walkJoy.holdSec.toFixed(2)), sprintReady: walkJoy.sprintReady, sprintEnabled: walkJoy.sprintEnabled }),
   getCam: () => ({ cam: [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))], tgt: [Number(controls.target.x.toFixed(2)), Number(controls.target.y.toFixed(2)), Number(controls.target.z.toFixed(2))] }),
   getSoccerState: () => ({ ball: [Number(soccerMatch.bx.toFixed(2)), Number(soccerMatch.by.toFixed(2)), Number(soccerMatch.bz.toFixed(2))], mode: soccerMatch.mode, carrier: soccerMatch.carrier, players: soccerPlayers.map((p) => ({ x: Number(p.sX.toFixed(2)), z: Number(p.sZ.toFixed(2)), yaw: Number(p.sYaw.toFixed(2)), pos: p.sPos })) }),
   getDormRoadPeople: () => students.filter((s) => s.role === 'dorm').map((s) => ({ x: Number(s.g.position.x.toFixed(2)), z: Number(s.g.position.z.toFixed(2)), blocked: isWalkBlocked(s.g.position.x, s.g.position.z, 0.34, false) })),
