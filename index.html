@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=51" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=51" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=52" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=52" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=52">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -143,16 +143,22 @@
         </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
-            <button id="walkHelpBtn" type="button" class="walk-bang-btn" aria-expanded="false" aria-controls="walkHelpCard" title="点击展开漫步与跑酷操作说明"><span class="bang-dot">!</span><span class="bang-txt">操作</span></button>
             <div class="walk-top-btns">
               <button id="walkParkourBtn" type="button" class="walk-mini-btn walk-parkour-btn" title="查看盐外校园跑酷金币与 18 件写真图鉴（快捷键 B）">🪙 <span id="pkCoinCnt">0</span> · <span id="pkDexCnt">0/18</span></button>
-              <button id="walkOrbitBtn" type="button" class="walk-mini-btn walk-orbit-btn" data-state="idle" title="镜头拉近绕人物一周看正脸与穿搭，途中可暂停微调或一键归位">↻ 绕一圈</button>
-              <button id="walkQuestBtn" type="button" class="walk-mini-btn" title="查看全校 10 位楼前向导老师与校园寻访彩蛋任务（快捷键 Q）">🎒 寻访 0/10</button>
-              <button id="walkViewBtn" type="button" class="walk-mini-btn" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
-              <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启盐外怀旧故事路线打卡">🧭 路线</button>
-              <button id="walkStampBtn" type="button" class="walk-mini-btn" title="查看 6 枚地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
+              <button id="walkMoreBtn" type="button" class="walk-mini-btn walk-more-btn" aria-expanded="false" aria-controls="walkMoreMenu" title="展开更多漫步功能（绕拍、寻访、视角、路线、集章、操作说明）">更多 ▾</button>
+              <button id="walkCleanBtn" type="button" class="walk-mini-btn walk-clean-btn" aria-pressed="false" title="纯净视角：隐藏画布内按钮与摇杆，纯看校园风景">👁</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
+          </div>
+
+          <!-- 收纳低频漫步功能的轻透下拉菜单（默认收起零挡屏，点任意一项后自动收起） -->
+          <div id="walkMoreMenu" class="walk-more-menu" hidden>
+            <button id="walkOrbitBtn" type="button" class="walk-menu-item walk-orbit-btn" data-state="idle" title="镜头拉近绕人物一周看正脸与穿搭，途中可暂停微调或一键归位">↻ 绕一圈</button>
+            <button id="walkQuestBtn" type="button" class="walk-menu-item" title="查看全校 10 位楼前向导老师与校园寻访彩蛋任务（快捷键 Q）">🎒 寻访 0/10</button>
+            <button id="walkViewBtn" type="button" class="walk-menu-item" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
+            <button id="walkRouteBtn" type="button" class="walk-menu-item" title="开启盐外怀旧故事路线打卡">🧭 路线</button>
+            <button id="walkStampBtn" type="button" class="walk-menu-item" title="查看 6 枚地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
+            <button id="walkHelpBtn" type="button" class="walk-menu-item walk-bang-btn" aria-expanded="false" aria-controls="walkHelpCard" title="点击展开漫步与跑酷操作说明"><span class="bang-dot">!</span><span class="bang-txt">操作说明</span></button>
           </div>
 
           <!-- 默认收起在顶栏「!」中的缩小半透明操作说明轻卡（绝不自动弹出挡视线） -->
@@ -261,21 +267,10 @@
               <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden><span class="walk-npc-bang">!</span><span id="walkNpcPillName"></span></button>
               <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看老照片 →</button>
             </div>
-            <div id="walkRoleStrip" class="walk-role-strip" role="group" aria-label="切换漫步师生角色">
-              <button type="button" data-gender="male" class="walk-role-chip" aria-pressed="true" title="一键切换男同学 / 男老师">男</button>
-              <button type="button" data-gender="female" class="walk-role-chip" aria-pressed="false" title="一键切换女同学 / 女老师">女</button>
-              <select id="walkRoleSelect" aria-label="选择漫步角色（C 键轮换全部 8 位角色）" title="选择当前性别的 4 位盐外角色（C 键顺序轮换）"></select>
-            </div>
-            <div id="walkSpots" class="walk-spots" role="group" aria-label="漫步快捷地标">
-              <button type="button" data-spot="gate">校门</button>
-              <button type="button" data-spot="avenue">林荫道</button>
-              <button type="button" data-spot="middle">中学部</button>
-              <button type="button" data-spot="playground">操场</button>
-              <button type="button" data-spot="pool_lib" id="walkSpotPoolLib">老泳池</button>
-              <button type="button" data-spot="canteen">食堂</button>
-            </div>
           </div>
         </div>
+        <!-- 纯净视角开启时仅留右上角极淡小胶囊，随时一键恢复按钮 -->
+        <button id="walkCleanRestoreBtn" type="button" class="walk-clean-restore" hidden title="恢复画布操作按钮">👁 显示按钮</button>
         <!-- 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平平移镜头，漫步模式自动切为操控人物略高俯角漫步；持续移动满 2 秒触发 3× 快走，拐弯不断档！） -->
         <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式按当前朝向前后左右移动，漫步模式持续移动满 2 秒触发 3× 快走（拐弯不断档）">
           <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="持续移动满 2 秒触发（拐弯不断档），点击可切换 3× 快走 / 1× 正常走">⚡ 快走 3×</button>
@@ -312,6 +307,25 @@
           </div>
         </div>
         <div id="loading">正在还原盐外校园…</div>
+      </div>
+
+      <!-- 漫步外置快捷条：选角色 + 6 处地标直达，100% 移出 3D 画布零遮挡（进入漫步自动显示，退出自动收起） -->
+      <div id="walkDock" class="walk-dock" hidden>
+        <div id="walkRoleStrip" class="walk-role-strip" role="group" aria-label="切换漫步师生角色">
+          <span class="walk-dock-lbl">角色</span>
+          <button type="button" data-gender="male" class="walk-role-chip" aria-pressed="true" title="一键切换男同学 / 男老师">男</button>
+          <button type="button" data-gender="female" class="walk-role-chip" aria-pressed="false" title="一键切换女同学 / 女老师">女</button>
+          <select id="walkRoleSelect" aria-label="选择漫步角色（C 键轮换全部 8 位角色）" title="选择当前性别的 4 位盐外角色（C 键顺序轮换）"></select>
+        </div>
+        <div id="walkSpots" class="walk-spots" role="group" aria-label="漫步快捷地标">
+          <span class="walk-dock-lbl">去哪</span>
+          <button type="button" data-spot="gate">校门</button>
+          <button type="button" data-spot="avenue">林荫道</button>
+          <button type="button" data-spot="middle">中学部</button>
+          <button type="button" data-spot="playground">操场</button>
+          <button type="button" data-spot="pool_lib" id="walkSpotPoolLib">老泳池</button>
+          <button type="button" data-spot="canteen">食堂</button>
+        </div>
       </div>
 
       <!-- 外部底栏：导览站台提示、暂停/进漫游/细进度条与届别弹幕（100% 在 3D 画布外零遮挡） -->
@@ -679,6 +693,6 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=51"></script>
+<script type="module" src="app.js?v=52"></script>
 </body>
 </html>

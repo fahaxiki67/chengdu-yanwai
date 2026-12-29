@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=51';
+import { installBuildingLOD } from './js/building-lod.js?v=52';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -8,11 +8,11 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=51';
-import { createAlumniWallController } from './js/alumni-wall.js?v=51';
-import { openContributeModal } from './js/contribute.js?v=51';
-import { YanwaiParkourSystem } from './js/parkour.js?v=51';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=51';
+} from './js/people.js?v=52';
+import { createAlumniWallController } from './js/alumni-wall.js?v=52';
+import { openContributeModal } from './js/contribute.js?v=52';
+import { YanwaiParkourSystem } from './js/parkour.js?v=52';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=52';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -332,7 +332,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=51').then((r) => r.json()).then((data) => {
+fetch('data.json?v=52').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -6091,6 +6091,8 @@ function syncWalkOrbitUI() {
   btn.hidden = !walkThirdPerson;
   btn.dataset.state = !walkOrbit ? 'idle' : (walkOrbit.paused ? 'paused' : 'playing');
   btn.textContent = !walkOrbit ? '↻ 绕一圈' : (walkOrbit.paused ? '↩ 归位' : 'Ⅱ 停在这');
+  const moreBtn = $('#walkMoreBtn');
+  if (moreBtn) moreBtn.classList.toggle('has-active', Boolean(walkOrbit));
 }
 function resetWalkOrbit() {
   walkOrbit = null;
@@ -7260,10 +7262,28 @@ function ensureParkourSystem() {
     drawMinimap();
   });
 
+  const moreBtn = $('#walkMoreBtn'), moreMenu = $('#walkMoreMenu');
+  const cleanBtn = $('#walkCleanBtn'), cleanRestoreBtn = $('#walkCleanRestoreBtn');
+  const setWalkMoreOpen = (open) => {
+    if (!moreMenu || !moreBtn) return;
+    moreMenu.hidden = !open;
+    moreBtn.setAttribute('aria-expanded', String(Boolean(open)));
+    moreBtn.classList.toggle('active', Boolean(open));
+  };
+  const setWalkClean = (on) => {
+    const stg = $('#stage');
+    if (stg) stg.classList.toggle('hud-clean', Boolean(on));
+    if (cleanBtn) cleanBtn.setAttribute('aria-pressed', String(Boolean(on)));
+    if (cleanRestoreBtn) cleanRestoreBtn.hidden = !on;
+    if (on) setWalkMoreOpen(false);
+  };
+  window.__setWalkMoreOpen = setWalkMoreOpen;
+  window.__setWalkClean = setWalkClean;
+
   const vb = $('#walkViewBtn');
-  if (vb) vb.addEventListener('click', (e) => { e.stopPropagation(); setWalkViewMode(!walkThirdPerson); });
+  if (vb) vb.addEventListener('click', (e) => { e.stopPropagation(); setWalkMoreOpen(false); setWalkViewMode(!walkThirdPerson); });
   const ob = $('#walkOrbitBtn');
-  if (ob) ob.addEventListener('click', (e) => { e.stopPropagation(); toggleWalkOrbit(); });
+  if (ob) ob.addEventListener('click', (e) => { e.stopPropagation(); setWalkMoreOpen(false); toggleWalkOrbit(); });
   syncWalkOrbitUI();
   const qBtn = $('#walkQuestBtn'), qClose = $('#walkQuestClose'), qPanel = $('#walkQuestPanel');
   const rb = $('#walkRouteBtn'), rc = $('#walkRouteClose'), rp = $('#walkRoutePanel');
@@ -7279,8 +7299,22 @@ function ensureParkourSystem() {
   const closeAllWalkPanels = (except = null) => {
     [qPanel, rp, sp, pkPanel].forEach((el) => { if (el && el !== except) el.hidden = true; });
     if (except !== helpCard) setWalkHelpOpen(false);
-    if (except && except !== helpCard && window.__dismissModeNotice) window.__dismissModeNotice();
+    if (except !== moreMenu) setWalkMoreOpen(false);
+    if (except && except !== helpCard && except !== moreMenu && window.__dismissModeNotice) window.__dismissModeNotice();
   };
+  if (moreBtn && moreMenu) {
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = moreMenu.hidden;
+      if (next) {
+        closeAllWalkPanels(moreMenu);
+        if (window.__dismissModeNotice) window.__dismissModeNotice();
+      }
+      setWalkMoreOpen(next);
+    });
+  }
+  if (cleanBtn) cleanBtn.addEventListener('click', (e) => { e.stopPropagation(); setWalkClean(true); });
+  if (cleanRestoreBtn) cleanRestoreBtn.addEventListener('click', (e) => { e.stopPropagation(); setWalkClean(false); });
 
   const renderParkourPanel = (focusItemId = null) => {
     if (!pkPanel) return;
@@ -7809,8 +7843,14 @@ function setWalk(on, spotKey = null) {
     hud.classList.toggle('open', on);
     hud.setAttribute('aria-hidden', String(!on));
   }
+  const dock = $('#walkDock');
+  if (dock) dock.hidden = !on;
   const stg = $('#stage');
   if (stg) stg.classList.toggle('is-walking', on);
+  if (!on) {
+    if (window.__setWalkMoreOpen) window.__setWalkMoreOpen(false);
+    if (window.__setWalkClean) window.__setWalkClean(false);
+  }
   const joyLbl = $('#walkJoyLbl');
   if (joyLbl) joyLbl.textContent = on ? '漫步' : '移动';
   controls.enabled = !on;
@@ -7825,11 +7865,7 @@ function setWalk(on, spotKey = null) {
     pk.setVisible(true, walkPos, walkYaw);
     pk.ensureNearby(walkPos, walkYaw);
     if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
-    // 桌面端进入漫步自动展开左上角小地图（记录由系统自动打开，退出漫步自动收起；若用户已手动打开则保持！）
-    if (window.innerWidth > 760 && !mapOpen) {
-      mapAutoOpened = true;
-      setMapOpen(true, false);
-    }
+    if (window.__setWalkMoreOpen) window.__setWalkMoreOpen(false);
   } else {
     walkTarget = null;
     walkMarker.visible = false;
@@ -8167,6 +8203,10 @@ document.addEventListener('pointerdown', (e) => {
   const helpCard = $('#walkHelpCard'), helpBtn = $('#walkHelpBtn');
   if (helpCard && !helpCard.hidden && !helpCard.contains(e.target) && (!helpBtn || !helpBtn.contains(e.target))) {
     if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
+  }
+  const moreMenu = $('#walkMoreMenu'), moreBtn = $('#walkMoreBtn');
+  if (moreMenu && !moreMenu.hidden && !moreMenu.contains(e.target) && (!moreBtn || !moreBtn.contains(e.target))) {
+    if (window.__setWalkMoreOpen) window.__setWalkMoreOpen(false);
   }
 }, true);
 

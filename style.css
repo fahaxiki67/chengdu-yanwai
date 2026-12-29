@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=51") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=52") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=51") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=52") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -652,12 +652,12 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
   display: none;
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: 27;
   pointer-events: none;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 12px 14px;
+  padding: 10px 12px 10px;
 }
 .walk-hud.open {
   display: flex;
@@ -666,17 +666,123 @@ body[data-theme="dark"] .btn-pill { border-color: rgba(210, 224, 216, 0.30); }
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  max-width: 96%;
-  padding: 4px 6px;
+  align-self: flex-end;
+  gap: 4px;
+  max-width: calc(100% - 86px);
+  padding: 3.5px 5px;
   border-radius: 999px;
-  background: rgba(25, 28, 30, 0.56);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(20, 26, 28, 0.34);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
   border: 1px solid rgba(255, 250, 240, 0.22);
   color: #FAF6EE;
   font-size: 11.5px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.walk-hud-top:hover {
+  background: rgba(20, 26, 28, 0.62);
+  border-color: rgba(255, 250, 240, 0.36);
+}
+.walk-more-btn {
+  position: relative;
+}
+.walk-more-btn.has-active::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #F5BE42;
+  box-shadow: 0 0 6px rgba(245, 190, 66, 0.9);
+}
+.walk-clean-btn {
+  padding: 3px 7px;
+  line-height: 1.1;
+}
+.walk-more-menu {
+  pointer-events: auto;
+  position: absolute;
+  top: 48px;
+  right: 12px;
+  width: min(246px, calc(100% - 24px));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 7px;
+  border-radius: 13px;
+  background: rgba(24, 30, 32, 0.66);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 248, 232, 0.24);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+  z-index: 27;
+}
+.walk-more-menu[hidden] { display: none !important; }
+.walk-menu-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 250, 240, 0.18);
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFDF8;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.walk-menu-item:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 244, 214, 0.45);
+}
+.walk-menu-item.active {
+  background: rgba(250, 246, 238, 0.92);
+  color: #244F45;
+  border-color: #FAF6EE;
+  font-weight: 700;
+}
+.walk-clean-restore {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 28;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 250, 240, 0.28);
+  background: rgba(20, 26, 28, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #FFFDF8;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.56;
+  transition: opacity 0.18s ease, background 0.18s ease;
+}
+.walk-clean-restore:hover {
+  opacity: 0.98;
+  background: rgba(36, 79, 69, 0.78);
+}
+.walk-clean-restore[hidden] { display: none !important; }
+#stage.hud-clean #walkHud,
+#stage.hud-clean #globalMapBtn,
+#stage.hud-clean #walkMinimapBox,
+#stage.hud-clean #walkJoystick,
+#stage.hud-clean #walkJumpBtn,
+#stage.hud-clean #modeNotice,
+#stage.hud-clean #danmuLayer,
+#stage.hud-clean #pinsLayer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
 }
 .bang-dot {
   display: inline-flex;
@@ -834,17 +940,17 @@ body[data-theme="dark"] .walk-help-list code { background: rgba(158, 211, 190, 0
   text-overflow: ellipsis;
 }
 .walk-exit-btn {
-  border: none;
-  background: var(--warm);
+  border: 1px solid rgba(255, 214, 198, 0.34);
+  background: rgba(184, 74, 57, 0.72);
   color: #FFFFFF;
-  padding: 4px 11px;
+  padding: 3.5px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
-.walk-exit-btn:hover { filter: brightness(1.08); }
+.walk-exit-btn:hover { background: rgba(184, 74, 57, 0.94); }
 .walk-top-btns {
   display: inline-flex;
   align-items: center;
@@ -907,45 +1013,60 @@ body[data-theme="dark"] .mode-group {
   background: var(--surface-2);
 }
 
-/* 漫步快捷「男 / 女」切换 + 同性别 4 角色下拉直选 */
+/* 漫步外置快捷条（3D 画布下方外部，零遮挡主角与路面）：角色切换 + 6 处地标直达 */
+.walk-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 10px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.walk-dock[hidden] { display: none !important; }
+.walk-dock-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 3px 0 4px;
+  white-space: nowrap;
+}
 .walk-role-strip {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 5px;
+  padding: 2.5px 5px;
   border-radius: 999px;
-  background: rgba(252, 248, 240, 0.90);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(36, 79, 69, 0.32);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.20);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .walk-role-chip {
-  min-width: 30px;
-  height: 25px;
-  padding: 0 9px;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid #D8CFC0;
-  background: #FFFDF8;
-  color: #362E25;
-  font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   line-height: 1;
 }
 .walk-role-chip[aria-pressed="true"] {
-  background: #244F45;
+  background: var(--accent);
   color: #FFFDF8;
-  border-color: #244F45;
+  border-color: var(--accent);
 }
 #walkRoleSelect {
-  height: 25px;
+  height: 24px;
   padding: 0 8px 0 7px;
   border-radius: 999px;
-  border: 1px solid #D8CFC0;
-  background: #FFFDF8;
-  color: #244F45;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -953,7 +1074,10 @@ body[data-theme="dark"] .mode-group {
   outline: none;
   max-width: 176px;
 }
-#walkRoleSelect:focus { border-color: #244F45; }
+#walkRoleSelect:focus { border-color: var(--accent); }
+body[data-theme="dark"] #walkRoleSelect {
+  color: #CFE9DD;
+}
 
 /* 自动导览播完平滑进自由漫游的缩小半透明「!」边角提示胶囊（默认零挡屏，点「!」展开轻量小卡） */
 .mode-notice {
@@ -1072,33 +1196,39 @@ body[data-theme="dark"] .mode-notice-actions button.primary {
   color: #FFFFFF;
 }
 
-/* 左下角全局通用虚拟小摇杆（全景模式水平前后左右移镜头，漫步模式自动上移避让快捷条并操控人物行走） */
+/* 左下角全局通用虚拟小摇杆（静置轻半透明，一触即亮；底部菜单已移出画布，漫步时自然贴底角不挡主角与风景） */
 .walk-joystick {
   position: absolute;
   left: 16px;
   bottom: 24px;
-  width: 90px;
-  height: 90px;
+  width: 84px;
+  height: 84px;
   pointer-events: auto;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   z-index: 6;
-  transition: bottom 0.22s ease;
+  opacity: 0.44;
+  transition: bottom 0.22s ease, opacity 0.2s ease;
+}
+.walk-joystick:hover,
+.walk-joystick.active,
+.walk-joystick.sprinting {
+  opacity: 0.96;
 }
 #stage.is-walking .walk-joystick {
-  bottom: 72px;
+  bottom: 24px;
 }
 .walk-joy-base {
   position: relative;
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: rgba(25, 28, 32, 0.36);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1.5px solid rgba(255, 250, 240, 0.34);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), inset 0 0 12px rgba(255, 255, 255, 0.08);
+  background: rgba(20, 26, 30, 0.26);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1.5px solid rgba(255, 250, 240, 0.36);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16), inset 0 0 10px rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1177,15 +1307,15 @@ body[data-theme="dark"] .mode-notice-actions button.primary {
 .walk-jump-btn {
   display: none;
   position: absolute;
-  right: 22px;
-  bottom: 84px;
-  width: 68px;
-  height: 68px;
+  right: 20px;
+  bottom: 28px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 250, 240, 0.48);
-  background: rgba(24, 34, 34, 0.48);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(255, 250, 240, 0.44);
+  background: rgba(20, 28, 30, 0.30);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   color: #FFFDF8;
   flex-direction: column;
   align-items: center;
@@ -1197,9 +1327,16 @@ body[data-theme="dark"] .mode-notice-actions button.primary {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   z-index: 8;
-  transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease;
+  opacity: 0.46;
+  transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease, opacity 0.2s ease;
+}
+.walk-jump-btn:hover,
+.walk-jump-btn:active,
+.walk-jump-btn.pressed,
+.walk-jump-btn.combo3 {
+  opacity: 0.98;
 }
 #stage.is-walking .walk-jump-btn { display: flex; }
 .walk-jump-btn:active,
@@ -1227,17 +1364,17 @@ body[data-theme="dark"] .mode-notice-actions button.primary {
 @media (max-width: 720px) {
   .walk-joystick {
     left: 10px;
-    bottom: 22px;
-    width: 78px;
-    height: 78px;
+    bottom: 20px;
+    width: 72px;
+    height: 72px;
   }
   #stage.is-walking .walk-joystick {
-    bottom: 116px;
+    bottom: 20px;
   }
-  .walk-joy-knob { width: 32px; height: 32px; }
+  .walk-joy-knob { width: 30px; height: 30px; }
   .walk-joy-lbl { font-size: 9.5px; bottom: -15px; }
   .walk-sprint-chip { top: -30px; font-size: 10px; padding: 2.5px 8px; }
-  .walk-jump-btn { right: 12px; bottom: 122px; width: 62px; height: 62px; }
+  .walk-jump-btn { right: 12px; bottom: 24px; width: 58px; height: 58px; }
   .walk-jump-icon { font-size: 15px; }
   .walk-jump-txt { font-size: 10px; }
 }
@@ -1250,22 +1387,23 @@ body[data-theme="dark"] .mode-notice-actions button.primary {
 .global-map-btn {
   position: absolute;
   left: 12px;
-  top: 12px;
+  top: 10px;
   z-index: 6;
-  border: 1px solid rgba(255, 250, 240, 0.34);
-  background: rgba(24, 34, 34, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 250, 240, 0.28);
+  background: rgba(20, 26, 28, 0.36);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
   color: #FFFDF8;
-  padding: 5px 11px;
+  padding: 4.5px 10px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
-.global-map-btn:hover { background: rgba(36, 79, 69, 0.90); }
-.global-map-btn.active { background: #244F45; border-color: rgba(255, 245, 224, 0.52); }
+.global-map-btn:hover { background: rgba(36, 79, 69, 0.78); }
+.global-map-btn.active { background: rgba(36, 79, 69, 0.86); border-color: rgba(255, 245, 224, 0.52); }
 .walk-minimap-box {
   pointer-events: auto;
   position: absolute;
@@ -2558,15 +2696,19 @@ body[data-theme="dark"] .pk-card-meta { color: #A8A095; }
 }
 .walk-nav-banner {
   pointer-events: auto;
-  border: 1px solid rgba(255, 224, 146, 0.55);
-  background: rgba(184, 126, 28, 0.90);
+  border: 1px solid rgba(255, 224, 146, 0.45);
+  background: rgba(164, 108, 22, 0.52);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   color: #FFFDF8;
-  padding: 4.5px 12px;
+  padding: 3.5px 11px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
+.walk-nav-banner:hover { background: rgba(164, 108, 22, 0.84); }
 .walk-nav-banner[hidden],
 .walk-npc-pill[hidden],
 .walk-nearby[hidden] { display: none !important; }
@@ -2575,72 +2717,76 @@ body[data-theme="dark"] .pk-card-meta { color: #A8A095; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid rgba(255, 236, 178, 0.66);
-  background: rgba(25, 28, 30, 0.56);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 236, 178, 0.55);
+  background: rgba(20, 26, 28, 0.40);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   color: #FFFDF8;
-  padding: 3.5px 9px 3.5px 4.5px;
+  padding: 3px 9px 3px 4px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.20);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
 }
+.walk-npc-pill:hover { background: rgba(20, 26, 28, 0.72); }
 .walk-npc-bang {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   background: #F5BE42;
   color: #261B0A;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1;
 }
 .walk-hud-bottom {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  max-width: 98%;
+  gap: 5px;
+  max-width: calc(100% - 176px);
 }
 .walk-nearby {
   pointer-events: auto;
-  border: 1px solid rgba(255, 245, 224, 0.34);
-  background: rgba(36, 79, 69, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid rgba(255, 245, 224, 0.30);
+  background: rgba(28, 62, 54, 0.44);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: #FFFDF8;
-  padding: 5px 13px;
+  padding: 3.5px 11px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
   cursor: pointer;
+  transition: background 0.16s ease;
 }
-.walk-nearby:hover { filter: brightness(1.08); }
+.walk-nearby:hover { background: rgba(36, 79, 69, 0.82); }
 .walk-spots {
   pointer-events: auto;
   display: inline-flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 5px;
-  padding: 4px 6px;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 5px;
   border-radius: 999px;
-  background: rgba(25, 28, 30, 0.58);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 250, 240, 0.18);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .walk-spots button {
   border: none;
   background: transparent;
-  color: rgba(255, 251, 244, 0.9);
-  padding: 4px 10px;
+  color: var(--text);
+  padding: 3.5px 9px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 500;
@@ -2648,11 +2794,12 @@ body[data-theme="dark"] .pk-card-meta { color: #A8A095; }
   cursor: pointer;
 }
 .walk-spots button:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--surface-2);
+  color: var(--accent);
 }
 .walk-spots button.active {
-  background: #FFFDF8;
-  color: #244F45;
+  background: var(--accent);
+  color: #FFFDF8;
   font-weight: 700;
 }
 #danmuLayer {
@@ -3735,14 +3882,18 @@ body[data-theme="dark"] .footer-btn-link { color: #9ED3BE; }
   .mode-group { flex: 1 1 auto; justify-content: space-between; }
   .mode-group .mode-btn { flex: 1 1 0; padding: 5px 4px; font-size: 12px; text-align: center; }
   .campus-tip { display: none; }
-  .mode-notice { top: 76px; right: 8px; }
+  .mode-notice { top: 46px; right: 8px; }
   .mode-notice-card { width: min(256px, calc(100vw - 16px)); padding: 8px 10px; }
   .mode-notice-card p { font-size: 10.5px; }
   .mode-notice-actions button { padding: 3px 8px; font-size: 10.5px; }
-  .walk-role-strip { padding: 2.5px 4px; gap: 3px; max-width: calc(100% - 12px); }
+  .walk-dock { padding: 6px 8px; gap: 5px; }
+  .walk-dock-lbl { display: none; }
+  .walk-role-strip { padding: 2px 4px; gap: 3px; width: 100%; justify-content: flex-start; border-radius: 12px; }
   .walk-role-chip { min-width: 28px; height: 24px; padding: 0 7px; font-size: 11.5px; }
-  #walkRoleSelect { height: 24px; font-size: 11px; padding: 0 5px; max-width: 158px; }
-  .walk-hud-bottom { gap: 5px; }
+  #walkRoleSelect { height: 24px; font-size: 11px; padding: 0 5px; flex: 1; min-width: 0; max-width: none; }
+  .walk-hud-bottom { gap: 4px; max-width: calc(100% - 144px); }
+  .walk-nearby { font-size: 10.5px; padding: 3px 9px; }
+  .walk-bottom-pills { max-width: 100%; }
   .campus-toolbar { padding: 6px 8px; gap: 5px; }
   /* 手机端三合一横滑引导：左右渐隐遮罩 + 醒目可点击翻页箭头 + 核心王牌按钮前置 */
   .tb-scroll-wrap {
@@ -3823,41 +3974,42 @@ body[data-theme="dark"] .footer-btn-link { color: #9ED3BE; }
   .tb-row1 .btn-snap { order: 4; }
   .tb-row1 .btn-reset { order: 7; }
   .global-map-btn { left: 8px; top: 8px; padding: 4px 9px; font-size: 11px; z-index: 24; }
-  .walk-hud { padding: 8px 8px 10px; }
-  .walk-hud-top { font-size: 10px; padding: 3.5px 5px; gap: 3px; flex-wrap: nowrap; align-items: flex-start; border-radius: 12px; margin-left: 68px; width: calc(100% - 70px); }
-  .walk-bang-btn { padding: 2px; border-radius: 50%; flex-shrink: 0; }
-  .walk-bang-btn .bang-txt { display: none; }
-  .walk-top-btns { display: flex; flex-wrap: wrap; gap: 3px; flex: 1; min-width: 0; justify-content: flex-start; }
-  .walk-mini-btn { padding: 2.5px 5.5px; font-size: 10px; }
-  .walk-exit-btn { padding: 2.5px 7px; font-size: 10px; }
-  .walk-bang-card { top: 76px; left: 8px; right: auto; transform: none; width: min(272px, calc(100% - 16px)); z-index: 28; }
-  .parkour-collect-pill { top: 76px; right: 8px; max-width: calc(100% - 16px); font-size: 10.5px; }
-  .parkour-combo { top: 108px; right: 8px; font-size: 10.5px; }
-  .walk-toast { top: 76px; font-size: 10.5px; max-width: calc(100% - 16px); }
+  .walk-hud { padding: 8px 8px 8px; }
+  .walk-hud-top { font-size: 10.5px; padding: 3px 4px; gap: 3px; flex-wrap: nowrap; align-items: center; border-radius: 999px; max-width: calc(100% - 70px); }
+  .walk-top-btns { display: inline-flex; flex-wrap: nowrap; gap: 3px; }
+  .walk-mini-btn { padding: 2.5px 6px; font-size: 10.5px; }
+  .walk-clean-btn { padding: 2.5px 5.5px; }
+  .walk-exit-btn { padding: 2.5px 7px; font-size: 10.5px; }
+  .walk-more-menu { top: 44px; right: 8px; width: min(236px, calc(100% - 16px)); gap: 4px; padding: 6px; }
+  .walk-menu-item { padding: 5px 6px; font-size: 11px; }
+  .walk-bang-card { top: 46px; left: 8px; right: auto; transform: none; width: min(272px, calc(100% - 16px)); z-index: 28; }
+  .parkour-collect-pill { top: 46px; right: 8px; max-width: calc(100% - 16px); font-size: 10.5px; }
+  .parkour-combo { top: 76px; right: 8px; font-size: 10.5px; }
+  .walk-toast { top: 46px; font-size: 10.5px; max-width: calc(100% - 16px); }
   .walk-npc-modal {
     left: 8px;
     right: 8px;
     transform: none;
-    top: 76px;
+    top: 46px;
     bottom: auto;
     width: auto;
     max-height: 146px;
     overflow-y: auto;
     padding: 6px 9px;
-    background: rgba(252, 248, 240, 0.68);
+    background: rgba(252, 248, 240, 0.72);
     z-index: 25;
   }
   .walk-npc-modal p { font-size: 10.5px; line-height: 1.38; margin: 0 0 4px; }
   .walk-npc-hint { font-size: 10px; padding: 2.5px 6px; margin-bottom: 4px; }
   .walk-npc-foot { gap: 4px; flex-wrap: nowrap; overflow-x: auto; }
   .walk-npc-foot .walk-act-btn { padding: 2.5px 7px; font-size: 10px; }
-  .walk-minimap-box { left: 8px; top: 42px; width: 174px; padding: 6px; }
+  .walk-minimap-box { left: 8px; top: 40px; width: 174px; padding: 6px; }
   #walkMinimap { width: 162px; height: 186px; }
   .walk-side-panel,
-  .walk-parkour-panel { right: 8px; left: 8px; width: auto; top: 76px; max-height: 54%; }
-  .walk-hud-bottom { gap: 4px; }
-  .walk-spots { border-radius: 14px; gap: 3px; padding: 3px 4px; }
-  .walk-spots button { padding: 3.5px 7.5px; font-size: 11px; }
+  .walk-parkour-panel { right: 8px; left: 8px; width: auto; top: 46px; max-height: 58%; }
+  .walk-spots { width: 100%; border-radius: 12px; gap: 3px; padding: 3px 4px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .walk-spots::-webkit-scrollbar { display: none; }
+  .walk-spots button { padding: 3.5px 8px; font-size: 11px; flex: 0 0 auto; }
   .tb-row2 {
     display: flex;
     overflow-x: auto;
