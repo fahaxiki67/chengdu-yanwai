@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=48") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=49") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=48") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=49") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -1519,7 +1519,7 @@ body[data-theme="dark"] .polaroid-face {
   width: min(340px, 88%);
   padding: 9px 11px;
   border-radius: 13px;
-  background: rgba(252, 247, 238, 0.72);
+  background: rgba(252, 247, 238, 0.68);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: #1F1B17;
