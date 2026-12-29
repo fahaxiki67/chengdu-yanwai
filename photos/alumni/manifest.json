@@ -1,72 +1,109 @@
 {
-  "version": 41,
-  "kdf": "PBKDF2-SHA256",
-  "iterations": 120000,
-  "salt": "LLW/p1v/bNoZuJyl8FotRw==",
-  "verify": {
-    "iv": "yGfPf8oPmIJEWuoH",
-    "ct": "WKhSZLOMS9BXSAv3Sr51NLmAbfTti9kr6wKiugKVsWeu4NAX"
-  },
-  "items": [
+  "version": 51,
+  "albums": [
     {
-      "id": "a01",
-      "title": "老操场草坪 · 红领巾六人小合影",
-      "era": "附小 · 2004年夏",
-      "stamp": "'04 06 11",
-      "place": "300米老操场 · 绿草坪与红跑道",
-      "note": "2004年6月11日，毕业前夕的绿草坪与砖红跑道前。系着红领巾、蹲在跑道沿上比着耶的六个少年，背后还是当年茂密的梧桐与白墙教学楼。",
-      "contributor": "盐外2004届校友珍藏寄来",
-      "tilt": -1.8,
-      "aspect": 1.4266,
-      "cover": "photos/alumni/a01_cover.webp",
-      "enc": "photos/alumni/a01.enc",
-      "iv": "DUb4JBAEPBuCp+6O",
-      "mime": "image/webp"
-    },
-    {
-      "id": "a02",
-      "title": "操场边勾肩搭背的十二个小子",
-      "era": "附小 · 2004年夏",
-      "stamp": "'04 06 11",
-      "place": "300米老操场 · 草坪边",
-      "note": "同样摄于2004年6月11日。经典的蓝白长袖老校服、系歪了的红领巾、镜头前笑得挠头的大男孩——那时候一下课就在这片草坪上追着足球跑满全场。",
-      "contributor": "盐外2004届校友珍藏寄来",
-      "tilt": 1.5,
-      "aspect": 1.4961,
-      "cover": "photos/alumni/a02_cover.webp",
-      "enc": "photos/alumni/a02.enc",
-      "iv": "jjcBCZPK2UFqVmRy",
-      "mime": "image/webp"
-    },
-    {
-      "id": "a03",
-      "title": "盐外附小 2003–2004 届六(2)班毕业留念",
-      "era": "附小 · 2004届",
-      "stamp": "2004 · 06",
-      "place": "老红顶凉亭与碎拼鹅卵石广场",
-      "note": "男生天蓝短袖、女生嫩粉校服、胸前鲜红领巾，前排十位陪我们走过小学时光的恩师。脚下那片彩石碎拼地砖和身后的红顶六角亭，是多少盐外人的毕业照机位。",
-      "contributor": "六(2)班校友珍藏寄来",
-      "tilt": -1.2,
-      "aspect": 1.3708,
+      "id": "primary_2004_6_2",
+      "stage": "primary",
+      "stageLabel": "盐外附小",
+      "grade": "2004届",
+      "className": "六(2)班",
+      "title": "盐外附小 · 2004届六(2)班",
+      "desc": "2004年夏毕业前夕的老操场草坪与红顶六角凉亭合影，蓝白校服与鲜红领巾定格附小记忆。",
+      "creator": "六(2)班校友",
+      "createdAt": "2026-12-27",
+      "passHint": "2004届校友群约定的六字暗号",
       "cover": "photos/alumni/a03_cover.webp",
-      "enc": "photos/alumni/a03.enc",
-      "iv": "vjkz8PnVvQiU5QIp",
-      "mime": "image/webp"
+      "kdf": "PBKDF2-SHA256",
+      "iterations": 120000,
+      "salt": "LLW/p1v/bNoZuJyl8FotRw==",
+      "verify": {
+        "iv": "yGfPf8oPmIJEWuoH",
+        "ct": "WKhSZLOMS9BXSAv3Sr51NLmAbfTti9kr6wKiugKVsWeu4NAX"
+      },
+      "items": [
+        {
+          "id": "a01",
+          "title": "老操场草坪 · 红领巾六人小合影",
+          "era": "附小 · 2004年夏",
+          "stamp": "'04 06 11",
+          "place": "300米老操场 · 绿草坪与红跑道",
+          "note": "2004年6月11日，毕业前夕的绿草坪与砖红跑道前。系着红领巾、蹲在跑道沿上比着耶的六个少年，背后还是当年茂密的梧桐与白墙教学楼。",
+          "contributor": "盐外2004届校友珍藏寄来",
+          "tilt": -1.8,
+          "aspect": 1.4266,
+          "cover": "photos/alumni/a01_cover.webp",
+          "enc": "photos/alumni/a01.enc",
+          "iv": "DUb4JBAEPBuCp+6O",
+          "mime": "image/webp"
+        },
+        {
+          "id": "a02",
+          "title": "操场边勾肩搭背的十二个小子",
+          "era": "附小 · 2004年夏",
+          "stamp": "'04 06 11",
+          "place": "300米老操场 · 草坪边",
+          "note": "同样摄于2004年6月11日。经典的蓝白长袖老校服、系歪了的红领巾、镜头前笑得挠头的大男孩——那时候一下课就在这片草坪上追着足球跑满全场。",
+          "contributor": "盐外2004届校友珍藏寄来",
+          "tilt": 1.5,
+          "aspect": 1.4961,
+          "cover": "photos/alumni/a02_cover.webp",
+          "enc": "photos/alumni/a02.enc",
+          "iv": "jjcBCZPK2UFqVmRy",
+          "mime": "image/webp"
+        },
+        {
+          "id": "a03",
+          "title": "盐外附小 2003–2004 届六(2)班毕业留念",
+          "era": "附小 · 2004届",
+          "stamp": "2004 · 06",
+          "place": "老红顶凉亭与碎拼鹅卵石广场",
+          "note": "男生天蓝短袖、女生嫩粉校服、胸前鲜红领巾，前排十位陪我们走过小学时光的恩师。脚下那片彩石碎拼地砖和身后的红顶六角亭，是多少盐外人的毕业照机位。",
+          "contributor": "六(2)班校友珍藏寄来",
+          "tilt": -1.2,
+          "aspect": 1.3708,
+          "cover": "photos/alumni/a03_cover.webp",
+          "enc": "photos/alumni/a03.enc",
+          "iv": "vjkz8PnVvQiU5QIp",
+          "mime": "image/webp"
+        }
+      ]
     },
     {
-      "id": "a04",
-      "title": "盐外初 2007 级一班毕业留念",
-      "era": "初中 · 2007年5月",
-      "stamp": "2007 · 05",
-      "place": "老红顶凉亭与碎拼鹅卵石广场",
-      "note": "三年过去，还是同一片碎拼鹅卵石、同一座红顶小亭子和绿荫树影，只是当年的红领巾换成了黑白拼色初中校服，一个个都蹿高了半个头。",
-      "contributor": "初2007级一班校友珍藏寄来",
-      "tilt": 1.7,
-      "aspect": 1.4097,
+      "id": "junior_2007_1",
+      "stage": "junior",
+      "stageLabel": "初中部",
+      "grade": "初2007级",
+      "className": "一班",
+      "title": "盐外初中部 · 初2007级一班",
+      "desc": "2007年5月老红顶凉亭与碎拼鹅卵石广场毕业留念，黑白拼色初中校服记录少年成长。",
+      "creator": "初2007级一班校友",
+      "createdAt": "2026-12-27",
+      "passHint": "初2007级校友群约定的六字暗号",
       "cover": "photos/alumni/a04_cover.webp",
-      "enc": "photos/alumni/a04.enc",
-      "iv": "j3DbsxEsGesZf8uJ",
-      "mime": "image/webp"
+      "kdf": "PBKDF2-SHA256",
+      "iterations": 120000,
+      "salt": "LLW/p1v/bNoZuJyl8FotRw==",
+      "verify": {
+        "iv": "yGfPf8oPmIJEWuoH",
+        "ct": "WKhSZLOMS9BXSAv3Sr51NLmAbfTti9kr6wKiugKVsWeu4NAX"
+      },
+      "items": [
+        {
+          "id": "a04",
+          "title": "盐外初 2007 级一班毕业留念",
+          "era": "初中 · 2007年5月",
+          "stamp": "2007 · 05",
+          "place": "老红顶凉亭与碎拼鹅卵石广场",
+          "note": "三年过去，还是同一片碎拼鹅卵石、同一座红顶小亭子和绿荫树影，只是当年的红领巾换成了黑白拼色初中校服，一个个都蹿高了半个头。",
+          "contributor": "初2007级一班校友珍藏寄来",
+          "tilt": 1.7,
+          "aspect": 1.4097,
+          "cover": "photos/alumni/a04_cover.webp",
+          "enc": "photos/alumni/a04.enc",
+          "iv": "j3DbsxEsGesZf8uJ",
+          "mime": "image/webp"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=50';
+import { installBuildingLOD } from './js/building-lod.js?v=51';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -8,7 +8,11 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=50';
+} from './js/people.js?v=51';
+import { createAlumniWallController } from './js/alumni-wall.js?v=51';
+import { openContributeModal } from './js/contribute.js?v=51';
+import { YanwaiParkourSystem } from './js/parkour.js?v=51';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=51';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,254 +39,82 @@ const saveFavs = () => localStorage.setItem('yanwai-favs', JSON.stringify([...fa
 
 let lastView = 'campus';
 let timelineBuilt = false, placesBuilt = false, historyBuilt = false, alumniBuilt = false;
+
+/* ============================================================================
+   1B. 同学回忆（多学段多班级独立暗号大厅）+ 补图建校 / 老照片投稿双通道弹窗
+   ============================================================================ */
+const alumniCtrl = createAlumniWallController({ openLightbox });
+window.__yanwaiAlumni = alumniCtrl;
+
+function inferContributePreset(rawText) {
+  const txt = String(rawText || '');
+  if (!txt) return null;
+  if (/下沉|图书/.test(txt)) return '下沉图书馆外景正立面';
+  if (/校门|孔子|门房|牌坊/.test(txt)) return '早期无水印老校门';
+  if (/风雨|爬山虎|长廊|走廊|拱廊/.test(txt)) return '蓝顶爬山虎风雨走廊';
+  if (/泳池/.test(txt)) return '露天老泳池与更衣室';
+  if (/食堂/.test(txt)) return '一二食堂内外景';
+  if (/宿舍|公寓|寝室/.test(txt)) return '宿舍立面与室内老照';
+  if (/音乐厅|玻璃塔/.test(txt)) return '音乐厅圆弧玻璃塔';
+  if (/凉亭|水池|鹅卵石/.test(txt)) return '老红顶凉亭与弯月水池';
+  if (/幼儿园|附小|校车/.test(txt)) return '美乐幼儿园与小黄校车';
+  return null;
+}
+
+function openAlumniCreatorFromAnywhere(presetStage = null) {
+  showView('alumni');
+  if (alumniCtrl) alumniCtrl.openCreatorModal(presetStage);
+}
+
+function openSiteContribute(options = {}) {
+  const norm = typeof options === 'string' ? { preset: options } : (options || {});
+  return openContributeModal({
+    ...norm,
+    onOpenAlumniCreator: norm.onOpenAlumniCreator || (() => openAlumniCreatorFromAnywhere()),
+  });
+}
+
 function ensureViewBuilt(name) {
-  if (name === 'alumni' && !alumniBuilt) { alumniBuilt = true; initAlumniWall(); }
+  if (name === 'alumni' && !alumniBuilt) {
+    alumniBuilt = true;
+    if (alumniCtrl) alumniCtrl.init();
+  }
   if (!PHOTOS.length) return;
   if (name === 'timeline' && !timelineBuilt) { timelineBuilt = true; buildTimeline(); }
   else if (name === 'places' && !placesBuilt) { placesBuilt = true; buildPlaces(); }
   else if (name === 'history' && !historyBuilt) { historyBuilt = true; buildHistoryGallery(); }
 }
 
-/* ============================================================================
-   1B. 同学寄来 · 校友回忆拍立得暗房专区（公开物理柔光封面 + AES-256-GCM 本地暗房显影）
-   ============================================================================ */
-let alumniManifest = null;
-const alumniClearUrls = new Map(); // id -> Blob URL（上锁即 revokeObjectURL 清零内存）
-let alumniUnlocked = false;
-let alumniShowingClear = false;
-
-function b64ToBytes(b64) {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
-function setAlumniStatus(msg, isErr = false) {
-  const el = $('#alumniStatusMsg');
-  if (!el) return;
-  el.textContent = msg || '';
-  el.classList.toggle('err', Boolean(isErr));
-}
-
-function renderAlumniCards(animateDevelop = false) {
-  const wall = $('#alumniWall');
-  if (!wall || !alumniManifest) return;
-  wall.innerHTML = '';
-  alumniManifest.items.forEach((it, idx) => {
-    const clearUrl = alumniClearUrls.get(it.id);
-    const useClear = alumniUnlocked && alumniShowingClear && clearUrl;
-    const slot = document.createElement('div');
-    slot.className = 'polaroid-slot';
-    slot.innerHTML = `
-      <div class="polaroid-card" style="--tilt:${Number(it.tilt || 0)}deg" data-aid="${esc(it.id)}">
-        <div class="polaroid-tape"></div>
-        <div class="polaroid-face polaroid-front">
-          <div class="polaroid-photo-wrap${useClear && animateDevelop ? ' developing' : ''}">
-            <img src="${esc(useClear ? clearUrl : it.cover + '?v=50')}" alt="${esc(it.title)}" loading="lazy" draggable="false">
-            <span class="polaroid-privacy-tag${useClear ? ' clear' : ''}">${useClear ? '✨ 原照已展开' : '🔒 柔光保护中'}</span>
-            <span class="polaroid-stamp">${esc(it.stamp)}</span>
-          </div>
-          <div class="polaroid-meta">
-            <div class="polaroid-meta-l">
-              <span class="polaroid-era">${esc(it.era)}</span>
-              <h3 class="polaroid-title">${esc(it.title)}</h3>
-            </div>
-            <div class="polaroid-btns">
-              ${useClear ? '<button type="button" class="polaroid-mini-btn" data-act="zoom">🔍 大图</button>' : ''}
-              <button type="button" class="polaroid-mini-btn" data-act="flip">🔄 翻面</button>
-            </div>
-          </div>
-        </div>
-        <div class="polaroid-face polaroid-back">
-          <div class="polaroid-back-head">
-            <strong>${esc(it.title)}</strong>
-            <span>${esc(it.era)}</span>
-          </div>
-          <p class="polaroid-back-note">“${esc(it.note)}”</p>
-          <div class="polaroid-back-info">
-            <span>📍 拍摄记忆地：${esc(it.place)}</span>
-            <span>📮 来源：${esc(it.contributor)}</span>
-          </div>
-          <div class="polaroid-back-foot">
-            <span style="font-size:11px;color:#8A7E6E">如涉及本人不愿展示可随时联系撤除</span>
-            <button type="button" class="polaroid-mini-btn" data-act="flip">↩ 翻回正面</button>
-          </div>
-        </div>
-      </div>`;
-    const card = slot.querySelector('.polaroid-card');
-    const photoWrap = slot.querySelector('.polaroid-photo-wrap');
-    if (photoWrap) {
-      photoWrap.addEventListener('contextmenu', (e) => e.preventDefault());
-      photoWrap.addEventListener('click', () => {
-        if (useClear) {
-          const lbList = alumniManifest.items.map((x) => ({
-            p: alumniClearUrls.get(x.id) || (x.cover + '?v=50'),
-            t: x.title,
-            d: x.era,
-            c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
-          }));
-          openLightbox(lbList, idx);
-        } else {
-          card.classList.toggle('flipped');
-        }
-      });
-    }
-    slot.querySelectorAll('button[data-act="flip"]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        card.classList.toggle('flipped');
-      });
-    });
-    const zoomBtn = slot.querySelector('button[data-act="zoom"]');
-    if (zoomBtn) {
-      zoomBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const lbList = alumniManifest.items.map((x) => ({
-          p: alumniClearUrls.get(x.id) || (x.cover + '?v=50'),
-          t: x.title,
-          d: x.era,
-          c: x.place + '（校友珍藏旧照，请勿随意转发外传）',
-        }));
-        openLightbox(lbList, idx);
-      });
-    }
-    wall.appendChild(slot);
-  });
-}
-
-function updateAlumniVaultUI() {
-  const badge = $('#alumniLockBadge');
-  const inp = $('#alumniPassInput');
-  const unlockBtn = $('#alumniUnlockBtn');
-  const toggleBtn = $('#alumniToggleBlurBtn');
-  const lockBtn = $('#alumniLockBtn');
-  if (badge) {
-    badge.textContent = alumniUnlocked
-      ? (alumniShowingClear ? '✨ 已解锁 · 校友清晰原照' : '🌫 已解锁 · 柔光模式')
-      : '🔒 校友专属';
-    badge.classList.toggle('unlocked', alumniUnlocked);
-  }
-  if (inp) inp.hidden = alumniUnlocked;
-  if (unlockBtn) unlockBtn.hidden = alumniUnlocked;
-  if (toggleBtn) {
-    toggleBtn.hidden = !alumniUnlocked;
-    toggleBtn.textContent = alumniShowingClear ? '🌫 切回柔光' : '✨ 看清晰原照';
-  }
-  if (lockBtn) lockBtn.hidden = !alumniUnlocked;
-}
-
-function lockAlumniVault() {
-  alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
-  alumniClearUrls.clear();
-  alumniUnlocked = false;
-  alumniShowingClear = false;
-  const inp = $('#alumniPassInput');
-  if (inp) inp.value = '';
-  updateAlumniVaultUI();
-  renderAlumniCards(false);
-  setAlumniStatus('已重新上锁，照片恢复柔光遮挡。');
-}
-
-async function unlockAlumniWithPass(rawPass) {
-  const pass = (rawPass || '').trim();
-  if (!pass) { setAlumniStatus('请先输入校友群里分享的六字暗号。', true); return false; }
-  if (!window.crypto || !window.crypto.subtle) {
-    setAlumniStatus('当前页面环境暂不支持开启原照，请使用微信或系统浏览器通过正式网址打开。', true);
-    return false;
-  }
-  if (!alumniManifest) {
-    setAlumniStatus('老相册正在打开，请稍候片刻再试…', true);
-    return false;
-  }
-  const btn = $('#alumniUnlockBtn');
-  if (btn) { btn.disabled = true; btn.textContent = '正在打开…'; }
-  setAlumniStatus('正在核对暗号，请稍候…');
-  try {
-    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-    const aesKey = await crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: b64ToBytes(alumniManifest.salt), iterations: alumniManifest.iterations, hash: 'SHA-256' },
-      km,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['decrypt']
-    );
-    const vPlain = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: b64ToBytes(alumniManifest.verify.iv) },
-      aesKey,
-      b64ToBytes(alumniManifest.verify.ct)
-    );
-    if (!new TextDecoder().decode(vPlain).startsWith('YANWAI_ALUMNI_OK')) throw new Error('verify_fail');
-
-    alumniClearUrls.forEach((url) => URL.revokeObjectURL(url));
-    alumniClearUrls.clear();
-    await Promise.all(alumniManifest.items.map(async (it) => {
-      const resp = await fetch(`${it.enc}?v=50`);
-      if (!resp.ok) throw new Error(`fetch_${it.id}`);
-      const buf = await resp.arrayBuffer();
-      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(it.iv) }, aesKey, buf);
-      const blob = new Blob([plain], { type: it.mime || 'image/webp' });
-      alumniClearUrls.set(it.id, URL.createObjectURL(blob));
-    }));
-    alumniUnlocked = true;
-    alumniShowingClear = true;
-    const passInp = $('#alumniPassInput');
-    if (passInp) passInp.value = '';
-    updateAlumniVaultUI();
-    renderAlumniCards(true);
-    setAlumniStatus('✨ 暗号对上啦！点击照片可看大图，也请大家别随意截图外传，一起保护好同学和老师们的隐私。');
-    return true;
-  } catch (_) {
-    setAlumniStatus('暗号不太对哦，请再核对一下校友群里分享的六字暗号。', true);
-    return false;
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🔑 查看原照'; }
-  }
-}
-
-async function initAlumniWall() {
-  const form = $('#alumniUnlockForm');
-  const passInp = $('#alumniPassInput');
-  const toggleBtn = $('#alumniToggleBlurBtn');
-  const lockBtn = $('#alumniLockBtn');
-  if (passInp && !passInp.dataset.imeBound) {
-    passInp.dataset.imeBound = '1';
-    passInp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
-    });
-  }
-  if (form && !form.dataset.bound) {
-    form.dataset.bound = '1';
-    form.addEventListener('submit', (e) => {
+{
+  const submitBtn = $('#submitPhotoBtn');
+  if (submitBtn) {
+    submitBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      unlockAlumniWithPass($('#alumniPassInput')?.value || '');
+      openSiteContribute({ tab: 'model' });
     });
   }
-  if (toggleBtn && !toggleBtn.dataset.bound) {
-    toggleBtn.dataset.bound = '1';
-    toggleBtn.addEventListener('click', () => {
-      if (!alumniUnlocked) return;
-      alumniShowingClear = !alumniShowingClear;
-      updateAlumniVaultUI();
-      renderAlumniCards(alumniShowingClear);
+  const drawerSubmit = $('.drawer-submit');
+  if (drawerSubmit) {
+    drawerSubmit.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSiteContribute({ preset: inferContributePreset($('#drawerTitle')?.textContent), tab: 'model' });
     });
   }
-  if (lockBtn && !lockBtn.dataset.bound) {
-    lockBtn.dataset.bound = '1';
-    lockBtn.addEventListener('click', lockAlumniVault);
+  const histSubmit = $('#historyContributeLink');
+  if (histSubmit) {
+    histSubmit.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSiteContribute({ tab: 'model' });
+    });
   }
-  try {
-    const r = await fetch('photos/alumni/manifest.json?v=50');
-    if (!r.ok) throw new Error('manifest');
-    alumniManifest = await r.json();
-    updateAlumniVaultUI();
-    renderAlumniCards(false);
-  } catch (_) {
-    const wall = $('#alumniWall');
-    if (wall) wall.innerHTML = '<div class="empty">校友回忆墙暂时未能加载，请刷新重试。</div>';
+  const alumniSubmit = $('#alumniContribFormLink');
+  if (alumniSubmit) {
+    alumniSubmit.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSiteContribute({ tab: 'photo' });
+    });
   }
 }
-window.__yanwaiAlumni = { unlock: unlockAlumniWithPass, lock: lockAlumniVault, isUnlocked: () => alumniUnlocked };
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
   document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
@@ -322,7 +154,14 @@ function openGallery(title, list, meta) {
   $('#galleryTitle').textContent = title;
   $('#galleryMeta').textContent = meta || `共 ${list.length} 张`;
   galleryState = { list, shown: 0 };
-  $('#galleryGrid').innerHTML = list.length ? '' : '<div class="empty">这处旧影暂时空着，欢迎盐外同学 <a href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener" style="color:var(--warm);font-weight:600">点此投稿补充 →</a></div>';
+  $('#galleryGrid').innerHTML = list.length ? '' : '<div class="empty">这处旧影暂时空着，欢迎盐外同学 <a class="gallery-contrib-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener" style="color:var(--warm);font-weight:600">点此补图 / 投稿补充 →</a></div>';
+  const emptyLink = $('#galleryGrid .gallery-contrib-link');
+  if (emptyLink) {
+    emptyLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSiteContribute({ preset: inferContributePreset(title), tab: 'model' });
+    });
+  }
   renderGalleryMore();
   showView('gallery');
 }
@@ -493,7 +332,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=50').then((r) => r.json()).then((data) => {
+fetch('data.json?v=51').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -5786,7 +5625,7 @@ const roamZones = [
   { zx: -26.2, zz: -66, rx: 1.25, rz: 14, role: 'canteen' },
   { zx: -21.12, zz: -26, rx: 0.28, rz: 12, role: 'dorm' },
 ];
-const isStaticBlockedAnyEra = (x, z, pad = 0.36) => walkColliders.some((c) => x > c.x1 - pad && x < c.x2 + pad && z > c.z1 - pad && z < c.z2 + pad);
+const isStaticBlockedAnyEra = (x, z, pad = 0.36) => walkColliders.some((c) => x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad);
 for (let i = 0; i < 28; i++) {
   const zn = roamZones[i % roamZones.length];
   // 第 2 位非主流彩蛋（i===5 混在林荫道常驻路人里，一眼惊喜不突兀！）
@@ -6224,15 +6063,16 @@ document.querySelectorAll('.speed-group button').forEach((b) => {
 
 // 真·第一视角自由漫步系统（电脑 WASD/方向键/Shift/Q/E + 鼠标拖拽环视 + 电脑与手机通用「轻点路面自动行走」+ 防穿模滑动碰撞 + 6 处地标快捷传送）
 const WALK_SPOTS = {
-  gate:       { x:  19.2, z: 112.5, yaw: Math.PI,        pitch: 0.04, name: '校门广场' },
-  avenue:     { x:  17.5, z:  76.5, yaw: Math.PI,        pitch: 0.04, name: '梧桐林荫大道' },
-  middle:     { x:  -0.5, z:  43.8, yaw: 0.0,            pitch: 0.06, name: '中学部广场' },
-  playground: { x:  12.5, z:  18.5, yaw: -Math.PI * 0.72,pitch: 0.03, name: '300米田径场' },
-  pool_lib:   { x: -21.4, z: -15.0, yaw: -Math.PI * 0.56,pitch: 0.04, name: '西林荫道' },
-  canteen:    { x: -25.5, z: -62.5, yaw: Math.PI * 0.84, pitch: 0.05, name: '一二食堂大道' },
+  gate:       { x:  19.2, z: 112.5, yaw: Math.PI,        pitch: -0.14, name: '校门广场' },
+  avenue:     { x:  17.5, z:  76.5, yaw: Math.PI,        pitch: -0.14, name: '梧桐林荫大道' },
+  middle:     { x:  -0.5, z:  43.8, yaw: 0.0,            pitch: -0.12, name: '中学部广场' },
+  playground: { x:  12.5, z:  18.5, yaw: -Math.PI * 0.72,pitch: -0.14, name: '300米田径场' },
+  pool_lib:   { x: -21.4, z: -15.0, yaw: -Math.PI * 0.56,pitch: -0.14, name: '西林荫道' },
+  canteen:    { x: -25.5, z: -62.5, yaw: Math.PI * 0.84, pitch: -0.12, name: '一二食堂大道' },
 };
 const walkPos = new THREE.Vector3(17.5, 0, 82.0);
-let walkYaw = Math.PI, walkPitch = 0.04, walkYawTarget = Math.PI, walkPitchTarget = 0.04;
+let walkYaw = Math.PI, walkPitch = -0.14, walkYawTarget = Math.PI, walkPitchTarget = -0.14;
+let walkLookManualUntil = 0;
 let walkAvatarYaw = Math.PI; // 人物身体朝向与相机水平角 walkYaw 解耦，站定拖动可 360° 看正面与穿搭
 let walkOrbit = null; // 漫步「↻ 绕一圈」状态机：{ time, angle, focus, paused, returnAngle?, returnFocus? }
 let walkTarget = null, walkBob = 0;
@@ -7254,13 +7094,113 @@ function setWalkViewMode(thirdPerson) {
   const vb = $('#walkViewBtn');
   if (vb) {
     vb.classList.toggle('active', !walkThirdPerson);
-    vb.textContent = walkThirdPerson ? '👁 切第一视角' : '🎒 切肩后视角';
+    vb.textContent = walkThirdPerson ? '👁 第一视角' : '🎒 肩后视角';
   }
   walkAvatar.visible = walkOn && walkThirdPerson;
   if (walkOn) {
     camera.fov = walkThirdPerson ? 48 : 50;
     camera.updateProjectionMatrix();
   }
+}
+
+// 精准识别 5 处低矮长廊顶棚范围（供跑酷引擎避让，防止高空金币/奇趣块跳穿顶棚；不拦截西林荫道露天主道）
+function isLowCorridorCanopy(x, z, pad = 0.6) {
+  return (
+    (x >= -51 - pad && x <= -34 + pad && z >= 22.4 - pad && z <= 35.4 + pad) ||
+    (x >= 27 - pad && x <= 36.8 + pad && z >= 56 - pad && z <= 68 + pad) ||
+    (x >= -24.8 - pad && x <= -22.6 + pad && z >= -9.5 - pad && z <= 37.2 + pad) ||
+    (x >= -42.2 - pad && x <= -23.8 + pad && z >= -50.2 - pad && z <= -8.0 + pad)
+  );
+}
+
+// 严格惰性跑酷引擎（仅首次进自由漫游时实例化，冷启/导览/全景 0 内存/0 纹理/0 DrawCalls 增量）
+let parkourSys = null;
+let pkActiveCat = 'all';
+let pkCollectNoticeTimer = null;
+let pkLastCollectedId = null;
+let pkResetConfirmTimer = null;
+
+function readSavedParkourFullSeal() {
+  try {
+    const raw = localStorage.getItem('yanwai_parkour_v1');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const cnt = parsed && parsed.collected ? Object.keys(parsed.collected).filter((k) => PARKOUR_ITEM_MAP.has(k)).length : 0;
+    if (cnt >= PARKOUR_ITEMS.length) {
+      return { title: '盐外跑酷全图鉴', sub: '十八件记忆全收', gold: true };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function syncParkourHud(stats, pulse = false) {
+  if (!stats) return;
+  const cEl = $('#pkCoinCnt'), dEl = $('#pkDexCnt'), btn = $('#walkParkourBtn');
+  if (cEl) cEl.textContent = String(stats.coins || 0);
+  if (dEl) dEl.textContent = `${stats.collectedCount || 0}/${stats.totalItems || PARKOUR_ITEMS.length}`;
+  if (pulse && btn) {
+    btn.classList.remove('pulse');
+    void btn.offsetWidth;
+    btn.classList.add('pulse');
+  }
+  const panel = $('#walkParkourPanel');
+  if (panel && !panel.hidden && window.__renderParkourPanel) window.__renderParkourPanel();
+}
+
+function syncParkourCombo(combo) {
+  const el = $('#parkourCombo');
+  if (!el) return;
+  if (!walkOn || combo < 2) {
+    el.hidden = true;
+    return;
+  }
+  el.textContent = combo >= 8 ? `🔥 ×${combo}` : `×${combo}`;
+  el.hidden = false;
+}
+
+function showParkourCollectNotice(payload) {
+  const pill = $('#parkourCollectNotice');
+  const txt = $('#parkourCollectText');
+  if (!pill || !txt || !payload || !payload.item) return;
+  pkLastCollectedId = payload.item.id;
+  const it = payload.item;
+  let msg = '';
+  if (payload.isNew && payload.totalCollected >= payload.totalItems) {
+    msg = `🏆 全图鉴 18/18 解锁！${it.icon} ${it.name} +${payload.bonusCoins}🪙`;
+  } else if (payload.isNew && (payload.totalCollected === 6 || payload.totalCollected === 12)) {
+    msg = `✨ 达成 ${payload.totalCollected}/18！${it.icon} ${it.name} +${payload.bonusCoins}🪙`;
+  } else if (payload.isNew) {
+    msg = `新 ${it.icon} ${it.name} +${payload.bonusCoins}🪙`;
+  } else {
+    msg = `${it.icon} ${it.name} ×${payload.count} +${payload.bonusCoins}🪙`;
+  }
+  txt.textContent = msg;
+  pill.hidden = false;
+  clearTimeout(pkCollectNoticeTimer);
+  pkCollectNoticeTimer = setTimeout(() => { pill.hidden = true; }, 4000);
+}
+
+function handleParkourItemCollected(payload) {
+  if (!payload) return;
+  if (payload.totalCollected >= payload.totalItems) {
+    latestPostcardSeal = { title: '盐外跑酷全图鉴', sub: '十八件记忆全收', gold: true };
+  }
+  showParkourCollectNotice(payload);
+}
+
+function ensureParkourSystem() {
+  if (parkourSys) return parkourSys;
+  parkourSys = new YanwaiParkourSystem({
+    isBlockedAnyEra: (x, z, pad = 0.58) => isStaticBlockedAnyEra(x, z, pad) || isLowCorridorCanopy(x, z, pad),
+    groundYAt: (x, z) => 0.62 + pathLift(x, z),
+    isMuted: () => Boolean(window.__yanwaiSoundMuted && window.__yanwaiSoundMuted()),
+    onHudUpdate: (stats, pulse) => syncParkourHud(stats, pulse),
+    onItemCollected: (payload) => handleParkourItemCollected(payload),
+    onComboChange: (combo) => syncParkourCombo(combo),
+  });
+  campus.add(parkourSys.group);
+  syncParkourHud(parkourSys.getHudStats(), false);
+  return parkourSys;
 }
 
 // 绑定左上角全模式小地图、路线、集章、视角与回忆人物交互按钮
@@ -7325,21 +7265,196 @@ function setWalkViewMode(thirdPerson) {
   const ob = $('#walkOrbitBtn');
   if (ob) ob.addEventListener('click', (e) => { e.stopPropagation(); toggleWalkOrbit(); });
   syncWalkOrbitUI();
-  const roleBtn = $('#walkRoleBtn'), roleClose = $('#walkRoleClose'), rolePanel = $('#walkRolePanel');
   const qBtn = $('#walkQuestBtn'), qClose = $('#walkQuestClose'), qPanel = $('#walkQuestPanel');
   const rb = $('#walkRouteBtn'), rc = $('#walkRouteClose'), rp = $('#walkRoutePanel');
   const sb = $('#walkStampBtn'), sc = $('#walkStampClose'), sp = $('#walkStampPanel');
-  const closeAllWalkPanels = (except = null) => {
-    [rolePanel, qPanel, rp, sp].forEach((el) => { if (el && el !== except) el.hidden = true; });
+  const pkBtn = $('#walkParkourBtn'), pkClose = $('#walkParkourClose'), pkPanel = $('#walkParkourPanel');
+  const helpBtn = $('#walkHelpBtn'), helpClose = $('#walkHelpClose'), helpCard = $('#walkHelpCard');
+  const setWalkHelpOpen = (open) => {
+    if (!helpCard || !helpBtn) return;
+    helpCard.hidden = !open;
+    helpBtn.setAttribute('aria-expanded', String(Boolean(open)));
   };
-  if (roleBtn && rolePanel) roleBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const next = rolePanel.hidden;
-    closeAllWalkPanels(rolePanel);
-    rolePanel.hidden = !next;
-    if (next) renderWalkRoleUI();
-  });
-  if (roleClose && rolePanel) roleClose.addEventListener('click', (e) => { e.stopPropagation(); rolePanel.hidden = true; });
+  window.__setWalkHelpOpen = setWalkHelpOpen;
+  const closeAllWalkPanels = (except = null) => {
+    [qPanel, rp, sp, pkPanel].forEach((el) => { if (el && el !== except) el.hidden = true; });
+    if (except !== helpCard) setWalkHelpOpen(false);
+    if (except && except !== helpCard && window.__dismissModeNotice) window.__dismissModeNotice();
+  };
+
+  const renderParkourPanel = (focusItemId = null) => {
+    if (!pkPanel) return;
+    const pk = parkourSys;
+    const stats = pk ? pk.getHudStats() : { coins: 0, bestCombo: 0, collectedCount: 0, totalItems: PARKOUR_ITEMS.length };
+    const collectedMap = pk ? pk.state.collected : {};
+    if ($('#pkPanelCount')) $('#pkPanelCount').textContent = String(stats.collectedCount);
+    if ($('#pkStatCoins')) $('#pkStatCoins').textContent = String(stats.coins);
+    if ($('#pkStatCombo')) $('#pkStatCombo').textContent = String(stats.bestCombo);
+    if ($('#pkStatProg')) $('#pkStatProg').textContent = `${stats.collectedCount}/${stats.totalItems}`;
+    const cardBtn = $('#pkCardBtn');
+    if (cardBtn) cardBtn.hidden = stats.collectedCount < stats.totalItems;
+    const msEl = $('#pkMilestoneNote');
+    if (msEl) {
+      if (stats.collectedCount >= stats.totalItems) {
+        msEl.textContent = '🏆 18/18 盐外写真全图鉴已集齐！「盐外跑酷全图鉴」朱砂金章已解锁，可一键印在 3:4 纪念明信片上！';
+      } else if (stats.collectedCount >= 12) {
+        msEl.textContent = `🌟 已达成 12 件里程碑（当前 ${stats.collectedCount}/18），再集 ${stats.totalItems - stats.collectedCount} 件即可解锁「盐外跑酷全图鉴」朱砂金章！`;
+      } else if (stats.collectedCount >= 6) {
+        msEl.textContent = `✨ 已达成 6 件里程碑（当前 ${stats.collectedCount}/18），下一个里程碑 12/18，集齐 18 件解锁明信片金章！`;
+      } else {
+        msEl.textContent = '撞破校道与田径场奇趣块，收集 18 件盐外校园记忆；集满 6 / 12 / 18 件解锁里程碑与「盐外跑酷全图鉴」朱砂金章！';
+      }
+    }
+    const tabsEl = $('#pkCatTabs');
+    if (tabsEl) {
+      tabsEl.innerHTML = '';
+      PARKOUR_CATEGORIES.forEach((cat) => {
+        const cnt = cat.id === 'all'
+          ? stats.collectedCount
+          : PARKOUR_ITEMS.filter((it) => it.cat === cat.id && Boolean(collectedMap[it.id])).length;
+        const tot = cat.id === 'all'
+          ? PARKOUR_ITEMS.length
+          : PARKOUR_ITEMS.filter((it) => it.cat === cat.id).length;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = pkActiveCat === cat.id ? 'active' : '';
+        b.textContent = `${cat.label} ${cnt}/${tot}`;
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pkActiveCat = cat.id;
+          renderParkourPanel();
+        });
+        tabsEl.appendChild(b);
+      });
+    }
+    const listEl = $('#pkDexList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    const items = pkActiveCat === 'all' ? PARKOUR_ITEMS : PARKOUR_ITEMS.filter((it) => it.cat === pkActiveCat);
+    let focusNode = null;
+    items.forEach((it) => {
+      const rec = collectedMap[it.id];
+      const got = Boolean(rec);
+      const card = document.createElement('article');
+      card.className = 'pk-dex-card ' + (got ? 'got' : 'locked') + (focusItemId === it.id ? ' highlight' : '');
+      card.dataset.itemId = it.id;
+      if (got) {
+        card.innerHTML = `
+          <div class="pk-card-head">
+            <span class="pk-card-icon">${esc(it.icon)}</span>
+            <strong class="pk-card-title">${esc(it.name)}</strong>
+            <span class="pk-card-rarity">${esc(it.rarity)}${rec.count > 1 ? ` · ×${rec.count}` : ''}</span>
+          </div>
+          <p class="pk-card-desc">${esc(it.desc)}</p>
+          <div class="pk-card-meta"><span>首次拾取：${esc(rec.firstRoad || '校园主干道')}</span><span>✓ 已收录</span></div>`;
+      } else {
+        card.innerHTML = `
+          <div class="pk-card-head">
+            <span class="pk-card-icon">？</span>
+            <strong class="pk-card-title">未发现的盐外记忆</strong>
+            <span class="pk-card-rarity">${esc(it.rarity)}</span>
+          </div>
+          <p class="pk-card-desc">寻宝线索：${esc(it.clue)}</p>
+          <div class="pk-card-meta"><span>撞破对应奇趣块掉落</span><span>未收集</span></div>`;
+      }
+      listEl.appendChild(card);
+      if (focusItemId === it.id) focusNode = card;
+    });
+    if (focusNode) {
+      requestAnimationFrame(() => {
+        try { focusNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+      });
+    }
+  };
+  window.__renderParkourPanel = renderParkourPanel;
+
+  const openParkourPanel = (open = true, focusItemId = null) => {
+    if (!pkPanel) return;
+    if (open) {
+      if (walkOn) ensureParkourSystem();
+      if (focusItemId) pkActiveCat = 'all';
+      closeAllWalkPanels(pkPanel);
+      pkPanel.hidden = false;
+      renderParkourPanel(focusItemId);
+    } else {
+      pkPanel.hidden = true;
+    }
+  };
+  window.__openParkourPanel = openParkourPanel;
+  window.__toggleParkourPanel = () => {
+    if (!pkPanel) return;
+    openParkourPanel(pkPanel.hidden);
+  };
+
+  if (helpBtn && helpCard) {
+    helpBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = helpCard.hidden;
+      if (next) closeAllWalkPanels(helpCard);
+      setWalkHelpOpen(next);
+    });
+  }
+  if (helpClose) helpClose.addEventListener('click', (e) => { e.stopPropagation(); setWalkHelpOpen(false); });
+  if (pkBtn && pkPanel) {
+    pkBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openParkourPanel(pkPanel.hidden);
+    });
+  }
+  if (pkClose && pkPanel) pkClose.addEventListener('click', (e) => { e.stopPropagation(); pkPanel.hidden = true; });
+  if ($('#parkourCollectNotice')) {
+    $('#parkourCollectNotice').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('#parkourCollectNotice').hidden = true;
+      openParkourPanel(true, pkLastCollectedId);
+    });
+  }
+  if ($('#pkFindNearBtn')) {
+    $('#pkFindNearBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pk = ensureParkourSystem();
+      const target = pk.findNearestSpecial(walkPos);
+      if (!target || !target.block) {
+        showWalkToast('当前附近暂无可引导奇趣块，请稍后再试');
+        return;
+      }
+      const blk = target.block;
+      const dist = Math.round(Math.hypot(blk.x - walkPos.x, blk.z - walkPos.z));
+      setActiveNav({ name: `奇趣块 · ${blk.roadName}`, x: blk.x, z: blk.z });
+      walkYawTarget = Math.atan2(blk.x - walkPos.x, blk.z - walkPos.z);
+      if (pkPanel) pkPanel.hidden = true;
+      showWalkToast(`🧭 金线已指向「${blk.roadName}」附近奇趣块（约 ${dist}m）`, 3200);
+    });
+  }
+  if ($('#pkCardBtn')) {
+    $('#pkCardBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      latestPostcardSeal = { title: '盐外跑酷全图鉴', sub: '十八件记忆全收', gold: true };
+      if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true);
+    });
+  }
+  if ($('#pkResetBtn')) {
+    const resetBtn = $('#pkResetBtn');
+    resetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!resetBtn.classList.contains('confirm')) {
+        resetBtn.classList.add('confirm');
+        resetBtn.textContent = '确认重置？';
+        clearTimeout(pkResetConfirmTimer);
+        pkResetConfirmTimer = setTimeout(() => {
+          resetBtn.classList.remove('confirm');
+          resetBtn.textContent = '重置进度';
+        }, 4000);
+        return;
+      }
+      clearTimeout(pkResetConfirmTimer);
+      resetBtn.classList.remove('confirm');
+      resetBtn.textContent = '重置进度';
+      if (parkourSys) parkourSys.resetProgress();
+      renderParkourPanel();
+      showWalkToast('已重置盐外跑酷金币与图鉴进度', 2600);
+    });
+  }
 
   const renderQuestUI = () => {
     const cnt = metNpcs.size;
@@ -7665,6 +7780,7 @@ function teleportWalkSpot(key) {
   walkTarget = null;
   walkMarker.visible = false;
   document.querySelectorAll('#walkSpots button').forEach((b) => b.classList.toggle('active', b.dataset.spot === key));
+  if (walkOn && parkourSys) parkourSys.ensureNearby(walkPos, walkYaw);
 }
 function setShadowQuality(closeMode) {
   const r = closeMode ? 58 : 175;
@@ -7697,13 +7813,6 @@ function setWalk(on, spotKey = null) {
   if (stg) stg.classList.toggle('is-walking', on);
   const joyLbl = $('#walkJoyLbl');
   if (joyLbl) joyLbl.textContent = on ? '漫步' : '移动';
-  const hint = $('#walkHintText');
-  if (hint) {
-    const isTouch = (window.innerWidth <= 760) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
-    hint.textContent = isTouch
-      ? '站定拖动 360° 看人物 · 摇杆长推 2 秒 3× 快走（拐弯不断档）· 点「!」找向导'
-      : '站定拖动 360° 看人物 · WASD 持续 2 秒 3× 快走 · C 切角色 · 空格三连跳';
-  }
   controls.enabled = !on;
   setShadowQuality(on);
   if (on) {
@@ -7712,6 +7821,10 @@ function setWalk(on, spotKey = null) {
     pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
     teleportWalkSpot(spotKey || 'avenue');
     setWalkViewMode(walkThirdPerson);
+    const pk = ensureParkourSystem();
+    pk.setVisible(true, walkPos, walkYaw);
+    pk.ensureNearby(walkPos, walkYaw);
+    if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
     // 桌面端进入漫步自动展开左上角小地图（记录由系统自动打开，退出漫步自动收起；若用户已手动打开则保持！）
     if (window.innerWidth > 760 && !mapOpen) {
       mapAutoOpened = true;
@@ -7724,9 +7837,14 @@ function setWalk(on, spotKey = null) {
     walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
     updateJumpDotsUI();
     walkAnim.move = 0; walkAnim.run = 0; walkAnim.air = 0;
+    if (parkourSys) parkourSys.setVisible(false);
+    clearTimeout(pkCollectNoticeTimer);
+    if ($('#parkourCombo')) $('#parkourCombo').hidden = true;
+    if ($('#parkourCollectNotice')) $('#parkourCollectNotice').hidden = true;
+    if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
     if (window.__resetWalkJoy) window.__resetWalkJoy();
     setActiveNav(null);
-    ['#walkRolePanel', '#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkNpcModal'].forEach((sel) => {
+    ['#walkQuestPanel', '#walkRoutePanel', '#walkStampPanel', '#walkParkourPanel', '#walkNpcModal'].forEach((sel) => {
       if ($(sel)) $(sel).hidden = true;
     });
     npcCurrentAutoId = null;
@@ -7778,9 +7896,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (walkOn) {
     if (e.code === 'Space') { e.preventDefault(); triggerWalkJump(); return; }
+    if (e.code === 'KeyB') { if (window.__toggleParkourPanel) window.__toggleParkourPanel(); return; }
     if (e.code === 'KeyV') { setWalkViewMode(!walkThirdPerson); return; }
     if (e.code === 'KeyC') { cycleWalkRole(); return; }
-    if (e.code === 'KeyQ') { const qp = $('#walkQuestPanel'); if (qp) { const n = qp.hidden; ['#walkRolePanel', '#walkRoutePanel', '#walkStampPanel'].forEach((s) => { if ($(s)) $(s).hidden = true; }); qp.hidden = !n; if (n && window.__renderQuestUI) window.__renderQuestUI(); } return; }
+    if (e.code === 'KeyQ') { const qp = $('#walkQuestPanel'); if (qp) { const n = qp.hidden; ['#walkRoutePanel', '#walkStampPanel', '#walkParkourPanel'].forEach((s) => { if ($(s)) $(s).hidden = true; }); if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false); qp.hidden = !n; if (n && window.__renderQuestUI) window.__renderQuestUI(); } return; }
     if (e.code === 'Escape') { setWalk(false); return; }
   }
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'KeyE'].includes(e.code)) {
@@ -7860,13 +7979,20 @@ function stopDesc(s)  { return (isOldEra ? s.oldDesc : s.newDesc) || s.desc; }
 
 const TOUR_TOTAL_DUR = TOUR_STOPS.reduce((acc, s) => acc + (s.dur || 8.2), 0);
 let modeNoticeTimer = null;
+function setModeNoticeExpanded(expanded) {
+  const card = $('#modeNoticeCard'), pill = $('#modeNoticePill');
+  if (card) card.hidden = !expanded;
+  if (pill) pill.setAttribute('aria-expanded', String(Boolean(expanded)));
+}
 function dismissModeNotice() {
   clearTimeout(modeNoticeTimer);
   modeNoticeTimer = null;
+  setModeNoticeExpanded(false);
   const el = $('#modeNotice');
   if (el) el.hidden = true;
 }
 window.__dismissModeNotice = dismissModeNotice;
+window.__collapseModeNoticeCard = () => setModeNoticeExpanded(false);
 
 function getCampusMode() {
   return walkOn ? 'walk' : (tourOn ? 'tour' : 'overview');
@@ -7914,9 +8040,11 @@ function finishTourToWalk() {
   setWalk(true, 'avenue');
   const notice = $('#modeNotice');
   if (notice) {
+    // 导览播完默认只露缩小半透明「!」边角胶囊，绝不自动展开大卡挡视线
+    setModeNoticeExpanded(false);
     notice.hidden = false;
     clearTimeout(modeNoticeTimer);
-    modeNoticeTimer = setTimeout(dismissModeNotice, 12000);
+    modeNoticeTimer = setTimeout(dismissModeNotice, 18000);
   }
 }
 function updateTourProgressBar() {
@@ -8016,14 +8144,30 @@ document.querySelectorAll('#campusModeGroup .mode-btn').forEach((btn) => {
     if (targetMode !== getCampusMode()) switchCampusMode(targetMode);
   });
 });
-if ($('#modeNoticeClose')) $('#modeNoticeClose').addEventListener('click', dismissModeNotice);
-if ($('#noticeKeepWalk')) $('#noticeKeepWalk').addEventListener('click', dismissModeNotice);
+if ($('#modeNoticePill')) {
+  $('#modeNoticePill').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const card = $('#modeNoticeCard');
+    const next = card ? card.hidden : false;
+    setModeNoticeExpanded(next);
+    if (next) {
+      clearTimeout(modeNoticeTimer);
+      modeNoticeTimer = null;
+    }
+  });
+}
+if ($('#modeNoticeClose')) $('#modeNoticeClose').addEventListener('click', (e) => { e.stopPropagation(); dismissModeNotice(); });
+if ($('#noticeKeepWalk')) $('#noticeKeepWalk').addEventListener('click', (e) => { e.stopPropagation(); dismissModeNotice(); });
 document.querySelectorAll('#modeNotice [data-switch]').forEach((btn) => {
   btn.addEventListener('click', () => switchCampusMode(btn.dataset.switch));
 });
 document.addEventListener('pointerdown', (e) => {
-  const notice = $('#modeNotice');
-  if (notice && !notice.hidden && !notice.contains(e.target)) dismissModeNotice();
+  const card = $('#modeNoticeCard'), notice = $('#modeNotice');
+  if (card && !card.hidden && notice && !notice.contains(e.target)) setModeNoticeExpanded(false);
+  const helpCard = $('#walkHelpCard'), helpBtn = $('#walkHelpBtn');
+  if (helpCard && !helpCard.hidden && !helpCard.contains(e.target) && (!helpBtn || !helpBtn.contains(e.target))) {
+    if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
+  }
 }, true);
 
 /* ---------- [13] 校园回忆弹幕（接地气、有梗、有温度的盐外校友真实大白话，仅占顶 2 排与底 2 排半透明飘过，中间 3D 视野 100% 不挡！） ---------- */
@@ -8263,6 +8407,7 @@ canvas.addEventListener('pointermove', (e) => {
         walkYawTarget -= dx * sens;
       }
       walkPitchTarget = Math.max(-0.42, Math.min(0.56, walkPitchTarget - dy * sens * 0.85));
+      walkLookManualUntil = performance.now() + 3500;
     }
     return;
   }
@@ -9908,6 +10053,8 @@ function animate(now) {
     // 持续移动满 2.0 秒触发 3× 快走（解除同向限制：任意拐弯、急转、180° 掉头均不断档；电脑键盘换键留 0.16s 宽限期）
     const joyElRef = $('#walkJoystick'), sprintChipRef = $('#walkSprintChip');
     if (inMag > 0.35) {
+      if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
+      if (window.__collapseModeNoticeCard) window.__collapseModeNoticeCard();
       if (walkJoy.holdStartAt <= 0) walkJoy.holdStartAt = now;
       walkJoy.holdSec = (now - walkJoy.holdStartAt) * 0.001;
       walkJoy.releaseSec = 0;
@@ -9952,7 +10099,9 @@ function animate(now) {
       walkPos.x = res.x; walkPos.z = res.z;
       if (usingJoy && !walkOrbit) {
         if (!walkDragged && Math.abs(walkJoy.x) > 0.14) walkYawTarget -= walkJoy.x * 1.42 * dt;
-        if (!walkDragged) walkPitchTarget += (-0.12 - walkPitchTarget) * Math.min(1, dt * 3.8);
+      }
+      if (!walkDragged && !walkOrbit && walkThirdPerson && now > walkLookManualUntil) {
+        walkPitchTarget += (-0.18 - walkPitchTarget) * Math.min(1, dt * 3.8);
       }
     } else if (walkTarget) {
       const dx = walkTarget.x - walkPos.x, dz = walkTarget.z - walkPos.z;
@@ -10057,13 +10206,17 @@ function animate(now) {
       );
     }
 
-    // 漫步相机：支持 360° 环绕人物视角与「↻ 绕一圈」近景特写，同时严格兼容 5 处长廊限高与防穿墙回拉！
+    // 校园跑酷引擎逐帧更新（金币磁吸拾取、3 种奇趣块爆裂、3D 掉落与 18 件图鉴同步）
+    if (parkourSys) parkourSys.update(dt, walkPos, walkJump.y);
+
+    // 漫步/跑酷相机：室外采用更通透的高位第三人称俯视，严格保留 5 处长廊限高与「↻ 绕一圈」近景特写及第一视角！
     const cp = Math.cos(walkPitch);
     if (walkThirdPerson) {
       const eb = walkJoy.elevBlend;
+      const sprintRatio = walkAnim.run;
       const focus = walkOrbit?.focus || 0;
       const camYaw = walkYaw + (walkOrbit?.angle || 0);
-      let camBack = THREE.MathUtils.lerp(5.0 + eb * 1.45, 2.55, focus);
+      let camBack = THREE.MathUtils.lerp(6.1 + eb * 1.85 + sprintRatio * 0.65, 2.55, focus);
       const backDirX = -Math.sin(camYaw), backDirZ = -Math.cos(camYaw);
       for (let t = 1.0; t >= 0.35; t -= 0.15) {
         if (!isWalkBlocked(walkPos.x + backDirX * camBack * t, walkPos.z + backDirZ * camBack * t, 0.35)) {
@@ -10079,14 +10232,14 @@ function animate(now) {
       }
       const camX = walkPos.x + backDirX * camBack;
       const camZ = walkPos.z + backDirZ * camBack;
-      const baseCamY = Math.max(2.05, (3.32 + eb * 1.45) - Math.sin(walkPitch) * 2.0) + walkJump.y * 0.72;
+      const baseCamY = Math.max(2.45, (4.55 + eb * 1.65 + sprintRatio * 0.55) - Math.sin(walkPitch) * 2.2) + walkJump.y * 0.80;
       const focusCamY = Math.max(1.48 + lift, 1.92 + lift - Math.sin(walkPitch) * 1.25) + walkJump.y * 0.85;
       let camY = THREE.MathUtils.lerp(baseCamY, focusCamY, focus);
       if (underCover) camY = Math.min(camY, 2.72 + lift);
       _walkEye.set(camX, camY, camZ).applyMatrix4(campus.matrixWorld);
-      const lookFarX = walkPos.x + Math.sin(camYaw) * (8.6 + eb * 2.5);
+      const lookFarX = walkPos.x + Math.sin(camYaw) * (9.2 + eb * 2.5);
       const lookFarY = (1.68 - eb * 0.18) + Math.sin(walkPitch) * 6.0 + walkJump.y * 0.85;
-      const lookFarZ = walkPos.z + Math.cos(camYaw) * (8.6 + eb * 2.5);
+      const lookFarZ = walkPos.z + Math.cos(camYaw) * (9.2 + eb * 2.5);
       _walkLook.set(
         THREE.MathUtils.lerp(lookFarX, walkPos.x, focus),
         THREE.MathUtils.lerp(lookFarY, 1.54 + lift + walkJump.y, focus),
@@ -10281,6 +10434,8 @@ function animate(now) {
   }
   if (q.get('view') && ['campus', 'timeline', 'places', 'history', 'alumni'].includes(q.get('view'))) {
     showView(q.get('view'));
+  } else if (q.get('album')) {
+    showView('alumni');
   }
   if (q.get('t')) simMin = Math.max(435, Math.min(1349, Number(q.get('t')) || 435));
   if (q.get('era') === 'new') setEra(false);
@@ -10382,6 +10537,22 @@ window.__yanwaiDebug = {
   getSoccerState: () => ({ ball: [Number(soccerMatch.bx.toFixed(2)), Number(soccerMatch.by.toFixed(2)), Number(soccerMatch.bz.toFixed(2))], mode: soccerMatch.mode, carrier: soccerMatch.carrier, players: soccerPlayers.map((p) => ({ x: Number(p.sX.toFixed(2)), z: Number(p.sZ.toFixed(2)), yaw: Number(p.sYaw.toFixed(2)), pos: p.sPos })) }),
   getDormRoadPeople: () => students.filter((s) => s.role === 'dorm').map((s) => ({ x: Number(s.g.position.x.toFixed(2)), z: Number(s.g.position.z.toFixed(2)), blocked: isWalkBlocked(s.g.position.x, s.g.position.z, 0.34, false) })),
   isBlocked: (x, z) => isWalkBlocked(x, z),
+  isStaticBlockedAnyEra: (x, z, pad = 0.36) => isStaticBlockedAnyEra(x, z, pad),
+  isLowCorridorCanopy: (x, z, pad = 0.6) => isLowCorridorCanopy(x, z, pad),
+  openContribute: (opts) => openSiteContribute(opts),
+  openDisclaimer: (open = true) => { if (window.__yanwaiSetDisclaimer) window.__yanwaiSetDisclaimer(open); },
+  hasParkour: () => Boolean(parkourSys),
+  getParkourStats: () => parkourSys ? parkourSys.getHudStats() : null,
+  auditParkour: () => parkourSys ? parkourSys.audit() : null,
+  findNearestSpecial: () => parkourSys ? parkourSys.findNearestSpecial(walkPos) : null,
+  getParkourEntities: () => parkourSys ? {
+    coins: parkourSys.coinGroups.flatMap((g) => g.coins.filter((c) => !c.collected).map((c) => ({ x: c.x, y: c.y, z: c.z, offsetY: c.offsetY, big: c.big }))),
+    blocks: parkourSys.specialBlocks.filter((b) => !b.collected).map((b) => ({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, offsetY: b.offsetY, roadName: b.roadName })),
+    activeDrops: parkourSys.activeDrops.length,
+    burstParticles: parkourSys.burstParticles.length,
+  } : null,
+  openParkourDex: (open = true, focusItemId = null) => { if (window.__openParkourPanel) window.__openParkourPanel(open, focusItemId); },
+  resetParkour: () => { if (parkourSys) { parkourSys.resetProgress(); if (window.__renderParkourPanel) window.__renderParkourPanel(); } },
   setSimDay: (d) => { simDay = d; },
   setMapOpen: (on) => setMapOpen(on, true),
   setNavGoal: (name, x, z) => setActiveNav(name ? { name, x, z } : null),
@@ -10624,6 +10795,7 @@ window.__yanwaiDebug = {
 
   // 微信与手机/桌面浏览器最强自动播放兼容（进站立即尝试 + 微信 WeixinJSBridgeReady 自动播 + 任意首次触碰/点击/按键/滚轮捕获即刻响起！）
   window.__yanwaiBgmMuted = () => bgmMuted || bgmUserPaused || !bgmPlaying;
+  window.__yanwaiSoundMuted = () => bgmMuted;
   function tryAutoStart(e) {
     if (thunderAudioCtx && thunderAudioCtx.state === 'suspended') { try { thunderAudioCtx.resume(); } catch {} }
     if (bgmUserPaused || bgmMuted || bgmPlaying) return;
@@ -10881,7 +11053,7 @@ window.__yanwaiDebug = {
       ctx.fillText(clk, 828 - tw + 14, 191);
       ctx.restore();
     }
-    const sealInfo = latestPostcardSeal || (unlockedStamps.size > 0 ? (() => {
+    const sealInfo = latestPostcardSeal || readSavedParkourFullSeal() || (unlockedStamps.size > 0 ? (() => {
       const lastId = [...unlockedStamps][unlockedStamps.size - 1];
       const st = WALK_STAMPS.find((s) => s.id === lastId);
       return st ? { title: st.title, sub: st.sub } : null;
@@ -10891,19 +11063,20 @@ window.__yanwaiDebug = {
       ctx.translate(772, 616);
       ctx.rotate(-0.18);
       ctx.fillStyle = sealInfo.gold ? 'rgba(255, 248, 224, 0.94)' : 'rgba(255, 250, 242, 0.86)';
-      ctx.beginPath(); ctx.arc(0, 0, sealInfo.gold ? 52 : 48, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, sealInfo.gold ? 54 : 48, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = sealInfo.gold ? '#C8921E' : '#B8392C';
       ctx.lineWidth = sealInfo.gold ? 3.8 : 3;
-      ctx.beginPath(); ctx.arc(0, 0, sealInfo.gold ? 48 : 44, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, sealInfo.gold ? 50 : 44, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#B8392C';
       ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(0, 0, sealInfo.gold ? 41 : 37, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, sealInfo.gold ? 43 : 37, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = '#B8392C';
       ctx.textAlign = 'center';
-      ctx.font = '700 16px "YanwaiSerif", serif';
-      ctx.fillText(sealInfo.title.slice(0, 5), 0, -2);
-      ctx.font = '400 13px "YanwaiWenKai", serif';
-      ctx.fillText(sealInfo.sub.slice(0, 6), 0, 18);
+      const titleStr = String(sealInfo.title || '').slice(0, 7);
+      ctx.font = titleStr.length > 5 ? '700 12.5px "YanwaiSerif", serif' : '700 16px "YanwaiSerif", serif';
+      ctx.fillText(titleStr, 0, -2);
+      ctx.font = '400 12px "YanwaiWenKai", serif';
+      ctx.fillText(String(sealInfo.sub || '').slice(0, 7), 0, 18);
       ctx.restore();
     }
 
@@ -11030,6 +11203,24 @@ window.__yanwaiDebug = {
     });
   }
   window.__yanwaiOpenPostcard = openCardModal;
+}
+
+/* ---------- [18] 页脚补图建校与独立免责声明弹窗绑定 ---------- */
+{
+  const dModal = $('#disclaimerModal');
+  const dClose = $('#disclaimerCloseBtn');
+  const setDisclaimerOpen = (open) => {
+    if (!dModal) return;
+    dModal.classList.toggle('open', Boolean(open));
+    dModal.setAttribute('aria-hidden', String(!open));
+  };
+  window.__yanwaiSetDisclaimer = setDisclaimerOpen;
+  if ($('#footerDisclaimerBtn')) $('#footerDisclaimerBtn').addEventListener('click', () => setDisclaimerOpen(true));
+  document.querySelectorAll('.js-open-disclaimer').forEach((b) => b.addEventListener('click', () => setDisclaimerOpen(true)));
+  if (dClose) dClose.addEventListener('click', () => setDisclaimerOpen(false));
+  if (dModal) dModal.addEventListener('click', (e) => { if (e.target === dModal) setDisclaimerOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dModal?.classList.contains('open')) setDisclaimerOpen(false); });
+  if ($('#footerContributeBtn')) $('#footerContributeBtn').addEventListener('click', () => openSiteContribute({ tab: 'model' }));
 }
 
 resize();

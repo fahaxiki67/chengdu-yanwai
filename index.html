@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=50" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=50" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=51" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=51" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=51">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -35,7 +35,7 @@
           <button type="submit" class="btn-soft">搜索</button>
         </form>
         <button id="favNavBtn" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
-        <a id="submitPhotoBtn" class="btn-soft btn-submit" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener" title="分享你珍藏的盐外老照片">投稿老照片</a>
+        <button id="submitPhotoBtn" type="button" class="btn-soft btn-submit" title="补拍 3D 校园实景或投稿盐外老照片">📷 补图 / 投稿</button>
         <button id="themeBtn" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
       </div>
     </div>
@@ -143,25 +143,58 @@
         </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
-            <span id="walkHintText" class="walk-hint">站定拖动 360° 看人物 · 摇杆/WASD 持续 2 秒触发 3× 快走（拐弯不断档）· 空格三连跳</span>
+            <button id="walkHelpBtn" type="button" class="walk-bang-btn" aria-expanded="false" aria-controls="walkHelpCard" title="点击展开漫步与跑酷操作说明"><span class="bang-dot">!</span><span class="bang-txt">操作</span></button>
             <div class="walk-top-btns">
+              <button id="walkParkourBtn" type="button" class="walk-mini-btn walk-parkour-btn" title="查看盐外校园跑酷金币与 18 件写真图鉴（快捷键 B）">🪙 <span id="pkCoinCnt">0</span> · <span id="pkDexCnt">0/18</span></button>
               <button id="walkOrbitBtn" type="button" class="walk-mini-btn walk-orbit-btn" data-state="idle" title="镜头拉近绕人物一周看正脸与穿搭，途中可暂停微调或一键归位">↻ 绕一圈</button>
               <button id="walkQuestBtn" type="button" class="walk-mini-btn" title="查看全校 10 位楼前向导老师与校园寻访彩蛋任务（快捷键 Q）">🎒 寻访 0/10</button>
-              <button id="walkViewBtn" type="button" class="walk-mini-btn" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 切第一视角</button>
+              <button id="walkViewBtn" type="button" class="walk-mini-btn" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
               <button id="walkRouteBtn" type="button" class="walk-mini-btn" title="开启盐外怀旧故事路线打卡">🧭 路线</button>
               <button id="walkStampBtn" type="button" class="walk-mini-btn" title="查看 6 枚地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
           </div>
 
-          <!-- 右侧折叠式 8 位漫步角色选择面板（3男生 + 3女生裙装长发 + 2老师慢步） -->
-          <div id="walkRolePanel" class="walk-side-panel walk-role-panel" hidden>
-            <div class="walk-panel-head">
-              <strong>🧑 选择漫步角色</strong>
-              <button id="walkRoleClose" type="button" class="walk-panel-x" aria-label="关闭角色面板">✕</button>
+          <!-- 默认收起在顶栏「!」中的缩小半透明操作说明轻卡（绝不自动弹出挡视线） -->
+          <div id="walkHelpCard" class="walk-bang-card walk-help-card" hidden>
+            <div class="walk-bang-card-head">
+              <strong>漫步与跑酷说明</strong>
+              <button id="walkHelpClose" type="button" class="walk-panel-x" aria-label="收起操作说明">✕</button>
             </div>
-            <p class="walk-panel-note">支持 8 位盐外造型实时切换与四季换装；老师步速更稳重从容（学生 0.58×），视角略高。</p>
-            <div id="walkRoleBody" class="walk-role-body"></div>
+            <ul class="walk-help-list">
+              <li><b>移动与 3× 快走</b>：摇杆或 WASD 持续移动满 2 秒触发 3× 快走，任意拐弯不断档</li>
+              <li><b>三连跳与跑酷</b>：空格或右下角按钮可三连跳；拾取金币、撞破奇趣块集齐 18 件盐外图鉴</li>
+              <li><b>360° 观人物</b>：站定拖动环视穿搭，或点「↻ 绕一圈」近景绕拍</li>
+              <li><b>快捷键</b>：<code>B</code> 跑酷图鉴 · <code>V</code> 切换视角 · <code>C</code> 切换角色 · <code>M</code> 小地图 · <code>P</code> 拍照集章</li>
+            </ul>
+          </div>
+
+          <!-- 跑酷连击右上角极小半透明微标 & 顶部边角缩小半透明「!」奇趣块拾取提示条 -->
+          <div id="parkourCombo" class="parkour-combo" aria-live="polite" hidden></div>
+          <button id="parkourCollectNotice" type="button" class="parkour-collect-pill" aria-live="polite" hidden>
+            <span class="bang-dot">!</span>
+            <span id="parkourCollectText"></span>
+          </button>
+
+          <!-- 右侧折叠式 18 件盐外校园跑酷写真图鉴抽屉 -->
+          <div id="walkParkourPanel" class="walk-side-panel walk-parkour-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🪙 盐外跑酷图鉴（<span id="pkPanelCount">0</span>/18）</strong>
+              <button id="walkParkourClose" type="button" class="walk-panel-x" aria-label="关闭跑酷图鉴">✕</button>
+            </div>
+            <div class="pk-summary-bar">
+              <div class="pk-stat"><span>累计金币</span><strong id="pkStatCoins">0</strong></div>
+              <div class="pk-stat"><span>最高连击</span><strong id="pkStatCombo">0</strong></div>
+              <div class="pk-stat"><span>收集进度</span><strong id="pkStatProg">0/18</strong></div>
+            </div>
+            <div id="pkMilestoneNote" class="pk-milestone-note">撞破校道与田径场奇趣块，收集 18 件盐外校园记忆；集满 6/12/18 件解锁里程碑与「盐外跑酷全图鉴」朱砂金章！</div>
+            <div class="pk-actions-row">
+              <button id="pkFindNearBtn" type="button" class="walk-act-btn">🧭 去找附近奇趣块</button>
+              <button id="pkCardBtn" type="button" class="walk-act-btn alt" hidden>🪪 领全图鉴明信片</button>
+              <button id="pkResetBtn" type="button" class="walk-mini-pill pk-reset-btn">重置进度</button>
+            </div>
+            <div id="pkCatTabs" class="pk-cat-tabs" role="group" aria-label="按分类筛选盐外图鉴"></div>
+            <div id="pkDexList" class="pk-dex-list"></div>
           </div>
 
           <!-- 右侧折叠式 10 位楼前向导 NPC 校园寻访彩蛋任务面板 -->
@@ -261,15 +294,21 @@
           <span class="walk-jump-txt">跳跃</span>
           <span class="walk-jump-dots" id="walkJumpDots"><i></i><i></i><i></i></span>
         </button>
-        <!-- 自动导览播完第 9 站平滑切入自由漫游时的暖纸轻提示卡（点画布/推摇杆/按键自动收起） -->
+        <!-- 自动导览播完平滑切入自由漫游时的缩小半透明「!」提示胶囊（默认收起零挡屏，点「!」才在边角展开轻卡） -->
         <div id="modeNotice" class="mode-notice" role="status" aria-live="polite" hidden>
-          <button id="modeNoticeClose" type="button" class="mode-notice-x" aria-label="关闭提示">✕</button>
-          <strong>已进入自由漫游</strong>
-          <p>用摇杆或 WASD 移动，长按 2 秒触发 3× 快走（拐弯不断档），站定拖动可 360° 看人物；随时可在上方切换模式。</p>
-          <div class="mode-notice-actions">
-            <button type="button" id="noticeToOverview" data-switch="overview">看校园全景</button>
-            <button type="button" id="noticeReplayTour" data-switch="tour">重播导览</button>
-            <button type="button" id="noticeKeepWalk" class="primary">继续漫游</button>
+          <button id="modeNoticePill" type="button" class="mode-notice-pill" aria-expanded="false" aria-controls="modeNoticeCard" title="导览已结束进入自由漫游，点击展开说明与快捷切换">
+            <span class="bang-dot">!</span>
+            <span>漫游指南</span>
+          </button>
+          <div id="modeNoticeCard" class="mode-notice-card" hidden>
+            <button id="modeNoticeClose" type="button" class="mode-notice-x" aria-label="收起提示">✕</button>
+            <strong>已进入自由漫游</strong>
+            <p>推摇杆或 WASD 逛全校，持续 2 秒触发 3× 快走；空格三连跳吃金币、撞奇趣块收集 18 件盐外记忆。</p>
+            <div class="mode-notice-actions">
+              <button type="button" id="noticeToOverview" data-switch="overview">看全景</button>
+              <button type="button" id="noticeReplayTour" data-switch="tour">重播导览</button>
+              <button type="button" id="noticeKeepWalk" class="primary">知道了</button>
+            </div>
           </div>
         </div>
         <div id="loading">正在还原盐外校园…</div>
@@ -376,7 +415,7 @@
         <span id="compareLabelRight" class="compare-tag right">2019 · 三开间牌坊与樱花夹道</span>
         <input id="compareRange" class="compare-range" type="range" min="4" max="96" value="50" aria-label="左右拖动对比昔日盐外与今日盐外">
       </div>
-      <p id="compareTip" class="compare-tip">左右拖动中间滑块，一眼跨越昔日盐外与今日盐外；欢迎校友通过右上角「投稿老照片」补充更多无水印旧照与下沉图书馆外景实拍。</p>
+      <p id="compareTip" class="compare-tip">左右拖动中间滑块，一眼跨越昔日盐外与今日盐外；欢迎校友通过右上角「📷 补图 / 投稿」补充更多无水印旧照与下沉图书馆外景实拍。</p>
     </div>
 
     <div class="hist-subhead">
@@ -414,47 +453,91 @@
       <article class="hist-card">
         <h3>校友共建 · 老照片征集</h3>
         <p class="hist-card-text">本站共收录 8,374 张校园照片（涵盖 2002–2026 年），仍持续向各届校友征集无水印老校门、露天泳池、下沉图书馆外景、宿舍食堂与毕业老照片。</p>
-        <p class="hist-card-note"><a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">点此进入校友老照片投稿通道 →</a>（仅管理员审核入库，不直接公开）</p>
+        <p class="hist-card-note"><a id="historyContributeLink" class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">点此进入校友补图 / 老照片投稿通道 →</a>（仅管理员审核入库，不直接公开）</p>
       </article>
     </div>
   </section>
 
-  <!-- 同学回忆 · 校友老合照拍立得回忆墙（公开柔光封面 + 校友暗号查看原照） -->
+  <!-- 同学回忆 · 多学段多班级独立暗号暗房大厅 -->
   <section id="view-alumni" class="view">
     <div class="section-head alumni-head">
-      <h2>🎞 同学寄来 · 校友回忆墙</h2>
-      <p>老同学寄来的盐外珍藏合照 · 点击拍立得可翻面读同学录寄语</p>
+      <h2>🎞 同学回忆 · 多学段班级暗房大厅</h2>
+      <p>从美乐幼儿园、盐外附小到初高中与社团宿舍 · 每个班级拥有各自独立暗号，互不相通</p>
     </div>
 
-    <div class="alumni-vault-bar" id="alumniVaultBar">
-      <div class="alumni-vault-info">
-        <div class="alumni-vault-title">
-          <span class="alumni-lock-badge" id="alumniLockBadge">🔒 校友专属</span>
-          <strong>输入校友暗号，翻看清晰原照</strong>
+    <!-- 大厅视图：多阶段筛选、搜索、创建本班相册与导入回忆包 -->
+    <div id="alumniLobbyView" class="alumni-lobby-view">
+      <div class="alumni-lobby-hero">
+        <div class="alumni-lobby-hero-text">
+          <strong>🔐 一班一暗号，同学间本地加密守护肖像隐私</strong>
+          <p>每个班级都可由同学发起创建、自己约定本班专属暗号，照片在本机浏览器自动压制不可逆水彩柔光封面并加密打包，解锁本班后其他班级仍保持各自独立上锁。</p>
         </div>
-        <p class="alumni-vault-desc" id="alumniVaultDesc">
-          考虑到同学与恩师的肖像隐私，老合照在公开页默认做了柔光遮挡；输入同学群里约定的六字暗号，就能看清当年那些熟悉的面孔啦。
-        </p>
+        <div class="alumni-lobby-actions">
+          <button id="alumniOpenCreateBtn" type="button" class="alumni-btn-primary">✨ 创建我们班的回忆相册</button>
+          <button id="alumniImportPackBtn" type="button" class="alumni-btn-soft">📂 导入本班回忆包</button>
+          <input id="alumniPackFileInput" type="file" accept=".json,.ywclass.json,application/json" hidden>
+        </div>
       </div>
-      <form id="alumniUnlockForm" class="alumni-unlock-form">
-        <input id="alumniPassInput" type="text" inputmode="text" lang="zh-CN" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="输入校友群里的六字暗号…" aria-label="输入盐外校友暗号">
-        <button id="alumniUnlockBtn" type="submit" class="alumni-btn-primary">🔑 查看原照</button>
-        <button id="alumniToggleBlurBtn" type="button" class="alumni-btn-soft" hidden>🌫 切回柔光</button>
-        <button id="alumniLockBtn" type="button" class="alumni-btn-soft" hidden>🔒 重新上锁</button>
-      </form>
-      <div id="alumniStatusMsg" class="alumni-status-msg" aria-live="polite"></div>
+
+      <div class="alumni-filter-bar">
+        <div id="alumniStageTabs" class="alumni-stage-tabs" role="group" aria-label="按学段筛选班级回忆"></div>
+        <div class="alumni-search-wrap">
+          <input id="alumniSearchInput" type="search" placeholder="搜届别、班级或发起人，如：2004、初2007" aria-label="搜索班级回忆相册">
+        </div>
+      </div>
+
+      <div id="alumniLobbyMsg" class="alumni-status-msg alumni-lobby-msg" role="status" aria-live="polite"></div>
+      <div id="alumniAlbumGrid" class="alumni-album-grid" aria-label="各学段班级回忆相册列表"></div>
+
+      <div class="alumni-contrib-card">
+        <div class="alumni-contrib-body">
+          <strong>📮 你相册里也有盐外班级老合照吗？</strong>
+          <p>欢迎为你所在的那一届、那一班创建独立暗号回忆相册，或把珍藏的操场、教室、寝室老照片投稿入库。本站纯属校友公益留念、严禁商用；如老合照中有你不愿展示的身影，请随时通过收集表或站长通道告知，核实后第一时间撤除。</p>
+        </div>
+        <div class="alumni-contrib-actions">
+          <button id="alumniBottomCreateBtn" type="button" class="alumni-btn-primary">✨ 创建我们班的回忆相册</button>
+          <a id="alumniContribFormLink" class="alumni-btn-soft" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">📮 补图 / 投稿单张老照 →</a>
+        </div>
+      </div>
     </div>
 
-    <div id="alumniWall" class="alumni-wall" aria-label="校友老合照拍立得墙"></div>
+    <!-- 班级详情视图：本班独立暗号解锁 + 拍立得翻转回忆墙 -->
+    <div id="alumniDetailView" class="alumni-detail-view" hidden>
+      <div class="alumni-detail-head">
+        <div class="alumni-detail-left">
+          <button id="alumniBackLobbyBtn" type="button" class="alumni-btn-soft">← 返回全部班级</button>
+          <div class="alumni-detail-titles">
+            <h3 id="alumniDetailTitle">班级回忆相册</h3>
+            <p id="alumniDetailSub" class="alumni-detail-sub"></p>
+          </div>
+        </div>
+        <div class="alumni-detail-actions">
+          <button id="alumniCopyShareBtn" type="button" class="alumni-btn-soft">🔗 复制本班直达链接</button>
+          <button id="alumniExportLocalBtn" type="button" class="alumni-btn-soft" hidden>💾 导出加密包</button>
+          <button id="alumniRemoveLocalBtn" type="button" class="alumni-btn-soft alumni-btn-danger" hidden>🗑 移除本机导入</button>
+        </div>
+      </div>
 
-    <div class="alumni-contrib-card">
-      <div class="alumni-contrib-body">
-        <strong>📮 你相册里也有盐外老合照吗？</strong>
-        <p>欢迎把珍藏的班级毕业照、操场合影、社团或寝室旧照寄来上墙！投稿时可注明是否仅限校友暗号查看。如上方老合照中有你不愿展示的身影，请随时通过通道留言，核实后第一时间撤除。</p>
+      <div class="alumni-vault-bar" id="alumniVaultBar">
+        <div class="alumni-vault-info">
+          <div class="alumni-vault-title">
+            <span class="alumni-lock-badge" id="alumniLockBadge">🔒 本班独立暗号锁</span>
+            <strong>输入本班暗号，翻看清晰原照</strong>
+          </div>
+          <p class="alumni-vault-desc" id="alumniVaultDesc">
+            本相册由本班同学独立加密，与其他届、其他班暗号互不相通；点击拍立得可翻面读同学录寄语。
+          </p>
+        </div>
+        <form id="alumniUnlockForm" class="alumni-unlock-form">
+          <input id="alumniPassInput" type="text" inputmode="text" lang="zh-CN" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="输入本班专属暗号…" aria-label="输入本班专属暗号">
+          <button id="alumniUnlockBtn" type="submit" class="alumni-btn-primary">🔑 查看原照</button>
+          <button id="alumniToggleBlurBtn" type="button" class="alumni-btn-soft" hidden>🌫 切回柔光</button>
+          <button id="alumniLockBtn" type="button" class="alumni-btn-soft" hidden>🔒 重新上锁</button>
+        </form>
+        <div id="alumniStatusMsg" class="alumni-status-msg" aria-live="polite"></div>
       </div>
-      <div class="alumni-contrib-actions">
-        <a class="alumni-btn-primary" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">寄一张老合照上墙 →</a>
-      </div>
+
+      <div id="alumniWall" class="alumni-wall" aria-label="本班老合照拍立得墙"></div>
     </div>
   </section>
 
@@ -482,7 +565,7 @@
   <div id="drawerGrid" class="drawer-grid"></div>
   <button id="drawerMore" class="btn-more">加载更多</button>
   <div class="drawer-foot">
-    <a class="drawer-submit" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">有这里的校园老照片？点此投稿补充 →</a>
+    <a class="drawer-submit" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">有这里的校园老照片？点此补图 / 投稿 →</a>
   </div>
 </aside>
 
@@ -560,11 +643,42 @@
   </div>
 </div>
 
+<!-- 盐外公益免责声明与联系站长弹窗 -->
+<div id="disclaimerModal" class="card-modal" aria-hidden="true" role="dialog" aria-label="成都盐外 · 时光影集免责声明与联系站长">
+  <div class="card-dialog disclaimer-dialog">
+    <div class="card-dialog-head">
+      <div>
+        <h3>免责声明 · 版权说明与联系站长</h3>
+        <p>成都市盐道街中学外语学校校友自发公益留念 · 非学校官网 · 严禁商用</p>
+      </div>
+      <button id="disclaimerCloseBtn" type="button" class="btn-icon" aria-label="关闭">✕</button>
+    </div>
+    <div class="disclaimer-body">
+      <section class="disclaimer-sec">
+        <h4>一、公益性质与严禁商用声明</h4>
+        <p>本站由成都盐外校友自发公益制作，仅用于成都市盐道街中学外语学校师生及校友怀念母校、校园风貌留念与非营利交流，<strong>非成都市盐道街中学外语学校官方网站</strong>，不收取任何费用。<strong>严禁任何个人或机构将本站代码、3D 建模画面、图片、音视频等内容用于商业用途、付费传播或盈利活动。</strong></p>
+      </section>
+      <section class="disclaimer-sec">
+        <h4>二、图文、3D 建模参考与音乐版权归属</h4>
+        <p>站内校园历史照片、实景影像及 3D 校园建模所参考的建筑外观、航拍视角、地图与图文资料，部分整理自学校官方微信公众号及网络公开资料；背景轻音乐及所有图文、摄影、设计素材版权均归<strong>成都市盐道街中学外语学校及原作者/权利人所有</strong>。站内 3D 校园模型系基于公开资料所做的公益示意与艺术还原，不作为官方测绘或权威依据。</p>
+      </section>
+      <section class="disclaimer-sec">
+        <h4>三、侵权 / 异议速删与联系站长</h4>
+        <p>如站内任何图文、3D 模型参考、音频或同学合影涉及版权、肖像权、隐私或展示不当，请通过以下任一通道告知，核实后将第一时间配合修改、补充署名或删除下架：</p>
+        <div class="disclaimer-links">
+          <a class="alumni-btn-primary" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">📮 盐外投稿与联系收集表（主通道）→</a>
+          <a class="alumni-btn-soft" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">💬 GitHub 仓库留言（备选）→</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <footer class="site-footer">
-  <p class="footer-motto">成都盐外 · 时光影集 · 知而获智，智达高远，修身立德，德识双馨 · <a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">校友老照片投稿 / 联系我们</a></p>
-  <p class="footer-disclaimer">免责声明：本页面由一位怀念母校的盐外老校友自发制作，纯属公益性质的母校情怀留念与校园风貌宣传，非成都市盐道街中学外语学校官方网站，不作任何商业用途，亦不收取任何费用。站内校园历史照片整理自学校官方微信公众号及网络公开资料，版权归学校及原作者所有；若涉及版权、肖像权或不便公开展示的内容，请通过上方<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">联系与投稿通道</a>告知，核实后将第一时间移除或补充署名。</p>
+  <p class="footer-motto">校友公益留念 · 非学校官网 · 严禁商用 · 图文/3D 建模参考及音乐版权归校方与原作者所有 · <button id="footerContributeBtn" type="button" class="footer-btn-link">补图建校</button> · <button id="footerDisclaimerBtn" type="button" class="footer-btn-link">免责与联系站长</button></p>
+  <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=50"></script>
+<script type="module" src="app.js?v=51"></script>
 </body>
 </html>
