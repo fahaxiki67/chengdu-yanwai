@@ -1,7 +1,7 @@
 // 成都盐外 · 3D 校园跑酷金币收集与 3 种奇趣块爆裂掉落引擎
 // 设计约束：首次进自由漫游惰性创建，冷启/导览/全景 0 内存/0 纹理/0 三角面增量；漫步态 ≤ 5 DrawCalls，0 新增纹理
 import * as THREE from 'three';
-import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=52';
+import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=53';
 
 const STORAGE_KEY = 'yanwai_parkour_v1';
 const _m4 = new THREE.Matrix4();
@@ -44,13 +44,15 @@ function closestSeg2D(px, pz, ax, az, bx, bz) {
 
 export class YanwaiParkourSystem {
   constructor(ctx) {
-    // ctx: { isBlockedAnyEra, groundYAt, isMuted, onHudUpdate, onItemCollected, onComboChange }
+    // ctx: { isBlockedAnyEra, groundYAt, isMuted, onHudUpdate, onItemCollected, onComboChange, onFirstCoin }
     this.isBlockedAnyEra = ctx.isBlockedAnyEra;
     this.groundYAt = ctx.groundYAt;
     this.isMuted = ctx.isMuted || (() => false);
     this.onHudUpdate = ctx.onHudUpdate || (() => {});
     this.onItemCollected = ctx.onItemCollected || (() => {});
     this.onComboChange = ctx.onComboChange || (() => {});
+    this.onFirstCoin = ctx.onFirstCoin || (() => {});
+    this.firstCoinTriggered = false;
 
     this.group = new THREE.Group();
     this.group.name = 'yanwaiParkourSystem';
@@ -128,6 +130,24 @@ export class YanwaiParkourSystem {
       totalItems: PARKOUR_ITEMS.length,
       combo: this.combo,
     };
+  }
+
+  addCoins(amount) {
+    const n = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!n) return this.state.coins;
+    this.state.coins += n;
+    this._saveState();
+    this.onHudUpdate(this.getHudStats(), true);
+    return this.state.coins;
+  }
+
+  spendCoins(amount) {
+    const n = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!n || this.state.coins < n) return false;
+    this.state.coins -= n;
+    this._saveState();
+    this.onHudUpdate(this.getHudStats(), true);
+    return true;
   }
 
   _buildRoadSamplers() {
@@ -783,6 +803,10 @@ export class YanwaiParkourSystem {
     this._playCoinSound(this.combo, coin.big);
     this.onComboChange(this.combo);
     this.onHudUpdate(this.getHudStats(), true);
+    if (!this.firstCoinTriggered) {
+      this.firstCoinTriggered = true;
+      this.onFirstCoin(this.getHudStats());
+    }
   }
 
   // 盐外坐标接口：传入 walkPos（x,z 水平位置）与 walkJumpY（跳跃抬升量）

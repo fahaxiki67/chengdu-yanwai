@@ -1,7 +1,7 @@
 // 成都盐外雕塑级程序化人物模块：统一面向 +Z、脚底精准落于 y=0、全顶点色 0 新增纹理。
 // 覆盖 8 位漫步主角、10 位楼前向导（含远景 40 面代理）、女主角及全校人群共享平滑放样几何。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=52';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=53';
 
 const clothMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 const ivory = 0xfff6e7;
@@ -524,7 +524,7 @@ export function makeFootShadow(radius = 0.42) {
   return mesh;
 }
 
-// 正向 +Z：肩关节绕 X 正转带双臂自然向后斜伸，地面 3× 冲刺切入火影跑前倾姿势
+// 正向 +Z：肩关节绕 X 正转带双臂自然向后斜伸，地面 2× 冲刺切入火影跑前倾姿势
 export function poseWalk(person, phase, move, run, air, flip, clock, coat = false) {
   const { pivot, torso, head, sides, tail, twinTails, hemPivot } = person;
   const stride = Math.sin(phase);

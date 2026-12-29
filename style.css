@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=52") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=53") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=52") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=53") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2513,6 +2513,237 @@ body[data-theme="dark"] .walk-npc-hint { background: rgba(229, 185, 82, 0.16); c
 .walk-npc-modal p { margin: 0 0 6px; font-size: 11.5px; line-height: 1.48; font-family: var(--font-kai); }
 .walk-npc-foot { display: flex; justify-content: flex-end; gap: 5px; }
 
+/* 校园小卖部直买菜单抽屉与轻透胶囊（暖纸 / 暗房双主题） */
+.walk-shop-panel {
+  width: 318px;
+}
+.walk-shop-panel[hidden] { display: none !important; }
+.walk-shop-panel .walk-panel-head > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.shop-bal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(229, 185, 82, 0.22);
+  border: 1px solid rgba(201, 139, 43, 0.42);
+  color: #7D4F0C;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+body[data-theme="dark"] .shop-bal-badge {
+  background: rgba(246, 201, 69, 0.16);
+  border-color: rgba(246, 201, 69, 0.38);
+  color: #F6D26E;
+}
+.shop-welcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(198, 58, 46, 0.09);
+  border: 1px dashed rgba(198, 58, 46, 0.38);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #8E2B22;
+}
+.shop-welcome-banner[hidden] { display: none !important; }
+body[data-theme="dark"] .shop-welcome-banner {
+  background: rgba(217, 94, 77, 0.16);
+  border-color: rgba(235, 130, 114, 0.42);
+  color: #F7C7BE;
+}
+.shop-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.shop-mode-tabs button {
+  border: 1px solid #D8CFC0;
+  background: #FFFDF8;
+  color: #3A342C;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shop-mode-tabs button.active {
+  background: #B84A39;
+  border-color: #B84A39;
+  color: #FFFDF8;
+}
+body[data-theme="dark"] .shop-mode-tabs button {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #E2DACB;
+}
+body[data-theme="dark"] .shop-mode-tabs button.active {
+  background: #C45643;
+  border-color: #C45643;
+  color: #FFFFFF;
+}
+.shop-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.shop-item-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid #E5DDD0;
+}
+body[data-theme="dark"] .shop-item-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.shop-item-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+}
+.shop-item-info {
+  flex: 1;
+  min-width: 0;
+}
+.shop-item-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #26221D;
+}
+body[data-theme="dark"] .shop-item-title { color: #F2EDE4; }
+.shop-item-owned-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(36, 79, 69, 0.12);
+  color: #244F45;
+}
+body[data-theme="dark"] .shop-item-owned-tag {
+  background: rgba(158, 211, 190, 0.18);
+  color: #B4E2D0;
+}
+.shop-item-desc {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #6B645A;
+  margin-top: 2px;
+}
+body[data-theme="dark"] .shop-item-desc { color: #B8B0A5; }
+.shop-buy-btn {
+  flex-shrink: 0;
+  border: none;
+  background: #244F45;
+  color: #FFFDF8;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.shop-buy-btn:hover { background: #1D4037; }
+.shop-buy-btn.poor {
+  background: rgba(135, 128, 118, 0.22);
+  color: #6A635A;
+}
+body[data-theme="dark"] .shop-buy-btn.poor {
+  background: rgba(255, 255, 255, 0.11);
+  color: #AFA79C;
+}
+.shop-use-btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(184, 74, 57, 0.45);
+  background: rgba(184, 74, 57, 0.11);
+  color: #9D3728;
+  padding: 4.5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+body[data-theme="dark"] .shop-use-btn {
+  background: rgba(217, 94, 77, 0.2);
+  color: #F8C4BA;
+  border-color: rgba(235, 130, 114, 0.45);
+}
+.shop-pocket-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(36, 79, 69, 0.08);
+  font-size: 11px;
+  color: #2D4A42;
+}
+body[data-theme="dark"] .shop-pocket-head {
+  background: rgba(158, 211, 190, 0.11);
+  color: #C5E8D8;
+}
+.shop-empty-note {
+  padding: 16px 10px;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: #746C61;
+  border: 1px dashed #D7CEC0;
+  border-radius: 10px;
+}
+body[data-theme="dark"] .shop-empty-note {
+  color: #B4ACA0;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.walk-shop-pill {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 224, 148, 0.65);
+  background: rgba(184, 74, 57, 0.84);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #FFFDF8;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(130, 38, 26, 0.28);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.walk-shop-pill[hidden] { display: none !important; }
+.shop-coin-tip-pill {
+  border-color: rgba(255, 216, 118, 0.72) !important;
+  background: rgba(156, 54, 40, 0.78) !important;
+}
+
 /* 18 件盐外校园跑酷写真图鉴抽屉（暖纸 / 暗房双主题） */
 .walk-parkour-panel {
   width: 318px;
@@ -2571,6 +2802,7 @@ body[data-theme="dark"] .pk-milestone-note { color: #E2DACB; background: rgba(22
   gap: 4px;
   margin-bottom: 8px;
 }
+.pk-cat-tabs[hidden] { display: none !important; }
 .pk-cat-tabs button {
   border: 1px solid #D8CFC0;
   background: #FFFDF8;
@@ -4007,6 +4239,16 @@ body[data-theme="dark"] .footer-btn-link { color: #9ED3BE; }
   #walkMinimap { width: 162px; height: 186px; }
   .walk-side-panel,
   .walk-parkour-panel { right: 8px; left: 8px; width: auto; top: 46px; max-height: 58%; }
+  .walk-shop-panel { right: 8px; left: 8px; width: auto; top: 44px; max-height: 75%; padding: 8px 9px; }
+  .walk-shop-panel .walk-panel-head { margin: -8px -9px 6px; padding: 8px 9px 6px; }
+  .walk-shop-panel .walk-panel-note { margin: 0 0 6px; font-size: 10.5px; }
+  .walk-shop-panel .shop-welcome-banner { padding: 4.5px 8px; margin-bottom: 6px; font-size: 11px; }
+  .walk-shop-panel .shop-mode-tabs { margin-bottom: 6px; }
+  .walk-shop-panel .shop-mode-tabs button { padding: 4px 6px; font-size: 11px; }
+  .walk-shop-panel .pk-cat-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; padding-bottom: 1px; }
+  .walk-shop-panel .pk-cat-tabs::-webkit-scrollbar { display: none; }
+  .walk-shop-panel .pk-cat-tabs button { flex: 0 0 auto; }
+  .walk-shop-pill { font-size: 10.5px; padding: 3px 9px; }
   .walk-spots { width: 100%; border-radius: 12px; gap: 3px; padding: 3px 4px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .walk-spots::-webkit-scrollbar { display: none; }
   .walk-spots button { padding: 3.5px 8px; font-size: 11px; flex: 0 0 auto; }

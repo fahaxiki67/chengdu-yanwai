@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=52" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=52" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=53" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=53" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=53">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -58,7 +58,7 @@
         <h2>3D 校园</h2>
         <nav class="pill-group mode-group" id="campusModeGroup" aria-label="校园浏览模式">
           <button type="button" id="btnModeTour" class="mode-btn active" data-mode="tour" aria-pressed="true" title="自动巡游校园 9 大地标，播完自动进入自由漫游">自动导览</button>
-          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面自由逛盐外：8位师生角色、10位楼前向导、360°看人物与3×快走">自由漫游</button>
+          <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面自由逛盐外：8位师生角色、10位楼前向导、校园小卖部与2×快走">自由漫游</button>
           <button type="button" id="btnModeOverview" class="mode-btn" data-mode="overview" aria-pressed="false" title="高空全景俯瞰盐外，自由旋转平移缩放并点击建筑看老照片">校园全景</button>
         </nav>
         <span class="campus-tip">摇杆平移 · 拖动旋转 · 滚轮缩放 · 点建筑看老照片</span>
@@ -153,6 +153,7 @@
 
           <!-- 收纳低频漫步功能的轻透下拉菜单（默认收起零挡屏，点任意一项后自动收起） -->
           <div id="walkMoreMenu" class="walk-more-menu" hidden>
+            <button id="walkShopMenuBtn" type="button" class="walk-menu-item" title="打开校园小卖部菜单，用跑酷金币买零食饮品和文具">🏪 校园小卖部</button>
             <button id="walkOrbitBtn" type="button" class="walk-menu-item walk-orbit-btn" data-state="idle" title="镜头拉近绕人物一周看正脸与穿搭，途中可暂停微调或一键归位">↻ 绕一圈</button>
             <button id="walkQuestBtn" type="button" class="walk-menu-item" title="查看全校 10 位楼前向导老师与校园寻访彩蛋任务（快捷键 Q）">🎒 寻访 0/10</button>
             <button id="walkViewBtn" type="button" class="walk-menu-item" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
@@ -168,19 +169,45 @@
               <button id="walkHelpClose" type="button" class="walk-panel-x" aria-label="收起操作说明">✕</button>
             </div>
             <ul class="walk-help-list">
-              <li><b>移动与 3× 快走</b>：摇杆或 WASD 持续移动满 2 秒触发 3× 快走，任意拐弯不断档</li>
-              <li><b>三连跳与跑酷</b>：空格或右下角按钮可三连跳；拾取金币、撞破奇趣块集齐 18 件盐外图鉴</li>
+              <li><b>移动与 2× 快走</b>：摇杆或 WASD 持续移动满 2 秒触发 2× 快走，任意拐弯不断档</li>
+              <li><b>三连跳与跑酷</b>：空格或右下角按钮可三连跳；拾取金币可去校园小卖部点单买零食，撞奇趣块集 18 件盐外图鉴</li>
               <li><b>360° 观人物</b>：站定拖动环视穿搭，或点「↻ 绕一圈」近景绕拍</li>
               <li><b>快捷键</b>：<code>B</code> 跑酷图鉴 · <code>V</code> 切换视角 · <code>C</code> 切换角色 · <code>M</code> 小地图 · <code>P</code> 拍照集章</li>
             </ul>
           </div>
 
-          <!-- 跑酷连击右上角极小半透明微标 & 顶部边角缩小半透明「!」奇趣块拾取提示条 -->
+          <!-- 跑酷连击右上角极小半透明微标 & 顶部边角缩小半透明「!」奇趣块/首币提示条 -->
           <div id="parkourCombo" class="parkour-combo" aria-live="polite" hidden></div>
           <button id="parkourCollectNotice" type="button" class="parkour-collect-pill" aria-live="polite" hidden>
             <span class="bang-dot">!</span>
             <span id="parkourCollectText"></span>
           </button>
+          <button id="shopCoinTipPill" type="button" class="parkour-collect-pill shop-coin-tip-pill" aria-live="polite" hidden title="点击开启地面金线导航前往校园小卖部">
+            <span class="bang-dot">!</span>
+            <span>攒到金币啦！去校园小卖部买零食 →</span>
+          </button>
+
+          <!-- 右侧折叠式「盐外校园小卖部」纯菜单直买抽屉（无购物车，点单即买） -->
+          <div id="walkShopPanel" class="walk-side-panel walk-shop-panel" hidden>
+            <div class="walk-panel-head">
+              <div>
+                <strong id="shopPanelTitle">🏪 昔日校园小卖部</strong>
+                <span class="shop-bal-badge" title="当前可用跑酷金币">🪙 <b id="shopBalCoins">0</b></span>
+              </div>
+              <button id="walkShopClose" type="button" class="walk-panel-x" aria-label="关闭小卖部菜单">✕</button>
+            </div>
+            <p id="shopPanelSub" class="walk-panel-note">泳池北边彩钢板房 · 课间解馋与冰棍冷饮</p>
+            <div id="shopWelcomeBanner" class="shop-welcome-banner">
+              <span>🎁 首次光临可领 10 体验金币</span>
+              <button id="shopClaimWelcomeBtn" type="button" class="walk-act-btn">领取</button>
+            </div>
+            <div class="shop-mode-tabs" role="tablist" aria-label="小卖部菜单与口袋切换">
+              <button type="button" data-shoptab="menu" class="active">🍡 菜单直选</button>
+              <button type="button" data-shoptab="pocket">🎒 我的口袋 (<span id="shopPocketCnt">0</span>)</button>
+            </div>
+            <div id="shopCatTabs" class="pk-cat-tabs" role="group" aria-label="小卖部商品分类"></div>
+            <div id="shopPanelBody" class="shop-item-list"></div>
+          </div>
 
           <!-- 右侧折叠式 18 件盐外校园跑酷写真图鉴抽屉 -->
           <div id="walkParkourPanel" class="walk-side-panel walk-parkour-panel" hidden>
@@ -196,6 +223,7 @@
             <div id="pkMilestoneNote" class="pk-milestone-note">撞破校道与田径场奇趣块，收集 18 件盐外校园记忆；集满 6/12/18 件解锁里程碑与「盐外跑酷全图鉴」朱砂金章！</div>
             <div class="pk-actions-row">
               <button id="pkFindNearBtn" type="button" class="walk-act-btn">🧭 去找附近奇趣块</button>
+              <button id="pkGoShopBtn" type="button" class="walk-act-btn alt">🏪 去小卖部花金币</button>
               <button id="pkCardBtn" type="button" class="walk-act-btn alt" hidden>🪪 领全图鉴明信片</button>
               <button id="pkResetBtn" type="button" class="walk-mini-pill pk-reset-btn">重置进度</button>
             </div>
@@ -263,6 +291,7 @@
 
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
+              <button id="walkShopPill" type="button" class="walk-shop-pill" hidden>🏪 <span id="walkShopPillName">校园小卖部</span> · 点单买零食</button>
               <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
               <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden><span class="walk-npc-bang">!</span><span id="walkNpcPillName"></span></button>
               <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看老照片 →</button>
@@ -271,9 +300,9 @@
         </div>
         <!-- 纯净视角开启时仅留右上角极淡小胶囊，随时一键恢复按钮 -->
         <button id="walkCleanRestoreBtn" type="button" class="walk-clean-restore" hidden title="恢复画布操作按钮">👁 显示按钮</button>
-        <!-- 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平平移镜头，漫步模式自动切为操控人物略高俯角漫步；持续移动满 2 秒触发 3× 快走，拐弯不断档！） -->
-        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式按当前朝向前后左右移动，漫步模式持续移动满 2 秒触发 3× 快走（拐弯不断档）">
-          <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="持续移动满 2 秒触发（拐弯不断档），点击可切换 3× 快走 / 1× 正常走">⚡ 快走 3×</button>
+        <!-- 左下角全局通用虚拟小摇杆（全景模式按当前朝向前后左右水平平移镜头，漫步模式自动切为操控人物略高俯角漫步；持续移动满 2 秒触发 2× 快走，拐弯不断档！） -->
+        <div id="walkJoystick" class="walk-joystick" aria-label="前后左右移动虚拟小摇杆" title="拖动小摇杆：全景模式按当前朝向前后左右移动，漫步模式持续移动满 2 秒触发 2× 快走（拐弯不断档）">
+          <button id="walkSprintChip" type="button" class="walk-sprint-chip active" hidden title="持续移动满 2 秒触发（拐弯不断档），点击可切换 2× 快走 / 1× 正常走">⚡ 快走 2×</button>
           <div class="walk-joy-base">
             <span class="walk-joy-arr up">▲</span>
             <span class="walk-joy-arr dn">▼</span>
@@ -298,7 +327,7 @@
           <div id="modeNoticeCard" class="mode-notice-card" hidden>
             <button id="modeNoticeClose" type="button" class="mode-notice-x" aria-label="收起提示">✕</button>
             <strong>已进入自由漫游</strong>
-            <p>推摇杆或 WASD 逛全校，持续 2 秒触发 3× 快走；空格三连跳吃金币、撞奇趣块收集 18 件盐外记忆。</p>
+            <p>推摇杆或 WASD 逛全校，持续 2 秒触发 2× 快走；空格三连跳吃金币去小卖部买零食、撞奇趣块收集 18 件盐外记忆。</p>
             <div class="mode-notice-actions">
               <button type="button" id="noticeToOverview" data-switch="overview">看全景</button>
               <button type="button" id="noticeReplayTour" data-switch="tour">重播导览</button>
@@ -324,6 +353,7 @@
           <button type="button" data-spot="middle">中学部</button>
           <button type="button" data-spot="playground">操场</button>
           <button type="button" data-spot="pool_lib" id="walkSpotPoolLib">老泳池</button>
+          <button type="button" data-spot="shop">小卖部</button>
           <button type="button" data-spot="canteen">食堂</button>
         </div>
       </div>
@@ -693,6 +723,6 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=52"></script>
+<script type="module" src="app.js?v=53"></script>
 </body>
 </html>

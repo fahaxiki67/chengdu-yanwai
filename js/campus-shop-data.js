@@ -1,0 +1,227 @@
+// 成都盐外 · 校园小卖部商品菜单与坐标配置（纯菜单直买模式，无购物车，双年代通用）
+
+export const CAMPUS_SHOP_STORAGE_KEY = 'yanwai_campus_shop_v1';
+export const WELCOME_BONUS_COINS = 10;
+
+// 双年代小卖部坐标：昔日「临时板房小卖部」与今日「后勤服务部 · 校园小卖部」同址衔接
+export const CAMPUS_SHOP_LOCATIONS = {
+  old: {
+    name: '昔日校园小卖部',
+    shortName: '小卖部',
+    subtitle: '泳池北边彩钢板房 · 课间解馋与冰棍冷饮',
+    // 敞开式北/东柜台中心与玩家门前安全站位（男生公寓南横道）
+    centerX: -31.6,
+    centerZ: -42.5,
+    standX: -31.2,
+    standZ: -46.2,
+    standYaw: 0.0, // 面向南侧柜台与小卖部阿姨
+    interactRadius: 7.4,
+  },
+  new: {
+    name: '后勤服务部 · 校园小卖部',
+    shortName: '小卖部',
+    subtitle: '下沉图书馆北侧 · 课间零食饮品与文具补给',
+    centerX: -34.0,
+    centerZ: -42.4,
+    standX: -34.0,
+    standZ: -46.6,
+    standYaw: 0.0, // 面向南侧玻璃大门
+    interactRadius: 7.4,
+  },
+};
+
+export const SHOP_CATEGORIES = [
+  { id: 'all',    label: '全部',   icon: '✨' },
+  { id: 'spicy',  label: '辣味解馋', icon: '🌶️' },
+  { id: 'cold',   label: '冷饮冰柜', icon: '🍦' },
+  { id: 'snack',  label: '课间垫肚', icon: '🍞' },
+  { id: 'study',  label: '文具小物', icon: '✏️' },
+];
+
+export const SHOP_ITEMS = [
+  // 一、课间辣味（4款）
+  {
+    id: 'yw_moyu',
+    name: '香辣魔芋爽',
+    cat: 'spicy',
+    price: 2,
+    icon: '🌶️',
+    colorHex: '#E53935',
+    desc: '课间十分钟最抢手的小包辣味，Q弹爽脆。',
+    useLine: '撕开一包香辣魔芋爽，下课的快乐瞬间就回来啦！',
+    useVerb: '吃一包',
+  },
+  {
+    id: 'yw_latiao',
+    name: '大面筋辣条',
+    cat: 'spicy',
+    price: 3,
+    icon: '🔥',
+    colorHex: '#D84315',
+    desc: '甜辣耐嚼老味道，和同桌分着吃才最香。',
+    useLine: '嚼一口甜辣大面筋，满脑子都是课间传纸条的画面！',
+    useVerb: '吃一根',
+  },
+  {
+    id: 'yw_sausage',
+    name: '热乎淀粉烤肠',
+    cat: 'spicy',
+    price: 4,
+    icon: '🌭',
+    colorHex: '#C84B31',
+    desc: '烤肠机滋滋冒油，刷点辣椒面香飘半个操场。',
+    useLine: '咬下一口外脆里嫩的烤肠，连路过操场的风都变香了！',
+    useVerb: '吃一根',
+  },
+  {
+    id: 'yw_egg',
+    name: '五香卤鸡蛋',
+    cat: 'spicy',
+    price: 3,
+    icon: '🥚',
+    colorHex: '#7A5438',
+    desc: '晚自习前垫肚神器，卤汁入味蛋黄绵香。',
+    useLine: '剥开一颗香喷喷的五香卤蛋，晚自习元气立刻拉满！',
+    useVerb: '吃一颗',
+  },
+
+  // 二、冷饮冰柜（4款）
+  {
+    id: 'yw_pudding',
+    name: '小布丁雪糕',
+    cat: 'cold',
+    price: 2,
+    icon: '🍦',
+    colorHex: '#F3C969',
+    desc: '小小一支奶香浓郁，体育课后人手一根。',
+    useLine: '咬一口凉丝丝的小布丁，盛夏操场的热气一下散了！',
+    useVerb: '吃一支',
+  },
+  {
+    id: 'yw_greenice',
+    name: '绿舌头冰棍',
+    cat: 'cold',
+    price: 2,
+    icon: '🍏',
+    colorHex: '#43A047',
+    desc: '越舔越软的苹果味果冻冰棍，童年小卖部必点。',
+    useLine: '举着摇摇晃晃的绿舌头边走边舔，回头率满分！',
+    useVerb: '舔一口',
+  },
+  {
+    id: 'yw_icetea',
+    name: '冰镇冰红茶',
+    cat: 'cold',
+    price: 4,
+    icon: '🧋',
+    colorHex: '#B85D19',
+    desc: '刚从冰柜拎出来还挂着水珠，打完球一口见底。',
+    useLine: '咕咚灌下一大口冰红茶，冰爽酸甜透心凉！',
+    useVerb: '喝一口',
+  },
+  {
+    id: 'yw_cola',
+    name: '冰镇汽水',
+    cat: 'cold',
+    price: 4,
+    icon: '🥤',
+    colorHex: '#C62828',
+    desc: '拧开瓶盖嗤的一声冒气泡，解暑提神绝配。',
+    useLine: '冰凉气泡在舌尖炸开，整个人瞬间清爽起来！',
+    useVerb: '喝一口',
+  },
+
+  // 三、课间垫肚（4款）
+  {
+    id: 'yw_noodle',
+    name: '捏碎干脆面',
+    cat: 'snack',
+    price: 2,
+    icon: '🍜',
+    colorHex: '#EF6C00',
+    desc: '先捏碎再撒调料摇匀，咔哧咔哧根本停不下来。',
+    useLine: '捏碎干脆面咔哧嚼了一大把，还是记忆里的椒香脆！',
+    useVerb: '吃一袋',
+  },
+  {
+    id: 'yw_bread',
+    name: '手撕奶香面包',
+    cat: 'snack',
+    price: 3,
+    icon: '🍞',
+    colorHex: '#D9913B',
+    desc: '松软微甜，早读课前来不及吃早饭的好救星。',
+    useLine: '撕下一块软乎乎的奶香面包，暖胃又顶饱！',
+    useVerb: '吃一块',
+  },
+  {
+    id: 'yw_milk',
+    name: '甜香复原乳',
+    cat: 'snack',
+    price: 5,
+    icon: '🥛',
+    colorHex: '#D32F2F',
+    desc: '红罐子甜牛奶，课间塞桌肚里舍不得一口喝完。',
+    useLine: '插上吸管吸一口浓浓甜牛奶，幸福感直接拉满！',
+    useVerb: '喝一盒',
+  },
+  {
+    id: 'yw_cookie',
+    name: '夹心脆曲奇',
+    cat: 'snack',
+    price: 4,
+    icon: '🍪',
+    colorHex: '#395B8F',
+    desc: '香脆可可配甜香夹心，装在口袋里慢慢啃。',
+    useLine: '咔嚓咬开夹心曲奇，香甜酥脆超治愈！',
+    useVerb: '吃一块',
+  },
+
+  // 四、文具小物（4款）
+  {
+    id: 'yw_pen',
+    name: '0.5黑芯中性笔',
+    cat: 'study',
+    price: 2,
+    icon: '🖊️',
+    colorHex: '#37474F',
+    desc: '出水顺滑不断墨，考试前必来小卖部多备两支。',
+    useLine: '拔开笔帽试写了两行，落笔顺滑，做卷子都更有底气！',
+    useVerb: '试写一下',
+  },
+  {
+    id: 'yw_tape',
+    name: '顺滑修正带',
+    cat: 'study',
+    price: 3,
+    icon: '📏',
+    colorHex: '#1E88E5',
+    desc: '轻轻一划盖得干干净净，作业本整洁小助手。',
+    useLine: '哧溜一划干干净净，笔记瞬间清爽得像新抄的一样！',
+    useVerb: '用一下',
+  },
+  {
+    id: 'yw_marker',
+    name: '暖黄荧光笔',
+    cat: 'study',
+    price: 3,
+    icon: '🖍️',
+    colorHex: '#F9A825',
+    desc: '划重点不晕字，语文英语课文全靠它标金句。',
+    useLine: '刷地划出一条亮黄重点线，考点一眼全记住！',
+    useVerb: '划重点',
+  },
+  {
+    id: 'yw_notebook',
+    name: '白纸草稿本',
+    cat: 'study',
+    price: 2,
+    icon: '📒',
+    colorHex: '#5D8AA8',
+    desc: '厚实纸张不透墨，数学演算和画小涂鸦都好用。',
+    useLine: '翻开崭新草稿本画了个笑脸，学习状态直接在线！',
+    useVerb: '翻一页',
+  },
+];
+
+export const SHOP_ITEM_MAP = new Map(SHOP_ITEMS.map((it) => [it.id, it]));
