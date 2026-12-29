@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const LOD_BUILDING_REGISTRY = [
   {
     id: 'yw_middle',
-    url: '../assets/models/yw_middle.glb?v=45',
+    url: '../assets/models/yw_middle.glb?v=46',
     era: 'both',
     x: -0.5, y: 0.55, z: 54.0,
     w: 26.4, d: 10.0, cxOff: 0, czOff: 0,
@@ -15,7 +15,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_primary',
-    url: '../assets/models/yw_primary.glb?v=45',
+    url: '../assets/models/yw_primary.glb?v=46',
     era: 'both',
     x: -29.0, y: 0.55, z: 17.5,
     w: 26.0, d: 52.0, cxOff: -6.0, czOff: -4.0,
@@ -23,7 +23,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_girls_dorm',
-    url: '../assets/models/yw_girls_dorm.glb?v=45',
+    url: '../assets/models/yw_girls_dorm.glb?v=46',
     era: 'both',
     x: 32.0, y: 0.55, z: 83.5,
     w: 24.0, d: 25.0, cxOff: 2.0, czOff: -8.0,
@@ -31,7 +31,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_admin',
-    url: '../assets/models/yw_admin.glb?v=45',
+    url: '../assets/models/yw_admin.glb?v=46',
     era: 'both',
     x: 36.0, y: 0.55, z: 42.0,
     w: 22.8, d: 25.4, cxOff: 0, czOff: 0,
@@ -39,7 +39,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_hall',
-    url: '../assets/models/yw_hall.glb?v=45',
+    url: '../assets/models/yw_hall.glb?v=46',
     era: 'both',
     x: 1.6, y: 0.55, z: 113.0,
     w: 16.5, d: 22.5, cxOff: 0, czOff: 0,
@@ -47,7 +47,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_gate_old',
-    url: '../assets/models/yw_gate_old.glb?v=45',
+    url: '../assets/models/yw_gate_old.glb?v=46',
     era: 'old',
     x: 20.0, y: 0.55, z: 126.0,
     rotY: 0.22,
@@ -56,7 +56,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_gate_new',
-    url: '../assets/models/yw_gate_new.glb?v=45',
+    url: '../assets/models/yw_gate_new.glb?v=46',
     era: 'new',
     x: 20.0, y: 0.55, z: 126.0,
     rotY: 0.22,
@@ -65,7 +65,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_intl',
-    url: '../assets/models/yw_intl.glb?v=45',
+    url: '../assets/models/yw_intl.glb?v=46',
     era: 'both',
     x: 31.0, y: 0.55, z: 2.0,
     w: 15.0, d: 34.5, cxOff: 0, czOff: 0,
@@ -73,7 +73,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_lab_big',
-    url: '../assets/models/yw_lab_big.glb?v=45',
+    url: '../assets/models/yw_lab_big.glb?v=46',
     era: 'both',
     x: -44.2, y: 0.55, z: 32.8,
     w: 14.4, d: 18.5, cxOff: 0, czOff: 0,
@@ -81,7 +81,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_lab_small',
-    url: '../assets/models/yw_lab_small.glb?v=45',
+    url: '../assets/models/yw_lab_small.glb?v=46',
     era: 'both',
     x: -45.0, y: 0.55, z: 18.2,
     w: 9.8, d: 9.0, cxOff: 0.4, czOff: 0,
@@ -89,11 +89,55 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_west_svc',
-    url: '../assets/models/yw_west_svc.glb?v=45',
+    url: '../assets/models/yw_west_svc.glb?v=46',
     era: 'both',
     x: -46.0, y: 0.55, z: -23.0,
     w: 11.0, d: 26.5, cxOff: 0, czOff: 0,
     heightBias: 3.0,
+  },
+  {
+    id: 'yw_boys_dorm',
+    url: '../assets/models/yw_boys_dorm.glb?v=46',
+    era: 'both',
+    x: -41.5, y: 0.55, z: -72.0,
+    w: 22.0, d: 39.0, cxOff: 0, czOff: 0,
+    heightBias: 8.5,
+  },
+  {
+    id: 'yw_canteen',
+    url: '../assets/models/yw_canteen.glb?v=46',
+    era: 'both',
+    x: -17.5, y: 0.55, z: -72.0,
+    w: 16.5, d: 34.0, cxOff: 0.5, czOff: 0,
+    heightBias: 5.0,
+  },
+  {
+    id: 'yw_sunken_lib',
+    url: '../assets/models/yw_sunken_lib.glb?v=46',
+    era: 'new',
+    x: -31.0, y: 0.55, z: -24.0,
+    w: 19.0, d: 30.0, cxOff: 0.2, czOff: 0.4,
+    heightBias: 4.5,
+  },
+  {
+    id: 'yw_kinder_old',
+    url: '../assets/models/yw_kinder_old.glb?v=46',
+    era: 'old',
+    x: 6.0, y: 0.55, z: -69.0,
+    w: 23.0, d: 16.0, cxOff: 0, czOff: 1.0,
+    heightBias: 4.5,
+  },
+  {
+    id: 'yw_fuxiao_new',
+    url: '../assets/models/yw_fuxiao_new.glb?v=46',
+    era: 'new',
+    x: 4.2, y: 0.55, z: -67.8,
+    w: 30.0, d: 13.0, cxOff: 1.3, czOff: 0,
+    heightBias: 6.0,
+    subBoxes: [
+      { cxOff: 1.3, czOff: 0.0, w: 30.2, d: 13.0 },
+      { cxOff: -38.2, czOff: 25.4, w: 13.8, d: 7.4 },
+    ],
   },
 ];
 
@@ -135,7 +179,7 @@ export function installBuildingLOD({
   let gltfLoaderPromise = null;
   function getLoader() {
     if (!gltfLoaderPromise) {
-      const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=45', import.meta.url).href;
+      const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=46', import.meta.url).href;
       gltfLoaderPromise = import(loaderUrl).then((m) => new m.GLTFLoader());
     }
     return gltfLoaderPromise;
@@ -197,9 +241,19 @@ export function installBuildingLOD({
       dx = rx;
       dz = rz;
     }
+    const dy = _camLocal.y - c.y - (c.heightBias || 7);
+    if (c.subBoxes && c.subBoxes.length) {
+      let best = Infinity;
+      for (const sb of c.subBoxes) {
+        const ox = Math.max(0, Math.abs(dx - (sb.cxOff || 0)) - sb.w * 0.5);
+        const oz = Math.max(0, Math.abs(dz - (sb.czOff || 0)) - sb.d * 0.5);
+        const d = Math.hypot(ox, oz, dy);
+        if (d < best) best = d;
+      }
+      return best;
+    }
     const ox = Math.max(0, Math.abs(dx - (c.cxOff || 0)) - c.w * 0.5);
     const oz = Math.max(0, Math.abs(dz - (c.czOff || 0)) - c.d * 0.5);
-    const dy = _camLocal.y - c.y - (c.heightBias || 7);
     return Math.hypot(ox, oz, dy);
   }
 
