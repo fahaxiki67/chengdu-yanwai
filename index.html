@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=53" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=53" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=54" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=54" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=54">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -126,19 +126,31 @@
         <canvas id="gl"></canvas>
         <div id="danmuLayer" aria-hidden="true"></div>
         <div id="pinsLayer" aria-hidden="true"></div>
-        <!-- 左上角全模式通用校园 2D 小地图（漫步、导览、自由全景均可随时查看当前位置与视角朝向，并支持点建筑金线导航或飞往） -->
-        <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起校园小地图（查看当前位置与视角朝向，快捷键 M）">🗺 地图</button>
+        <!-- 左上角全模式通用校园 2D 手绘导览图（漫步、导览、自由全景均可随时查看当前位置与视角朝向，并支持点建筑金线导航或飞往） -->
+        <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起校园导览图（查看当前位置与视角朝向，快捷键 M）">🗺 地图</button>
         <div id="walkMinimapBox" class="walk-minimap-box" hidden>
-          <div class="walk-panel-head">
-            <strong>盐外小地图</strong>
-            <span class="walk-panel-sub" id="walkMapSub">点建筑导航/定位</span>
+          <div class="walk-map-head">
+            <div class="walk-map-title-wrap">
+              <strong>盐外导览图</strong>
+              <span class="map-era-badge" id="walkMapEraBadge">昔日 2011–2020</span>
+            </div>
             <button id="walkMapClose" type="button" class="walk-panel-x" aria-label="收起小地图">✕</button>
           </div>
-          <canvas id="walkMinimap" width="188" height="216"></canvas>
+          <div class="walk-map-frame">
+            <canvas id="walkMinimap" width="236" height="264"></canvas>
+          </div>
+          <div class="walk-map-legend" aria-hidden="true">
+            <span><i class="lg-dot lg-me"></i>你</span>
+            <span><i class="lg-dot lg-npc"></i>向导</span>
+            <span><i class="lg-dot lg-shop"></i>小卖部</span>
+            <span class="lg-tip">点建筑可导航</span>
+          </div>
           <div id="walkMapSelBar" class="walk-map-selbar" hidden>
             <span id="walkMapSelName">选择建筑</span>
-            <button id="walkMapNavBtn" type="button" class="walk-act-btn">🧭 金线导航</button>
-            <button id="walkMapTpBtn" type="button" class="walk-act-btn alt">⚡ 前往</button>
+            <div class="walk-map-sel-acts">
+              <button id="walkMapNavBtn" type="button" class="walk-act-btn">🧭 导航</button>
+              <button id="walkMapTpBtn" type="button" class="walk-act-btn alt">⚡ 前往</button>
+            </div>
           </div>
         </div>
         <div id="walkHud" class="walk-hud" aria-hidden="true">
@@ -723,6 +735,6 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=53"></script>
+<script type="module" src="app.js?v=54"></script>
 </body>
 </html>
