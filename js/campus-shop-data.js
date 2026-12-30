@@ -8,13 +8,13 @@ export const CAMPUS_SHOP_LOCATIONS = {
   old: {
     name: '昔日校园小卖部',
     shortName: '小卖部',
-    subtitle: '泳池北廊宿舍侧彩钢板房 · 课间解馋与冰棍冷饮',
-    // 敞开式朝南/朝东柜台中心与玩家在蓝顶走廊内的安全站位（面向北侧小卖部阿姨！）
+    subtitle: '北双柱走廊旁朝向男生宿舍 · 课间解馋与冰棍冷饮',
+    // 敞开式朝北（面向男生宿舍）/朝东柜台中心与玩家在北门前石板广场的安全站位（面向南侧小卖部阿姨！）
     centerX: -29.4,
     centerZ: -50.6,
-    standX: -29.80,
-    standZ: -46.30,
-    standYaw: Math.PI, // 面向北侧柜台与小卖部阿姨（手机竖屏留足安全视野）
+    standX: -29.40,
+    standZ: -55.00,
+    standYaw: 0.0, // 面向南侧柜台与小卖部阿姨（背朝男生宿舍，手机竖屏留足安全视野）
     interactRadius: 7.6,
   },
   new: {

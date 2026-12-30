@@ -2,7 +2,7 @@
 // 不扣跑酷金币、不改动购物记录；复用雕塑人物与低面数 3D 冰棍（0 新增 WebGL 纹理），
 // 调整双端安全落点，实现「老同学停步回头等你挥手 → 并肩举冰棍合影明信片」完整体验。
 import * as T from 'three';
-import { makePerson, poseGuide } from './people.js?v=64';
+import { makePerson, poseGuide } from './people.js?v=65';
 
 export const POPSICLE_CHOICES = {
   yw_pudding: {
@@ -32,12 +32,12 @@ export const POPSICLE_CHOICES = {
 // 双年代安全落点（精准避开昔日蓝拱走廊 x=-35.25/-32.30/-29.35/-26.40 廊柱，正对开间 B 中央零遮挡！）
 export const SHOP_MEMORY_SPOTS = {
   old: {
-    playerWait: { x: -30.15, z: -46.25, yaw: Math.PI * 0.48 }, // 蓝廊开间刚拿好冰棍
-    buddyWait:  { x: -28.45, z: -46.25, yaw: -Math.PI * 0.48 }, // 走出几步停下回头朝你挥手
-    playerPose: { x: -31.26, z: -46.25, yaw: 0.0 }, // 蓝廊开间正中并肩面向镜头（背后小卖部红白雨棚+柜台阿姨+门卫，零蓝柱遮挡！）
-    buddyPose:  { x: -30.38, z: -46.25, yaw: 0.0 },
-    camPose:    { x: -30.82, y: 2.18, z: -43.15 },
-    tgtPose:    { x: -30.82, y: 1.52, z: -46.50 },
+    playerWait: { x: -29.90, z: -54.85, yaw: -Math.PI * 0.48 }, // 小卖部朝北门前广场刚拿好冰棍
+    buddyWait:  { x: -28.20, z: -54.85, yaw: Math.PI * 0.48 }, // 走出几步停下回头朝你挥手
+    playerPose: { x: -30.05, z: -54.75, yaw: Math.PI }, // 朝北广场正中并肩面向镜头（背后朝北红白雨棚+柜台阿姨+门卫，零蓝柱遮挡！）
+    buddyPose:  { x: -29.15, z: -54.75, yaw: Math.PI },
+    camPose:    { x: -29.60, y: 2.15, z: -57.90 },
+    tgtPose:    { x: -29.60, y: 1.50, z: -54.40 },
   },
   new: {
     playerWait: { x: -33.40, z: -47.25, yaw: Math.PI * 0.42 },

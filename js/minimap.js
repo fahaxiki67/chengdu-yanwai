@@ -12,7 +12,7 @@ const PAD_Y = 11;
 const INNER_W = LOGICAL_W - PAD_X * 2;
 const INNER_H = LOGICAL_H - PAD_Y * 2;
 
-const SAT_IMG_URL = new URL('../assets/minimap_sat.webp?v=64', import.meta.url).href;
+const SAT_IMG_URL = new URL('../assets/minimap_sat.webp?v=65', import.meta.url).href;
 let satImgObj = null;
 let satImgReady = false;
 let satImgLoading = false;
@@ -559,7 +559,7 @@ export function renderCampusMinimap(cv, state) {
       if (isOldEra) {
         ctx.fillStyle = 'rgba(255, 250, 240, 0.76)';
         for (let sx = -bw / 2 + 2; sx < bw / 2 - 2; sx += 4.5) {
-          ctx.fillRect(px + sx, py + bh / 2 - 2.6, 2.0, 2.6);
+          ctx.fillRect(px + sx, py - bh / 2, 2.0, 2.6);
         }
       } else {
         ctx.fillStyle = '#E05744';

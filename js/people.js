@@ -1,7 +1,7 @@
 // 成都盐外雕塑级程序化人物模块：统一面向 +Z、脚底精准落于 y=0、全顶点色 0 新增纹理。
 // 覆盖 8 位漫步主角、10 位楼前向导（含远景 40 面代理）、女主角及全校人群共享平滑放样几何。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=64';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=65';
 
 const clothMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 const ivory = 0xfff6e7;
