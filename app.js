@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=54';
+import { installBuildingLOD } from './js/building-lod.js?v=55';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -8,14 +8,14 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=54';
-import { createAlumniWallController } from './js/alumni-wall.js?v=54';
-import { openContributeModal } from './js/contribute.js?v=54';
-import { YanwaiParkourSystem } from './js/parkour.js?v=54';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=54';
-import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=54';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=54';
-import { hitTestMinimapPoi, renderCampusMinimap } from './js/minimap.js?v=54';
+} from './js/people.js?v=55';
+import { createAlumniWallController } from './js/alumni-wall.js?v=55';
+import { openContributeModal } from './js/contribute.js?v=55';
+import { YanwaiParkourSystem } from './js/parkour.js?v=55';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP } from './js/parkour-data.js?v=55';
+import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=55';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=55';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './js/minimap.js?v=55';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,15 +118,77 @@ function ensureViewBuilt(name) {
     });
   }
 }
+function syncResponsiveHeaderAndSearch(activeViewName) {
+  const isCompact = window.innerWidth <= 860;
+  const bgmBar = $('#bgmBar');
+  const mobileMusicSlot = $('#mobileMusicSlot');
+  const campusHead = $('#view-campus .campus-head');
+  if (bgmBar && mobileMusicSlot && campusHead) {
+    if (isCompact) {
+      if (bgmBar.parentElement !== mobileMusicSlot) {
+        bgmBar.classList.add('in-mobile-header');
+        mobileMusicSlot.appendChild(bgmBar);
+      }
+    } else if (bgmBar.parentElement !== campusHead) {
+      bgmBar.classList.remove('in-mobile-header');
+      campusHead.appendChild(bgmBar);
+    }
+  }
+  const searchForm = $('#searchForm');
+  const headerTools = $('#headerTools');
+  const tlSlot = $('#timelineSearchSlot');
+  const plSlot = $('#placesSearchSlot');
+  if (searchForm && headerTools && tlSlot && plSlot) {
+    if (isCompact) {
+      const targetSlot = activeViewName === 'places' ? plSlot : tlSlot;
+      if (searchForm.parentElement !== targetSlot) targetSlot.appendChild(searchForm);
+    } else if (searchForm.parentElement !== headerTools) {
+      headerTools.insertBefore(searchForm, headerTools.firstChild);
+    }
+  }
+}
+
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
   document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $('#favNavBtn').classList.toggle('active', name === 'gallery' && $('#galleryTitle').textContent === '我的收藏');
   if (name !== 'gallery') lastView = name;
   ensureViewBuilt(name);
+  syncResponsiveHeaderAndSearch(name);
   if (name === 'campus') requestAnimationFrame(resize);
   if (name === 'history' && window.__yanwaiSyncCompare) requestAnimationFrame(window.__yanwaiSyncCompare);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+{
+  // 手机端页眉「⋯ 更多」暖纸下拉菜单与响应式槽位同步
+  const moreWrap = $('#headerMoreWrap');
+  const moreBtn = $('#headerMoreBtn');
+  const closeHeaderMore = () => {
+    if (!moreWrap || !moreBtn) return;
+    moreWrap.classList.remove('open');
+    moreBtn.setAttribute('aria-expanded', 'false');
+  };
+  if (moreWrap && moreBtn) {
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !moreWrap.classList.contains('open');
+      moreWrap.classList.toggle('open', willOpen);
+      moreBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    const tools = $('#headerTools');
+    if (tools) {
+      tools.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('button')) closeHeaderMore();
+      });
+    }
+    document.addEventListener('pointerdown', (e) => {
+      if (moreWrap.classList.contains('open') && !moreWrap.contains(e.target)) closeHeaderMore();
+    }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHeaderMore(); });
+  }
+  syncResponsiveHeaderAndSearch(lastView);
+  window.addEventListener('resize', () => syncResponsiveHeaderAndSearch(lastView));
 }
 
 document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
@@ -336,7 +398,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=54').then((r) => r.json()).then((data) => {
+fetch('data.json?v=55').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -6156,15 +6218,67 @@ const WINDOW_LOCAL = {
   away:    { pos: new THREE.Vector3(24, 16.0, 152), look: new THREE.Vector3(16, 4.0, 114) },
 };
 
-// 构建 8 时间段条
+// 构建 8 时间段条（桌面端直接铺开 + 手机端同步收进 #periodDropdown 4×2 暖纸浮层）
 const periodBar = $('#periodBar');
+const periodDropdown = $('#periodDropdown');
+const periodPicker = $('#periodPicker');
+const periodTriggerBtn = $('#periodTriggerBtn');
+const periodTriggerLabel = $('#periodTriggerLabel');
+const closePeriodDropdown = () => {
+  if (!periodPicker || !periodTriggerBtn) return;
+  periodPicker.classList.remove('open');
+  periodTriggerBtn.setAttribute('aria-expanded', 'false');
+};
+if (periodTriggerBtn && periodPicker) {
+  periodTriggerBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = !periodPicker.classList.contains('open');
+    periodPicker.classList.toggle('open', willOpen);
+    periodTriggerBtn.setAttribute('aria-expanded', String(willOpen));
+    if (willOpen && periodDropdown) {
+      periodDropdown.style.left = '';
+      periodDropdown.style.right = '';
+      periodDropdown.style.transform = '';
+      const r = periodDropdown.getBoundingClientRect();
+      if (r.right > window.innerWidth - 8) {
+        periodDropdown.style.left = 'auto';
+        periodDropdown.style.right = '0';
+        periodDropdown.style.transform = 'none';
+      } else if (r.left < 8) {
+        periodDropdown.style.left = '0';
+        periodDropdown.style.right = 'auto';
+        periodDropdown.style.transform = 'none';
+      }
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (periodPicker.classList.contains('open') && !periodPicker.contains(e.target)) closePeriodDropdown();
+  }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePeriodDropdown(); });
+}
+
 const periodEls = PERIODS.map((p) => {
   const b = document.createElement('button');
+  b.type = 'button';
   b.className = 'period-btn';
   b.innerHTML = `<span class="pr-range">${p.range}</span><span class="pr-name">${p.name}</span><span class="pr-bar"><span class="pr-fill"></span></span>`;
   b.addEventListener('click', () => { simMin = p.start + 0.05; updateClockUI(simMin); });
   periodBar.appendChild(b);
-  return { btn: b, fill: b.querySelector('.pr-fill'), ...p };
+
+  let dropBtn = null;
+  if (periodDropdown) {
+    dropBtn = document.createElement('button');
+    dropBtn.type = 'button';
+    dropBtn.className = 'period-drop-btn';
+    dropBtn.innerHTML = `<span class="pd-name">${p.name}</span><span class="pd-range">${p.range}</span>`;
+    dropBtn.addEventListener('click', () => {
+      simMin = p.start + 0.05;
+      updateClockUI(simMin);
+      closePeriodDropdown();
+    });
+    periodDropdown.appendChild(dropBtn);
+  }
+  return { btn: b, dropBtn, fill: b.querySelector('.pr-fill'), ...p };
 });
 
 let simMin = 435, paused = false, speedMult = 1, animMs = 0, walkOn = false, pinsVisible = true, isOldEra = true;
@@ -6192,6 +6306,11 @@ function setSpeed(v, autoResume = false) {
   document.querySelectorAll('.speed-group button').forEach((b) => {
     b.classList.toggle('active', Number(b.dataset.speed) === v);
   });
+  const scb = $('#speedCycleBtn');
+  if (scb) {
+    scb.textContent = `${v}×`;
+    scb.classList.toggle('active', v > 1);
+  }
   if (autoResume && paused && v > 1) {
     paused = false;
     $('#pauseBtn').textContent = '暂停';
@@ -6200,6 +6319,13 @@ function setSpeed(v, autoResume = false) {
 document.querySelectorAll('.speed-group button').forEach((b) => {
   b.addEventListener('click', () => setSpeed(Number(b.dataset.speed) || 1, true));
 });
+if ($('#speedCycleBtn')) {
+  $('#speedCycleBtn').addEventListener('click', () => {
+    const seq = [1, 2, 5];
+    const next = seq[(seq.indexOf(speedMult) + 1) % seq.length];
+    setSpeed(next, true);
+  });
+}
 
 // 真·第一视角自由漫步系统（电脑 WASD/方向键/Shift/Q/E + 鼠标拖拽环视 + 电脑与手机通用「轻点路面自动行走」+ 防穿模滑动碰撞 + 6 处地标快捷传送）
 const WALK_SPOTS = {
@@ -6836,7 +6962,7 @@ const MAP_POIS = [
   { id: 'kinder',  name: '幼儿园',   newName: '附小',       x: 7,   z: -68, w: 20, d: 11, col: '#D4804A', tx: 6.0, tz: -59.5, yaw: Math.PI },
   { id: 'kplay',   name: '游乐场',   x: 7,   z: -83, w: 20, d: 11, col: '#E59A4B', tx: 6.0, tz: -76.5, yaw: Math.PI, era: 'old' },
 ];
-let mapOpen = false, mapSelectedPoi = null, mapHoveredPoi = null, mapDrawTick = 0;
+let mapOpen = false, mapSelectedPoi = null, mapHoveredPoi = null, mapDrawTick = 0, mapBaseMode = 'hand';
 let activeNavGoal = null; // { name, x, z, routeStopIdx? }
 
 // 3 条盐外怀旧故事路线（每条 4 站，走完自动盖「全线打卡」朱砂章并支持领足迹明信片）
@@ -7105,8 +7231,14 @@ function renderRouteUI() {
 function syncMinimapMetaUI() {
   const badge = $('#walkMapEraBadge');
   if (badge) {
-    badge.textContent = isOldEra ? '昔日 2011–2020' : '今日 2021–2026';
+    const compact = window.innerWidth <= 600;
+    badge.textContent = isOldEra ? (compact ? '昔日' : '昔日 2011–2020') : (compact ? '今日' : '今日 2021–2026');
     badge.classList.toggle('is-new', !isOldEra);
+  }
+  const baseBtn = $('#walkMapBaseBtn');
+  if (baseBtn) {
+    baseBtn.textContent = mapBaseMode === 'sat' ? '切手绘' : '切卫星';
+    baseBtn.classList.toggle('active', mapBaseMode === 'sat');
   }
   const tpBtn = $('#walkMapTpBtn');
   if (tpBtn) tpBtn.textContent = walkOn ? '⚡ 前往' : '⚡ 飞去看';
@@ -7141,6 +7273,8 @@ function drawMinimap() {
     isOldEra,
     weatherMode,
     isDark: document.body.dataset.theme === 'dark',
+    baseMode: mapBaseMode,
+    onSatReady: () => { if (mapOpen && mapBaseMode === 'sat') drawMinimap(); },
     pois: MAP_POIS,
     selectedPoi: mapSelectedPoi,
     hoveredPoi: mapHoveredPoi,
@@ -7155,6 +7289,11 @@ function drawMinimap() {
     nowMs: performance.now(),
   });
 }
+function setMapBaseMode(mode) {
+  mapBaseMode = mode === 'sat' ? 'sat' : 'hand';
+  syncMinimapMetaUI();
+  if (mapOpen) drawMinimap();
+}
 window.__yanwaiRedrawMinimap = () => { if (mapOpen) drawMinimap(); };
 window.__yanwaiOnEraChanged = () => {
   if (mapOpen) drawMinimap();
@@ -7164,9 +7303,10 @@ window.__yanwaiOnEraChanged = () => {
 function setMapOpen(on, fromUser = true) {
   mapOpen = Boolean(on);
   if (fromUser) mapAutoOpened = false;
-  const boxEl = $('#walkMinimapBox'), btnEl = $('#globalMapBtn');
+  const boxEl = $('#walkMinimapBox'), btnEl = $('#globalMapBtn'), stgEl = $('#stage');
   if (boxEl) boxEl.hidden = !mapOpen;
   if (btnEl) btnEl.classList.toggle('active', mapOpen);
+  if (stgEl) stgEl.classList.toggle('map-open', mapOpen);
   if (mapOpen) drawMinimap();
 }
 
@@ -7361,9 +7501,10 @@ function ensureParkourSystem() {
 
 // 绑定左上角全模式小地图、路线、集章、视角与回忆人物交互按钮
 {
-  const gb = $('#globalMapBtn'), mc = $('#walkMapClose'), cv = $('#walkMinimap');
+  const gb = $('#globalMapBtn'), mc = $('#walkMapClose'), mb = $('#walkMapBaseBtn'), cv = $('#walkMinimap');
   if (gb) gb.addEventListener('click', (e) => { e.stopPropagation(); setMapOpen(!mapOpen); });
   if (mc) mc.addEventListener('click', (e) => { e.stopPropagation(); setMapOpen(false); });
+  if (mb) mb.addEventListener('click', (e) => { e.stopPropagation(); setMapBaseMode(mapBaseMode === 'sat' ? 'hand' : 'sat'); });
   if (cv) {
     cv.addEventListener('pointermove', (e) => {
       if (!mapOpen) return;
@@ -8282,57 +8423,89 @@ window.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', () => { for (const k in walkKeys) delete walkKeys[k]; });
 
-/* ---------- [12] 首屏 9 站高空大全貌航拍导览（高 50–70、距 75–102 舒展看清整栋建筑全貌，拖动或缩放立即自动暂停接管！） ---------- */
+/* ---------- [12] 首屏 9 站近中景电影感航拍导览（首镜从校门与林荫道优美近中景切入，全程同步轮播两遍四季，拖动或缩放立即自动暂停接管！） ---------- */
 const TOUR_STOPS = [
   {
-    name: '校园全景 · 俯瞰百亩盐外',
-    desc: '支持左键拖动旋转、滚轮放大缩小，点击任意建筑看实拍老照片',
-    tgt: [0, 4, 15], from: [122, 124, 184], to: [64, 114, 192], dur: 6.5,
-  },
-  {
-    oldName: '老校门 · 音乐厅与大花园', newName: '东南门 · 孔子广场与音乐厅',
-    oldDesc: '红瓦斜坡老门房、棕褐影壁、黄校车、方形主楼配大白球顶音乐厅与教职工停车场',
-    newDesc: '三开间灰石牌坊、76号门牌、樱花大道、方形主楼配大白球顶音乐厅与停车场',
-    tgt: [16, 5, 114], from: [74, 52, 188], to: [-24, 50, 184], dur: 8.2,
+    oldName: '老校门 · 音乐厅与林荫道', newName: '东南门 · 孔子广场与樱花道',
+    oldDesc: '红瓦斜坡老门房、棕褐影壁、黄校车、方形主楼配大白球顶音乐厅与梧桐林荫道入口',
+    newDesc: '三开间灰石牌坊、76号门牌、樱花大道、方形主楼配大白球顶音乐厅与孔子广场',
+    tgt: [17, 5.5, 108], from: [40, 22, 152], to: [0, 24, 146], dur: 7.4,
   },
   {
     name: '梧桐林荫道 · 女生公寓与水池长廊',
     desc: '两边矮围墙内夹梧桐树排、南球场后门豁口、公示牌、女生公寓水池假山与爬山虎盖顶小长廊',
-    tgt: [27, 6, 72], from: [-28, 52, 118], to: [-22, 54, 42], dur: 8.2,
+    tgt: [24, 5.5, 72], from: [-10, 28, 104], to: [-6, 30, 50], dur: 7.8,
   },
   {
     name: '行政楼 · 老图书馆与师魂亭',
     desc: '三层上下齐平玻璃外廊、蓝白格广场乒乓球台、六角师魂亭与红砖大树',
-    tgt: [20, 6, 42], from: [-38, 52, 68], to: [-32, 54, 4], dur: 8.2,
+    tgt: [24, 6, 42], from: [-16, 30, 66], to: [-12, 32, 14], dur: 7.8,
   },
   {
     name: '中学部教学楼 · 十字喷水池与英语角',
     desc: '十字架中央喷水池、圆形英语角、石台前零散单杠、北侧参天大树与楼后绿树排',
-    tgt: [-2, 6, 44], from: [44, 52, -4], to: [-48, 54, -2], dur: 8.2,
+    tgt: [-1, 5.5, 44], from: [32, 30, 12], to: [-34, 32, 12], dur: 7.8,
   },
   {
     name: '国际部 · 300米田径场与跳远沙坑',
     desc: '双U形外伸跑道、斜顶主席台、国际部门前防腐木围栏、后方草坪枕木路与东北跳远沙坑',
-    tgt: [8, 4, -2], from: [-62, 62, 34], to: [-54, 64, -52], dur: 8.5,
+    tgt: [6, 4, -2], from: [-42, 38, 28], to: [-38, 40, -40], dur: 8.0,
   },
   {
     oldName: '露天老泳池 · 爬山虎蓝拱长廊', newName: '下沉图书馆 · 阶梯下沉广场',
     oldDesc: '六泳道主池与小圆池、栏外矮草垛、湖蓝顶欧式长廊贯通小卖部、白七里香花瀑',
     newDesc: '2021年老泳池原址改建：木格栅现代主楼、蓝顶阅览厅与层层向下大阶梯下沉广场',
-    tgt: [-34, 4, -18], from: [32, 56, 12], to: [24, 56, -58], dur: 8.2,
+    tgt: [-31, 4.5, -20], from: [12, 34, 6], to: [8, 34, -48], dur: 7.8,
   },
   {
     name: '小学部 · 小操场与双独栋实验楼',
     desc: '小学圆弧楼与北翼横楼、蓝小操场与露天洗手台、正方形小实验楼、双半椭圆工字大实验楼与加长洗手间',
-    tgt: [-36, 6, 18], from: [-102, 58, 58], to: [-96, 58, -24], dur: 8.5,
+    tgt: [-35, 5.5, 18], from: [-78, 36, 48], to: [-74, 36, -16], dur: 8.0,
   },
   {
     oldName: '北区篮球场 · 美乐幼儿园、食堂与男生公寓', newName: '北区篮球场 · 小学北楼、食堂与男生公寓',
     oldDesc: '矮草垛围合四片篮球场、早晚接送的幼儿园小黄校车、一二食堂与男生公寓群',
     newDesc: '矮草垛围合四片篮球场、小学部北楼、一二食堂与交错男生公寓群',
-    tgt: [-12, 6, -60], from: [54, 64, -10], to: [-52, 66, -8], dur: 8.6,
+    tgt: [-14, 5.5, -62], from: [36, 40, -22], to: [-40, 42, -22], dur: 8.0,
+  },
+  {
+    name: '百亩盐外 · 温暖全景回望',
+    desc: '9 大地标两遍四季巡游收官，随后自动落入林荫道进入自由漫游',
+    tgt: [2, 5, 16], from: [82, 74, 138], to: [46, 66, 146], dur: 6.4,
   },
 ];
+
+// 9 站自动导览全程同步轮播两遍完整四季（春樱→盛夏→秋叶→冬雪 × 2），第 1 站盛夏浓荫入场，收官后切回盛夏衔接自由漫游
+const TOUR_SEASON_SCHEDULE = [
+  'sunny',   // 01 老校门/东南门（盛夏浓荫近中景开场）
+  'blossom', // 02 梧桐林荫道（第 1 遍·春樱）
+  'sunny',   // 03 行政楼与师魂亭（第 1 遍·盛夏）
+  'autumn',  // 04 中学部教学楼（第 1 遍·秋叶）
+  'snow',    // 05 300m 田径场（第 1 遍·冬雪）
+  'blossom', // 06 老泳池 / 下沉馆（第 2 遍·春樱）
+  'sunny',   // 07 小学部与双实验楼（第 2 遍·盛夏）
+  'autumn',  // 08 北区篮球场、食堂与男宿（第 2 遍·秋叶）
+  'snow',    // 09 百亩盐外回望（第 2 遍·冬雪，结束后回盛夏进漫步）
+];
+const WEATHER_LABELS = {
+  blossom: '🌸 春樱',
+  sunny:   '☀ 盛夏',
+  autumn:  '🍂 秋叶',
+  snow:    '❄ 冬雪',
+  rain:    '⛈ 雷雨',
+};
+let tourSeasonCycleLog = [];
+function syncTourSeasonForStop(idx) {
+  const targetSeason = TOUR_SEASON_SCHEDULE[idx % TOUR_SEASON_SCHEDULE.length] || 'sunny';
+  // 尊重用户手动选定的天气，或周二默认雷雨模式不被覆盖
+  if (!weatherManual && simDay !== 2 && targetSeason !== weatherMode) {
+    setWeather(targetSeason, false);
+  }
+  tourSeasonCycleLog.push({ stop: idx, weather: weatherMode });
+  if (tourSeasonCycleLog.length > 24) tourSeasonCycleLog.shift();
+  const sTag = $('#tourSeasonTag');
+  if (sTag) sTag.textContent = WEATHER_LABELS[weatherMode] || '☀ 盛夏';
+}
 
 tourReady = true;
 const _tStartPos = new THREE.Vector3(), _tStartTgt = new THREE.Vector3();
@@ -8372,17 +8545,33 @@ function syncCampusModeUI() {
   });
   const bar = $('#tourBar');
   if (bar) bar.classList.toggle('is-tour', mode === 'tour');
+  const deck = $('#tourDeck');
+  if (deck) deck.hidden = (mode !== 'tour');
+  const joyEl = $('#walkJoystick');
+  if (joyEl) joyEl.hidden = (mode === 'tour');
+  if (mode === 'walk' && danmuLayer) {
+    danmuLayer.querySelectorAll('.danmu-item').forEach((el) => {
+      if (el.style.bottom) el.remove();
+    });
+  }
   const pBtn = $('#tourPauseBtn');
   if (pBtn) {
     pBtn.hidden = (mode !== 'tour');
     pBtn.textContent = tourPaused ? '继续' : '暂停';
     pBtn.classList.toggle('active', tourPaused);
   }
+  const dpBtn = $('#tourDeckPause');
+  if (dpBtn) {
+    dpBtn.textContent = tourPaused ? '继续' : '暂停';
+    dpBtn.classList.toggle('active', tourPaused);
+  }
   const sBtn = $('#tourSkipWalkBtn');
   if (sBtn) sBtn.hidden = (mode !== 'tour');
   if (mode !== 'tour') {
     const fill = $('#tourProgressFill');
     if (fill) fill.style.transform = 'scaleX(0)';
+    const dfill = $('#tourDeckFill');
+    if (dfill) dfill.style.transform = 'scaleX(0)';
   }
   if (mode !== 'walk') dismissModeNotice();
 }
@@ -8403,6 +8592,7 @@ function finishTourToWalk() {
   if (seasonShowcaseOn) stopSeasonShowcase();
   tourOn = false;
   tourPaused = false;
+  if (!weatherManual) setWeather(simDay === 2 ? 'rain' : 'sunny', false);
   setWalk(true, 'avenue');
   const notice = $('#modeNotice');
   if (notice) {
@@ -8414,13 +8604,16 @@ function finishTourToWalk() {
   }
 }
 function updateTourProgressBar() {
-  const fill = $('#tourProgressFill');
-  if (!fill || !tourOn) return;
+  if (!tourOn) return;
   let passed = 0;
   for (let i = 0; i < tourIdx; i++) passed += (TOUR_STOPS[i].dur || 8.2);
   passed += Math.min(tourElapsed, TOUR_STOPS[tourIdx]?.dur || 8.2);
   const ratio = Math.max(0, Math.min(1, passed / Math.max(1, TOUR_TOTAL_DUR)));
-  fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  const sx = `scaleX(${ratio.toFixed(4)})`;
+  const fill = $('#tourProgressFill');
+  if (fill) fill.style.transform = sx;
+  const dfill = $('#tourDeckFill');
+  if (dfill) dfill.style.transform = sx;
 }
 
 function updateTourBar() {
@@ -8431,19 +8624,20 @@ function updateTourBar() {
     btn.textContent = tourOn ? '自动导览' : '开启导览';
   }
   syncCampusModeUI();
-  if (!el) return;
   const s = TOUR_STOPS[tourIdx];
+  const cntEl = $('#tourCounter'), plcEl = $('#tourPlace'), seaEl = $('#tourSeasonTag');
+  if (cntEl) cntEl.textContent = `${String(tourIdx + 1).padStart(2, '0')}/${String(TOUR_STOPS.length).padStart(2, '0')}`;
+  if (plcEl && s) plcEl.textContent = stopLabel(s);
+  if (seaEl) seaEl.textContent = WEATHER_LABELS[weatherMode] || '☀ 盛夏';
+  if (!el) return;
   if (tourOn) {
-    const showBadge = seasonShowcaseOn && seasonShowcaseStep >= 0
-      ? ` · 四季光影 ${seasonShowcaseStep + 1}/${SHOWCASE_SEQ.length}（${SHOWCASE_TITLES[SHOWCASE_SEQ[seasonShowcaseStep]]}）`
-      : '';
     const pauseTag = tourPaused ? '（已暂停）' : '';
-    el.innerHTML = `<strong>自动巡游 ${tourIdx + 1}/${TOUR_STOPS.length}${pauseTag} · ${esc(stopLabel(s))}${esc(showBadge)}</strong> — ${esc(stopDesc(s))}`;
+    el.innerHTML = `<strong>${esc(stopLabel(s))}${pauseTag}</strong> · ${esc(stopDesc(s))}（拖动旋转或滚轮缩放可随时接管）`;
     updateTourProgressBar();
   } else if (walkOn) {
-    el.innerHTML = `<strong>校园自由漫游中</strong> · 站定拖动 360° 看人物 / 持续移动 2 秒 2× 快走 / 跑酷吃金币去小卖部买零食`;
+    el.innerHTML = `<strong>自由漫游</strong> · 推摇杆或 WASD 持续 2 秒触发 2× 快走 · 拖动 360° 看人物 · 空格三连跳跑酷买零食`;
   } else {
-    el.innerHTML = `<strong>校园全景中</strong> · 左下摇杆或方向键平移 / 拖动旋转 / 滚轮缩放 / 上方可一键进入自由漫游`;
+    el.innerHTML = `<strong>校园全景</strong> · 摇杆平移 · 拖动旋转 · 滚轮缩放 · 点建筑看老照片`;
   }
 }
 
@@ -8456,12 +8650,13 @@ function goTourStop(idx, startTour = true) {
   const s = TOUR_STOPS[tourIdx];
   _tFromPos.set(s.from[0], s.from[1], s.from[2]).applyMatrix4(campus.matrixWorld);
   const d0 = _tStartPos.distanceTo(_tFromPos);
-  tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.8, Math.max(1.8, d0 / 85));
+  tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.6, Math.max(1.6, d0 / 85));
   if (startTour) {
     if (walkOn) setWalk(false);
     tourOn = true;
     tourWasUserPaused = false;
   }
+  syncTourSeasonForStop(tourIdx);
   updateTourBar();
 }
 
@@ -8480,7 +8675,8 @@ function setTour(on, byUser = false) {
     const s = TOUR_STOPS[tourIdx];
     _tFromPos.set(s.from[0], s.from[1], s.from[2]).applyMatrix4(campus.matrixWorld);
     const d0 = _tStartPos.distanceTo(_tFromPos);
-    tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.8, Math.max(1.8, d0 / 85));
+    tourFlyDur = d0 < 3.0 ? 0 : Math.min(2.6, Math.max(1.6, d0 / 85));
+    syncTourSeasonForStop(tourIdx);
   }
   updateTourBar();
 }
@@ -8494,16 +8690,17 @@ if (legacyTourBtn) {
 }
 $('#tourPrev').addEventListener('click', () => goTourStop(tourIdx - 1, true));
 $('#tourNext').addEventListener('click', () => goTourStop(tourIdx + 1, true));
-if ($('#tourPauseBtn')) {
-  $('#tourPauseBtn').addEventListener('click', () => {
-    if (!tourOn) return;
-    tourPaused = !tourPaused;
-    updateTourBar();
-  });
-}
-if ($('#tourSkipWalkBtn')) {
-  $('#tourSkipWalkBtn').addEventListener('click', () => finishTourToWalk());
-}
+if ($('#tourDeckPrev')) $('#tourDeckPrev').addEventListener('click', () => goTourStop(tourIdx - 1, true));
+if ($('#tourDeckNext')) $('#tourDeckNext').addEventListener('click', () => goTourStop(tourIdx + 1, true));
+const toggleTourPause = () => {
+  if (!tourOn) return;
+  tourPaused = !tourPaused;
+  updateTourBar();
+};
+if ($('#tourPauseBtn')) $('#tourPauseBtn').addEventListener('click', toggleTourPause);
+if ($('#tourDeckPause')) $('#tourDeckPause').addEventListener('click', toggleTourPause);
+if ($('#tourSkipWalkBtn')) $('#tourSkipWalkBtn').addEventListener('click', () => finishTourToWalk());
+if ($('#tourDeckSkip')) $('#tourDeckSkip').addEventListener('click', () => finishTourToWalk());
 document.querySelectorAll('#campusModeGroup .mode-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const targetMode = btn.dataset.mode;
@@ -8611,7 +8808,9 @@ function spawnDanmu(text, isMine = false, isNight = false, forceTop = false) {
   if (danmuLayer.childElementCount >= 6 && !forceTop) return;
   const now = performance.now();
   let laneIdx;
-  if (forceTop) {
+  // 漫步态与导览态仅使用顶部 2 排轨道，绝不穿过底部摇杆、跳跃键或贴底导览条
+  const topOnly = forceTop || walkOn || tourOn;
+  if (topOnly) {
     laneIdx = danmuLaneLastAt[0] <= danmuLaneLastAt[1] ? 0 : 1;
   } else {
     laneIdx = danmuLane++ % DANMU_TRACKS.length;
@@ -8931,9 +9130,13 @@ function setWeather(mode, manual = false) {
   const isBlossomNow = weatherMode === 'blossom';
   const isAutumnNow = weatherMode === 'autumn';
   const isSnowNow = weatherMode === 'snow';
-  document.querySelectorAll('#weatherGroup button').forEach((b) => {
+  document.querySelectorAll('#weatherBar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.weather === weatherMode);
   });
+  const wxLbl = $('#weatherTriggerLabel');
+  if (wxLbl) wxLbl.textContent = WEATHER_LABELS[weatherMode] || '☀ 盛夏';
+  const seaTag = $('#tourSeasonTag');
+  if (seaTag) seaTag.textContent = WEATHER_LABELS[weatherMode] || '☀ 盛夏';
   applySeasonTheme(weatherMode);
   rainLines.visible = isRainNow;
   petalMesh.visible = isBlossomNow;
@@ -8944,11 +9147,52 @@ function setWeather(mode, manual = false) {
   if (!isRainNow) { lightningBolt.visible = false; lightningFlash = 0; }
   else { nextLightningAt = performance.now() + (seasonShowcaseOn ? 850 : 2600 + Math.random() * 3500); }
   umbrellas.forEach((u) => { u.visible = isRainNow; });
+  if (typeof window.__yanwaiRedrawMinimap === 'function') window.__yanwaiRedrawMinimap();
   lastClockStr = '';
 }
-document.querySelectorAll('#weatherGroup button').forEach((b) => {
-  b.addEventListener('click', () => setWeather(b.dataset.weather, true));
-});
+{
+  const wxPicker = $('#weatherPicker');
+  const wxBtn = $('#weatherTriggerBtn');
+  const wxBar = $('#weatherBar');
+  const closeWxDropdown = () => {
+    if (!wxPicker || !wxBtn) return;
+    wxPicker.classList.remove('open');
+    wxBtn.setAttribute('aria-expanded', 'false');
+  };
+  if (wxBtn && wxPicker) {
+    wxBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !wxPicker.classList.contains('open');
+      wxPicker.classList.toggle('open', willOpen);
+      wxBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen && wxBar) {
+        wxBar.style.left = '';
+        wxBar.style.right = '';
+        wxBar.style.transform = '';
+        const r = wxBar.getBoundingClientRect();
+        if (r.right > window.innerWidth - 8) {
+          wxBar.style.left = 'auto';
+          wxBar.style.right = '0';
+          wxBar.style.transform = 'none';
+        } else if (r.left < 8) {
+          wxBar.style.left = '0';
+          wxBar.style.right = 'auto';
+          wxBar.style.transform = 'none';
+        }
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (wxPicker.classList.contains('open') && !wxPicker.contains(e.target)) closeWxDropdown();
+    }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeWxDropdown(); });
+  }
+  document.querySelectorAll('#weatherBar button').forEach((b) => {
+    b.addEventListener('click', () => {
+      setWeather(b.dataset.weather, true);
+      closeWxDropdown();
+    });
+  });
+}
 
 // 星期切换菜单（周二默认刮风雷雨 / 周五放学接娃车队 / 周六空校 / 周日下午家长送娃返校，每天 22:30 自动进下一天形成 7 天完整循环！）
 function setDay(d, autoJump = false) {
@@ -9014,10 +9258,18 @@ function updateClockUI(m) {
   const hh = String(Math.floor(m / 60)).padStart(2, '0'), mm = String(Math.floor(m % 60)).padStart(2, '0');
   const st = shortStatus(m), str = `${simDay}|${hh}:${mm}|${st}`;
   if (str !== lastClockStr) { lastClockStr = str; $('#clockTime').textContent = `${hh}:${mm}`; $('#clockStatus').textContent = st; }
+  let activePeriodName = '';
   for (const p of periodEls) {
-    p.btn.classList.toggle('active', m >= p.start && m < p.end);
+    const isAct = m >= p.start && m < p.end;
+    p.btn.classList.toggle('active', isAct);
+    if (p.dropBtn) p.dropBtn.classList.toggle('active', isAct);
+    if (isAct) activePeriodName = p.name;
     const pct = m >= p.end ? 100 : (m <= p.start ? 0 : ((m - p.start) / (p.end - p.start)) * 100);
     p.fill.style.width = `${pct.toFixed(1)}%`;
+  }
+  if (periodTriggerLabel && activePeriodName) {
+    const nextTxt = `🕒 ${activePeriodName}`;
+    if (periodTriggerLabel.textContent !== nextTxt) periodTriggerLabel.textContent = nextTxt;
   }
 }
 
@@ -10849,10 +11101,16 @@ function animate(now) {
   if (q.get('tour') === '0' || q.get('pause') === '1' || q.get('walk') === '1') tourOn = false;
   if (q.get('tour') === '1') { tourOn = true; tourIdx = Number(q.get('stop')) || 0; }
   if (tourOn) {
+    campus.updateMatrixWorld(true);
+    const s0 = TOUR_STOPS[tourIdx] || TOUR_STOPS[0];
+    camera.position.set(s0.from[0], s0.from[1], s0.from[2]).applyMatrix4(campus.matrixWorld);
+    controls.target.set(s0.tgt[0], s0.tgt[1], s0.tgt[2]).applyMatrix4(campus.matrixWorld);
+    controls.update();
     _tStartPos.copy(camera.position);
     _tStartTgt.copy(controls.target);
+    tourFlyDur = 0;
     if (!hasCustomWeather && !q.get('cam') && q.get('intro') !== '0' && !paused && !walkOn) {
-      startSeasonShowcase();
+      syncTourSeasonForStop(tourIdx);
     }
   }
   updateTourBar();
@@ -10947,6 +11205,19 @@ window.__yanwaiDebug = {
   resetParkour: () => { if (parkourSys) { parkourSys.resetProgress(); if (window.__renderParkourPanel) window.__renderParkourPanel(); } },
   setSimDay: (d) => { simDay = d; },
   setMapOpen: (on) => setMapOpen(on, true),
+  setMapBase: (mode) => setMapBaseMode(mode),
+  getMapBase: () => ({ mode: mapBaseMode, satReady: isSatMinimapReady() }),
+  goTourStop: (idx) => goTourStop(idx, true),
+  getTourState: () => ({
+    tourOn,
+    tourPaused,
+    tourIdx,
+    totalStops: TOUR_STOPS.length,
+    weatherMode,
+    weatherManual,
+    schedule: TOUR_SEASON_SCHEDULE.slice(),
+    cycleLog: tourSeasonCycleLog.slice(),
+  }),
   setNavGoal: (name, x, z) => setActiveNav(name ? { name, x, z } : null),
   unlockStamp: () => checkPhotoStampUnlock(),
   triggerToast: (msg) => showWalkToast(msg, 5000),
@@ -11017,61 +11288,7 @@ window.__yanwaiDebug = {
   }),
 };
 
-/* ---------- [14.5] 手机端横滑工具栏三合一引导（左右渐隐 + 可点翻页箭头 + 首次进页 1.4 秒一次性轻推回弹） ---------- */
-{
-  const setups = [
-    { wrap: $('#tbWrap1'), scroller: $('#tbRow1') },
-    { wrap: $('#tbWrap2'), scroller: $('#periodBar') },
-  ];
-  let userTouchedBar = false;
-  function syncScrollArrows(wrap, scroller) {
-    if (!wrap || !scroller) return;
-    const maxScroll = scroller.scrollWidth - scroller.clientWidth;
-    if (maxScroll <= 4) {
-      wrap.classList.remove('has-left', 'has-right');
-      return;
-    }
-    wrap.classList.toggle('has-left', scroller.scrollLeft > 6);
-    wrap.classList.toggle('has-right', scroller.scrollLeft < maxScroll - 6);
-  }
-  setups.forEach(({ wrap, scroller }) => {
-    if (!wrap || !scroller) return;
-    const btnL = wrap.querySelector('.tb-arrow-l');
-    const btnR = wrap.querySelector('.tb-arrow-r');
-    const update = () => syncScrollArrows(wrap, scroller);
-    scroller.addEventListener('scroll', update, { passive: true });
-    scroller.addEventListener('pointerdown', () => { userTouchedBar = true; }, { passive: true });
-    scroller.addEventListener('touchstart', () => { userTouchedBar = true; }, { passive: true });
-    if (btnL) btnL.addEventListener('click', () => { userTouchedBar = true; scroller.scrollBy({ left: -180, behavior: 'smooth' }); });
-    if (btnR) btnR.addEventListener('click', () => { userTouchedBar = true; scroller.scrollBy({ left: 180, behavior: 'smooth' }); });
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(update).observe(scroller);
-    window.addEventListener('resize', update);
-    requestAnimationFrame(update);
-  });
-
-  // 仅手机端可横滑时：进页停顿 1.1 秒后，轻轻向左滑出 54px 再柔和弹回（全长 1.4 秒、仅演一次，触屏即停！）
-  function runOncePeek(scroller) {
-    if (!scroller || userTouchedBar) return;
-    if (scroller.scrollWidth - scroller.clientWidth <= 20) return;
-    const dist = Math.min(56, scroller.scrollWidth - scroller.clientWidth);
-    const t0 = performance.now(), dur = 1400;
-    function step(now) {
-      if (userTouchedBar) return;
-      const k = Math.min(1, (now - t0) / dur);
-      // 正弦钟形曲线：0 -> dist -> 0 柔和往返
-      const ease = Math.sin(k * Math.PI);
-      scroller.scrollLeft = Math.round(dist * ease * ease);
-      if (k < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-  setTimeout(() => {
-    if (window.innerWidth <= 600 && !userTouchedBar) {
-      runOncePeek($('#tbRow1'));
-      setTimeout(() => runOncePeek($('#periodBar')), 320);
-    }
-  }, 1100);
-}
+/* ---------- [14.5] v55 工具栏已重构为桌面单行 + 手机 5×2 严格等宽网格，零横滑箭头 ---------- */
 
 /* ---------- [15] 极轻校园背景轻音乐（保留 5 首原序与音量均衡，升级为播放/暂停 + 独立一键静音 + 下一首三控，静音同步雷声） ---------- */
 {
@@ -11095,12 +11312,18 @@ window.__yanwaiDebug = {
       const activePlay = bgmPlaying && !bgmMuted;
       btnToggle.classList.toggle('playing', activePlay);
       btnToggle.classList.toggle('need-tap', !bgmPlaying && !bgmUserPaused && !bgmMuted && bgmAutoBlocked);
-      btnToggle.textContent = bgmPlaying ? `⏸ ${t.title}` : (bgmAutoBlocked && !bgmUserPaused ? `🔊 点此开声 · ${t.title}` : `▶ 播放 · ${t.title}`);
+      if (bgmPlaying) {
+        btnToggle.innerHTML = `⏸ <span id="bgmTrackName">${esc(t.title)}</span>`;
+      } else if (bgmAutoBlocked && !bgmUserPaused) {
+        btnToggle.innerHTML = `🔊 <span class="bgm-play-prefix">点此开声 · </span><span id="bgmTrackName">${esc(t.title)}</span>`;
+      } else {
+        btnToggle.innerHTML = `▶ <span class="bgm-play-prefix">播放 · </span><span id="bgmTrackName">${esc(t.title)}</span>`;
+      }
       btnToggle.title = bgmPlaying ? '点击暂停背景轻音乐' : '点击播放背景轻音乐（浏览器限制自动发声时轻点任意处即自动响起）';
     }
     if (btnMute) {
       btnMute.classList.toggle('muted', bgmMuted);
-      btnMute.textContent = bgmMuted ? '🔇 已静音' : '🔇 静音';
+      btnMute.innerHTML = bgmMuted ? '🔇 <span class="bgm-mute-txt">已静音</span>' : '🔇 <span class="bgm-mute-txt">静音</span>';
       btnMute.title = bgmMuted ? '点击恢复声音' : '一键静音（同步静音雷声）';
     }
   }

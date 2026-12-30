@@ -1,5 +1,5 @@
-// 成都盐外 · 高清 2.5D 手绘风校园导览小地图引擎（纯 Canvas 2D，0 新增 WebGL 纹理）
-// 支持 Retina DPR 超清渲染、四季天气联动、亮色暖纸 / 暗房夜视双主题、昔日 / 今日双年代实时切换、悬停与点选精准命中
+// 成都盐外 · 高清 2.5D 手绘 / 实景卫星双底图校园导览小地图引擎（纯 Canvas 2D，0 新增 WebGL 纹理）
+// 支持 Retina DPR 超清渲染、手绘/卫星双底图一键切换、四季天气联动、亮色暖纸 / 暗房夜视双主题、昔日 / 今日双年代实时切换、悬停与点选精准命中
 
 const LOGICAL_W = 236;
 const LOGICAL_H = 264;
@@ -11,6 +11,35 @@ const PAD_X = 11;
 const PAD_Y = 11;
 const INNER_W = LOGICAL_W - PAD_X * 2;
 const INNER_H = LOGICAL_H - PAD_Y * 2;
+
+const SAT_IMG_URL = new URL('../assets/minimap_sat.webp?v=55', import.meta.url).href;
+let satImgObj = null;
+let satImgReady = false;
+let satImgLoading = false;
+
+export function ensureSatMinimapImage(onReady) {
+  if (satImgReady && satImgObj) return satImgObj;
+  if (!satImgLoading) {
+    satImgLoading = true;
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => {
+      satImgObj = im;
+      satImgReady = true;
+      satImgLoading = false;
+      if (typeof onReady === 'function') onReady();
+    };
+    im.onerror = () => {
+      satImgLoading = false;
+    };
+    im.src = SAT_IMG_URL;
+  }
+  return null;
+}
+
+export function isSatMinimapReady() {
+  return satImgReady;
+}
 
 export function mapToCanvas(x, z) {
   return [
@@ -181,6 +210,8 @@ export function renderCampusMinimap(cv, state) {
     isOldEra,
     weatherMode,
     isDark,
+    baseMode = 'hand',
+    onSatReady = null,
     pois,
     selectedPoi,
     hoveredPoi,
@@ -195,9 +226,59 @@ export function renderCampusMinimap(cv, state) {
     nowMs,
   } = state;
 
+  const isSat = baseMode === 'sat';
+  const satImg = isSat ? ensureSatMinimapImage(onSatReady) : null;
   const pal = getPalette(weatherMode, isDark);
   const W = LOGICAL_W, H = LOGICAL_H;
+  const visiblePois = pois.filter((p) => !(p.era === 'old' && !isOldEra) && !(p.era === 'new' && isOldEra));
 
+  if (isSat && satImg) {
+    // 实景卫星底图模式（纯 Canvas 2D drawImage，0 新增 WebGL 纹理）
+    ctx.drawImage(satImg, 0, 0, W, H);
+    if (isDark) {
+      ctx.fillStyle = 'rgba(10, 18, 28, 0.28)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (weatherMode === 'snow') {
+      ctx.fillStyle = 'rgba(220, 236, 250, 0.16)';
+      ctx.fillRect(0, 0, W, H);
+    }
+    // 卫星模式下仅绘制选中/悬停半透明建筑高亮与醒目小卖部标点
+    for (const p of visiblePois) {
+      const [px, py] = mapToCanvas(p.x, p.z);
+      const [rawW, rawH] = sizeToCanvas(p.w, p.d);
+      const bw = Math.max(12, rawW);
+      const bh = Math.max(8.5, rawH);
+      const isSel = selectedPoi && selectedPoi.id === p.id;
+      const isHov = hoveredPoi && hoveredPoi.id === p.id;
+      if (p.id === 'shop') {
+        ctx.save();
+        ctx.fillStyle = '#E04B36';
+        ctx.strokeStyle = '#FFFDF8';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(px, py - 5, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (isSel || isHov) {
+        ctx.save();
+        const pulse = isSel ? (0.76 + 0.24 * Math.sin((nowMs || 0) * 0.006)) : 0.72;
+        if (p.id === 'track') {
+          const [rw, rh] = sizeToCanvas(31, 64);
+          stadiumPath(ctx, px, py, rw * 0.5 + 2, rh * 0.5 + 2);
+        } else {
+          roundRectPath(ctx, px - bw / 2 - 1.5, py - bh / 2 - 1.5, bw + 3, bh + 3, 4);
+        }
+        ctx.fillStyle = isSel ? 'rgba(245, 190, 66, 0.26)' : 'rgba(245, 190, 66, 0.15)';
+        ctx.fill();
+        ctx.strokeStyle = isSel ? `rgba(255, 214, 92, ${pulse.toFixed(2)})` : 'rgba(255, 214, 92, 0.75)';
+        ctx.lineWidth = isSel ? 2.2 : 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  } else {
   // 1) 暖纸/暗夜测绘底图 + 淡雅经纬网格
   ctx.fillStyle = pal.paper;
   ctx.fillRect(0, 0, W, H);
@@ -387,8 +468,6 @@ export function renderCampusMinimap(cv, state) {
   }
 
   // 9) 2.5D 立体投影主建筑群（含特征轮廓：音乐厅白球顶、女宿L形、泳池六泳道、篮球场4片、小卖部红白棚）
-  const visiblePois = pois.filter((p) => !(p.era === 'old' && !isOldEra) && !(p.era === 'new' && isOldEra));
-
   for (const p of visiblePois) {
     const [px, py] = mapToCanvas(p.x, p.z);
     const [rawW, rawH] = sizeToCanvas(p.w, p.d);
@@ -546,6 +625,7 @@ export function renderCampusMinimap(cv, state) {
     }
     ctx.restore();
   }
+  } // end hand-drawn base branch
 
   // 10) 10 位楼前向导 NPC 精致圆点（白描边，目标点带柔红光环）
   if (npcs && npcs.length) {
@@ -607,10 +687,12 @@ export function renderCampusMinimap(cv, state) {
     const isSel = selectedPoi && selectedPoi.id === p.id;
     const isShop = p.id === 'shop';
     ctx.font = `${isSel || isShop ? '700' : '600'} ${isSel ? 9.5 : 8.8}px "PingFang SC", "Microsoft YaHei", sans-serif`;
-    ctx.lineWidth = 3.0;
-    ctx.strokeStyle = pal.labelHalo;
+    ctx.lineWidth = isSat ? 3.2 : 3.0;
+    ctx.strokeStyle = isSat ? 'rgba(12, 18, 22, 0.90)' : pal.labelHalo;
     ctx.strokeText(label, px + ox, py + oy);
-    ctx.fillStyle = isSel ? (isDark ? '#FFD870' : '#A62D1F') : (isShop && !isDark ? '#8E2318' : pal.labelText);
+    ctx.fillStyle = isSat
+      ? (isSel ? '#FFE07A' : (isShop ? '#FFB5A4' : '#FFFDF8'))
+      : (isSel ? (isDark ? '#FFD870' : '#A62D1F') : (isShop && !isDark ? '#8E2318' : pal.labelText));
     ctx.fillText(label, px + ox, py + oy);
   }
   ctx.restore();
@@ -622,8 +704,8 @@ export function renderCampusMinimap(cv, state) {
     const coneR = walkOn ? 25 : 28;
     ctx.save();
     const grad = ctx.createRadialGradient(mx, my, 2, mx, my, coneR);
-    grad.addColorStop(0, pal.coneStart);
-    grad.addColorStop(1, pal.coneEnd);
+    grad.addColorStop(0, isSat ? 'rgba(255, 224, 118, 0.56)' : pal.coneStart);
+    grad.addColorStop(1, isSat ? 'rgba(255, 224, 118, 0.0)' : pal.coneEnd);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(mx, my);
@@ -679,21 +761,30 @@ export function renderCampusMinimap(cv, state) {
     ctx.fillStyle = '#FFFDF8';
     ctx.beginPath(); ctx.arc(cx, cy, 1.1, 0, Math.PI * 2); ctx.fill();
     // 左侧小巧字母 N（清晰不压右侧边线）
-    ctx.fillStyle = pal.compassText;
+    if (isSat) {
+      ctx.fillStyle = 'rgba(14, 20, 24, 0.72)';
+      roundRectPath(ctx, cx - 22, cy - 6, 11, 12, 4);
+      ctx.fill();
+    }
+    ctx.fillStyle = isSat ? '#FFFDF8' : pal.compassText;
     ctx.font = '700 7.5px sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText('N', cx - 12.5, cy);
+    ctx.fillText('N', cx - 13.5, cy);
     ctx.restore();
   }
 
-  // 15) 左下角 50m 迷你比例尺
+  // 15) 左下角 25m 迷你比例尺
   {
     const sx = 12, sy = H - 10;
-    const barW = (50 / WORLD_SPAN_X) * INNER_W * 0.45; // 22.5m 比例视觉最合适，标 25m
     const bar25 = (25 / WORLD_SPAN_X) * INNER_W;
     ctx.save();
-    ctx.strokeStyle = pal.scaleText;
+    if (isSat) {
+      ctx.fillStyle = 'rgba(14, 20, 24, 0.68)';
+      roundRectPath(ctx, sx - 4, sy - 9.5, bar25 + 30, 13.5, 5);
+      ctx.fill();
+    }
+    ctx.strokeStyle = isSat ? '#FFFDF8' : pal.scaleText;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(sx, sy - 3);
@@ -701,12 +792,11 @@ export function renderCampusMinimap(cv, state) {
     ctx.lineTo(sx + bar25, sy);
     ctx.lineTo(sx + bar25, sy - 3);
     ctx.stroke();
-    ctx.fillStyle = pal.scaleText;
+    ctx.fillStyle = isSat ? '#FFFDF8' : pal.scaleText;
     ctx.font = '600 7.5px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('25m', sx + bar25 + 3, sy - 0.5);
     ctx.restore();
-    void barW;
   }
 
   ctx.restore();
