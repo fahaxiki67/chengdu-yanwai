@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=56") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=58") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=56") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=58") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -414,16 +414,16 @@ body[data-theme="dark"] .campus-tip {
   gap: 6px;
 }
 .tb-row1 #pauseBtn { margin-left: auto; }
-.period-picker,
 .speed-cycle-btn { display: none; }
 
-/* 四季五态 & 手机八段作息单键下拉浮层 */
+/* 四季五态 & 「那时候」+ 八段作息单键下拉浮层（桌面与手机均一眼可见） */
 .weather-picker,
 .period-picker {
   position: relative;
   flex-shrink: 0;
 }
-.weather-picker { display: inline-flex; }
+.weather-picker,
+.period-picker { display: inline-flex; }
 .wx-trigger {
   height: 29px;
   padding: 0 11px;
@@ -499,21 +499,87 @@ body[data-theme="dark"] .period-dropdown {
   display: none;
   position: absolute;
   top: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
   z-index: 95;
-  width: min(292px, calc(100vw - 16px));
-  padding: 6px;
-  gap: 5px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: rgba(255, 253, 248, 0.97);
+  width: min(312px, calc(100vw - 16px));
+  padding: 8px;
+  gap: 6px;
+  flex-direction: column;
+  background: rgba(255, 253, 248, 0.98);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: 0 12px 30px rgba(24, 20, 15, 0.22);
 }
-.period-picker.open .period-dropdown { display: grid; }
+.period-picker.open .period-dropdown { display: flex; }
+.pd-sec-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pd-moments-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+.pd-moment-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(184, 74, 57, 0.28);
+  background: var(--warm-soft);
+  color: var(--text);
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.pd-moment-btn:hover {
+  border-color: var(--warm);
+  background: rgba(184, 74, 57, 0.14);
+}
+.pd-moment-btn.active {
+  background: var(--warm);
+  border-color: var(--warm);
+  color: #FFFDF8;
+}
+.pd-moment-btn .pm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.pd-moment-btn strong { font-size: 12.2px; font-weight: 700; white-space: nowrap; }
+.pd-moment-btn small { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-moment-btn.active small { color: rgba(255, 253, 248, 0.88); }
+.pd-moment-btn .pm-go { font-size: 11px; font-weight: 700; color: var(--warm); flex-shrink: 0; }
+.pd-moment-btn.active .pm-go { color: #FFFDF8; }
+body[data-theme="dark"] .pd-moment-btn {
+  background: rgba(184, 74, 57, 0.20);
+  border-color: rgba(226, 134, 118, 0.36);
+}
+body[data-theme="dark"] .pd-moment-btn.active {
+  background: #B84A39;
+  border-color: #D46A58;
+}
+.pd-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 2px 0;
+}
+.pd-periods-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
 .period-drop-btn {
   display: flex;
   flex-direction: column;
@@ -4681,6 +4747,7 @@ body[data-theme="dark"] .footer-btn-link { color: #9ED3BE; }
     border-color: rgba(184, 74, 57, 0.30);
   }
   .tb-row1 .wx-trigger { color: var(--accent); font-weight: 700; }
+  .tb-row1 .period-trigger .pt-prefix { display: none; }
   body[data-theme="dark"] .tb-row1 .wx-trigger { color: #D2EBE0; }
   .tb-row1 .clock-pill .clock-dot,
   .tb-row1 .clock-pill #clockStatus { display: none; }
@@ -4846,4 +4913,448 @@ body[data-theme="dark"] .footer-btn-link { color: #9ED3BE; }
   .danmu-bar input#danmuInput { flex: 1; width: auto; min-width: 0; }
   .compare-stage { aspect-ratio: 4 / 3; }
   .compare-tag { font-size: 11px; padding: 3px 8px; bottom: 8px; }
+}
+
+
+/* ============================================================================
+   v57 时光时刻（「那时候」）、泳池老照片对照、慢逛默认与跑酷可选样式
+   ============================================================================ */
+.walk-menu-item.walk-pk-toggle.is-on {
+  background: rgba(36, 79, 69, 0.88);
+  border-color: rgba(158, 224, 198, 0.55);
+  color: #FFFDF8;
+}
+.walk-pool-photo-pill {
+  pointer-events: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 245, 220, 0.45);
+  background: rgba(36, 79, 69, 0.82);
+  color: #FFFDF8;
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(18, 26, 22, 0.28);
+  white-space: nowrap;
+}
+.walk-pool-photo-pill:hover {
+  background: rgba(36, 79, 69, 0.94);
+}
+.walk-pool-photo-pill[hidden] { display: none !important; }
+
+.route-moments-box {
+  margin-bottom: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--warm-soft);
+  border: 1px solid rgba(184, 74, 57, 0.24);
+}
+.route-moments-box .rm-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--warm);
+  margin-bottom: 6px;
+}
+.route-moments-box .rm-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.route-moments-box button {
+  padding: 6px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid rgba(184, 74, 57, 0.30);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.route-moments-box button:hover {
+  background: var(--warm);
+  border-color: var(--warm);
+  color: #FFFDF8;
+}
+
+/* 「那时候」轻对白（不挡画面、不拦操作） */
+.moment-whisper {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translate(-50%, 6px);
+  z-index: 26;
+  pointer-events: none;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 21, 18, 0.68);
+  color: #FFF9EE;
+  font-family: "YanwaiWenKai", "Kaiti SC", serif;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(255, 245, 224, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.38s ease, transform 0.38s ease;
+  max-width: calc(100% - 28px);
+  text-align: center;
+  white-space: nowrap;
+}
+.moment-whisper.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.moment-whisper[hidden] { display: none !important; }
+
+/* 「那时候」贴底轻透控制条 */
+.moment-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 28;
+  width: min(760px, calc(100% - 20px));
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 252, 245, 0.88);
+  border: 1px solid rgba(36, 79, 69, 0.26);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(20, 18, 14, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.moment-bar[hidden] { display: none !important; }
+body[data-theme="dark"] .moment-bar {
+  background: rgba(28, 27, 25, 0.88);
+  border-color: rgba(158, 211, 190, 0.28);
+}
+.moment-bar-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.moment-bar-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.moment-bar-head span {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.moment-bar-acts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.moment-btn {
+  padding: 5px 10px;
+  font-size: 11.8px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.moment-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.moment-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFDF8;
+}
+.moment-btn.primary:hover {
+  background: #1D4038;
+  color: #FFFDF8;
+}
+.moment-btn.hold {
+  background: var(--warm);
+  border-color: var(--warm);
+  color: #FFFDF8;
+}
+.moment-btn.hold:hover {
+  background: #9F3D2E;
+  color: #FFFDF8;
+}
+.moment-btn.ghost {
+  background: transparent;
+  color: var(--muted);
+}
+.moment-btn[hidden] { display: none !important; }
+
+/* 泳池当年实拍对照层（按住半透明覆盖或单击固定细看，完整屏蔽底层 3D 误转镜头） */
+.pool-photo-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(18, 17, 15, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.pool-photo-overlay[hidden] { display: none !important; }
+.pool-photo-overlay.is-holding {
+  pointer-events: none;
+  background: rgba(18, 17, 15, 0.42);
+}
+.pool-photo-card {
+  margin: 0;
+  max-width: min(680px, 100%);
+  max-height: calc(100% - 8px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 253, 248, 0.96);
+  border: 1px solid rgba(221, 211, 193, 0.85);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+}
+body[data-theme="dark"] .pool-photo-card {
+  background: rgba(30, 29, 27, 0.96);
+  border-color: rgba(140, 134, 124, 0.35);
+}
+.pool-photo-card img {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  max-height: min(410px, calc(100vh - 280px));
+  height: auto;
+  object-fit: contain;
+  background: #1B1917;
+}
+.pool-photo-meta {
+  flex-shrink: 0;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.pool-photo-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pool-photo-txt strong {
+  font-size: 13px;
+  color: var(--text);
+}
+.pool-photo-txt span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.pool-photo-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.pool-photo-controls[hidden] { display: none !important; }
+.pool-photo-counter {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 30px;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .moment-bar {
+    width: calc(100% - 14px);
+    bottom: 8px;
+    padding: 7px 8px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+  .moment-bar-head { width: 100%; justify-content: space-between; gap: 6px; }
+  .moment-bar-head strong { font-size: 12px; }
+  .moment-bar-head span { font-size: 10.5px; }
+  .moment-bar-acts {
+    width: 100%;
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .moment-bar-acts::-webkit-scrollbar { display: none; }
+  .moment-btn { padding: 4.5px 8.5px; font-size: 11px; flex: 0 0 auto; }
+  .moment-whisper { bottom: 96px; font-size: 13.5px; padding: 5px 12px; white-space: normal; }
+  .pool-photo-overlay { padding: 10px; }
+  .pool-photo-card img { max-height: 56vh; }
+  .pool-photo-meta { padding: 7px 9px; gap: 6px; }
+  .pool-photo-txt strong { font-size: 12px; }
+  .pool-photo-txt span { font-size: 10.2px; }
+  .pool-photo-controls { width: 100%; justify-content: flex-end; }
+  .walk-pool-photo-pill { font-size: 11px; padding: 3.5px 10px; }
+}
+@media (max-width: 370px) {
+  .tb-row1 .era-group button,
+  .tb-row1 .wx-trigger,
+  .tb-row1 .btn-pill,
+  .tb-row1 .clock-pill { font-size: 10.2px; padding: 0 2px; }
+  .moment-btn { padding: 4px 7px; font-size: 10.5px; }
+}
+
+/* ==================== v58 小卖部带冰棍合影 & 美乐后院班级小菜园 ==================== */
+.shop-memory-card {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 245, 224, 0.92), rgba(246, 234, 210, 0.88));
+  border: 1px solid rgba(198, 92, 62, 0.28);
+}
+.shop-memory-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #5b2e1e;
+}
+.shop-memory-head span {
+  font-size: 10.5px;
+  color: #8f4c32;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.shop-memory-desc {
+  margin: 4px 0 7px;
+  font-size: 11px;
+  color: #6b5344;
+  line-height: 1.45;
+}
+.shop-memory-btns {
+  display: flex;
+  gap: 6px;
+}
+.shop-memory-btns .walk-act-btn {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+.popsicle-bar {
+  z-index: 26;
+}
+.walk-garden-pill {
+  pointer-events: auto;
+  border: 1px solid rgba(72, 138, 76, 0.42);
+  background: rgba(242, 248, 238, 0.88);
+  color: #2c5a32;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4.5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 3px 10px rgba(24, 48, 26, 0.14);
+}
+.walk-garden-pill[hidden] { display: none !important; }
+.garden-class-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  color: var(--ink);
+}
+.garden-class-row input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(110, 92, 70, 0.28);
+  background: rgba(255, 252, 246, 0.92);
+  color: var(--ink);
+  font-size: 12px;
+}
+.garden-pot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.garden-pot-card {
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(255, 252, 246, 0.82);
+  border: 1px solid rgba(90, 128, 78, 0.22);
+}
+.garden-pot-card.ours {
+  background: linear-gradient(135deg, rgba(246, 252, 238, 0.94), rgba(255, 247, 232, 0.92));
+  border-color: rgba(196, 86, 62, 0.42);
+}
+.garden-pot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f3b2e;
+}
+.garden-pot-stage {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #487846;
+}
+.garden-pot-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.garden-pot-acts select {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(110, 92, 70, 0.25);
+  background: #fffdf8;
+  color: #362e26;
+  padding: 0 5px;
+}
+.garden-water-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: none;
+  background: #3d8c68;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.garden-water-btn:hover { background: #317455; }
+@media (max-width: 860px) {
+  .walk-garden-pill { font-size: 11px; padding: 3.5px 10px; }
+  .garden-pot-list { max-height: 210px; }
 }

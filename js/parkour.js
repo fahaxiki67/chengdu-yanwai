@@ -1,7 +1,7 @@
 // 成都盐外 · 3D 校园跑酷金币收集与 3 种奇趣块爆裂掉落引擎
 // 设计约束：首次进自由漫游惰性创建，冷启/导览/全景 0 内存/0 纹理/0 三角面增量；漫步态 ≤ 5 DrawCalls，0 新增纹理
 import * as THREE from 'three';
-import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=56';
+import { PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=58';
 
 const STORAGE_KEY = 'yanwai_parkour_v1';
 const _m4 = new THREE.Matrix4();
@@ -120,6 +120,12 @@ export class YanwaiParkourSystem {
     this._saveState();
     this.onComboChange(0);
     this.onHudUpdate(this.getHudStats(), false);
+  }
+
+  syncFromStorage() {
+    this.state = this._loadState();
+    this.onHudUpdate(this.getHudStats(), false);
+    return this.state;
   }
 
   getHudStats() {
@@ -631,19 +637,36 @@ export class YanwaiParkourSystem {
     if (this.group.visible !== v) {
       this.group.visible = v;
       if (v) {
+        this.state = this._loadState();
         this.prevFoot = null;
         if (!this.hasEnteredWalkOnce && walkPos) {
           this.hasEnteredWalkOnce = true;
           this.ensureNearby(walkPos, walkYaw);
         }
         this._syncInstances();
+        this.onHudUpdate(this.getHudStats(), false);
       } else {
         this.prevFoot = null;
-        if (this.combo > 0) {
+        // 立刻清理所有半途掉落、爆裂粒子与磁吸中金币，严禁关闭后延迟触发奖励或隔空吞币
+        this.activeDrops.length = 0;
+        this.burstParticles.length = 0;
+        for (const grp of this.coinGroups) {
+          for (const c of grp.coins) {
+            if (!c.collected && c.magnetT > 0 && c.magnetFrom) {
+              c.x = c.magnetFrom.x;
+              c.y = c.magnetFrom.y;
+              c.z = c.magnetFrom.z;
+            }
+            c.magnetT = 0;
+            c.magnetFrom = null;
+          }
+        }
+        if (this.combo > 0 || this.comboTimer > 0) {
           this.combo = 0;
           this.comboTimer = 0;
           this.onComboChange(0);
         }
+        this._syncInstances();
       }
     }
   }

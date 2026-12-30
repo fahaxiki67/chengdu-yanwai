@@ -12,10 +12,10 @@ export const CAMPUS_SHOP_LOCATIONS = {
     // 敞开式北/东柜台中心与玩家门前安全站位（男生公寓南横道）
     centerX: -31.6,
     centerZ: -42.5,
-    standX: -31.2,
-    standZ: -46.2,
-    standYaw: 0.0, // 面向南侧柜台与小卖部阿姨
-    interactRadius: 7.4,
+    standX: -30.85,
+    standZ: -46.55,
+    standYaw: 0.0, // 面向南侧柜台与小卖部阿姨（手机竖屏留足安全视野）
+    interactRadius: 7.6,
   },
   new: {
     name: '后勤服务部 · 校园小卖部',
@@ -23,10 +23,10 @@ export const CAMPUS_SHOP_LOCATIONS = {
     subtitle: '下沉图书馆北侧 · 课间零食饮品与文具补给',
     centerX: -34.0,
     centerZ: -42.4,
-    standX: -34.0,
-    standZ: -46.6,
-    standYaw: 0.0, // 面向南侧玻璃大门
-    interactRadius: 7.4,
+    standX: -33.40,
+    standZ: -47.25,
+    standYaw: 0.0, // 面向南侧玻璃大门（手机竖屏留足安全视野）
+    interactRadius: 7.6,
   },
 };
 

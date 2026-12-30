@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=56" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=56" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=58" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=58" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=58">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -96,10 +96,10 @@
             </div>
           </div>
           <div id="periodPicker" class="period-picker">
-            <button id="periodTriggerBtn" type="button" class="wx-trigger period-trigger" aria-haspopup="true" aria-expanded="false" title="切换一天八段校园作息">
-              <span id="periodTriggerLabel">🕒 上学</span><span class="wx-caret" aria-hidden="true">▾</span>
+            <button id="periodTriggerBtn" type="button" class="wx-trigger period-trigger" aria-haspopup="true" aria-expanded="false" title="选择「那时候」怀旧时刻或切换一天八段校园作息">
+              <span id="periodTriggerLabel">🕰 <span class="pt-prefix">时光 · </span>早自习</span><span class="wx-caret" aria-hidden="true">▾</span>
             </button>
-            <div id="periodDropdown" class="period-dropdown" role="group" aria-label="一天八段作息"></div>
+            <div id="periodDropdown" class="period-dropdown" role="group" aria-label="那时候与一天八段作息"></div>
           </div>
           <div class="clock-wrap">
             <div class="clock-pill" aria-label="实时校园时钟与星期">
@@ -169,8 +169,8 @@
         <div id="walkHud" class="walk-hud" aria-hidden="true">
           <div class="walk-hud-top">
             <div class="walk-top-btns">
-              <button id="walkParkourBtn" type="button" class="walk-mini-btn walk-parkour-btn" title="查看盐外校园跑酷金币与 18 件写真图鉴（快捷键 B）">🪙 <span id="pkCoinCnt">0</span> · <span id="pkDexCnt">0/18</span></button>
-              <button id="walkMoreBtn" type="button" class="walk-mini-btn walk-more-btn" aria-expanded="false" aria-controls="walkMoreMenu" title="展开更多漫步功能（绕拍、寻访、视角、路线、集章、操作说明）">更多 ▾</button>
+              <button id="walkParkourBtn" type="button" class="walk-mini-btn walk-parkour-btn" hidden title="查看盐外校园跑酷金币与 18 件写真图鉴（快捷键 B）">🪙 <span id="pkCoinCnt">0</span> · <span id="pkDexCnt">0/18</span></button>
+              <button id="walkMoreBtn" type="button" class="walk-mini-btn walk-more-btn" aria-expanded="false" aria-controls="walkMoreMenu" title="展开更多漫步功能（跑酷彩蛋、小卖部、绕拍、寻访、视角、路线、集章、操作说明）">更多 ▾</button>
               <button id="walkCleanBtn" type="button" class="walk-mini-btn walk-clean-btn" aria-pressed="false" title="纯净视角：隐藏画布内按钮与摇杆，纯看校园风景">👁</button>
               <button id="walkExitBtn" type="button" class="walk-exit-btn">退出</button>
             </div>
@@ -178,11 +178,14 @@
 
           <!-- 收纳低频漫步功能的轻透下拉菜单（默认收起零挡屏，点任意一项后自动收起） -->
           <div id="walkMoreMenu" class="walk-more-menu" hidden>
-            <button id="walkShopMenuBtn" type="button" class="walk-menu-item" title="打开校园小卖部菜单，用跑酷金币买零食饮品和文具">🏪 校园小卖部</button>
+            <button id="walkParkourToggleBtn" type="button" class="walk-menu-item walk-pk-toggle" aria-pressed="false" title="默认慢慢逛；开启后完整恢复金币、奇趣块、2× 自动快走与 18 件盐外图鉴（原进度保留）">🪙 跑酷彩蛋：关</button>
+            <button id="walkChildhoodToggleBtn" type="button" class="walk-menu-item" aria-pressed="true" title="独立童年奇遇开关：关闭后恢复 100% 写实校园（隐藏小卖部亚古兽与皮卡丘门卫）">✨ 童年奇遇：开</button>
+            <button id="walkShopMenuBtn" type="button" class="walk-menu-item" title="打开校园小卖部菜单，用跑酷金币买零食饮品，或体验「帮我也带一根」回忆合影">🏪 校园小卖部</button>
+            <button id="walkGardenMenuBtn" type="button" class="walk-menu-item" title="去昔日美乐幼儿园后院看看「我们班那一盆」班级小菜园">🌱 美乐小菜园</button>
             <button id="walkOrbitBtn" type="button" class="walk-menu-item walk-orbit-btn" data-state="idle" title="镜头拉近绕人物一周看正脸与穿搭，途中可暂停微调或一键归位">↻ 绕一圈</button>
             <button id="walkQuestBtn" type="button" class="walk-menu-item" title="查看全校 10 位楼前向导老师与校园寻访彩蛋任务（快捷键 Q）">🎒 寻访 0/10</button>
             <button id="walkViewBtn" type="button" class="walk-menu-item" title="切换肩后背影视角或纯人眼第一视角（快捷键 V）">👁 第一视角</button>
-            <button id="walkRouteBtn" type="button" class="walk-menu-item" title="开启盐外怀旧故事路线打卡">🧭 路线</button>
+            <button id="walkRouteBtn" type="button" class="walk-menu-item" title="开启「那时候」时光时刻或盐外怀旧故事路线打卡">🧭 路线 · 时光</button>
             <button id="walkStampBtn" type="button" class="walk-menu-item" title="查看 6 枚地标摄影红章（快捷键 P 拍照集章）">🏅 0/6</button>
             <button id="walkHelpBtn" type="button" class="walk-menu-item walk-bang-btn" aria-expanded="false" aria-controls="walkHelpCard" title="点击展开漫步与跑酷操作说明"><span class="bang-dot">!</span><span class="bang-txt">操作说明</span></button>
           </div>
@@ -222,6 +225,17 @@
               <button id="walkShopClose" type="button" class="walk-panel-x" aria-label="关闭小卖部菜单">✕</button>
             </div>
             <p id="shopPanelSub" class="walk-panel-note">泳池北边彩钢板房 · 课间解馋与冰棍冷饮</p>
+            <div id="shopMemoryCard" class="shop-memory-card">
+              <div class="shop-memory-head">
+                <strong>🍦 帮我也带一根</strong>
+                <span>回忆片段 · 不扣金币</span>
+              </div>
+              <p class="shop-memory-desc">挑一根冰棍，老同学就在前头回头等你并肩合影～</p>
+              <div class="shop-memory-btns">
+                <button type="button" class="walk-act-btn" data-popsicle="yw_pudding">🍦 小布丁</button>
+                <button type="button" class="walk-act-btn alt" data-popsicle="yw_greenice">🍏 绿舌头</button>
+              </div>
+            </div>
             <div id="shopWelcomeBanner" class="shop-welcome-banner">
               <span>🎁 首次光临可领 10 体验金币</span>
               <button id="shopClaimWelcomeBtn" type="button" class="walk-act-btn">领取</button>
@@ -232,6 +246,21 @@
             </div>
             <div id="shopCatTabs" class="pk-cat-tabs" role="group" aria-label="小卖部商品分类"></div>
             <div id="shopPanelBody" class="shop-item-list"></div>
+          </div>
+
+          <!-- 右侧折叠式「童年想象 · 班级小菜园」（仅昔日美乐幼儿园后院可见，独立本地存档） -->
+          <div id="walkGardenPanel" class="walk-side-panel walk-garden-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>🌱 美乐后院 · 班级小菜园</strong>
+              <button id="walkGardenClose" type="button" class="walk-panel-x" aria-label="关闭班级小菜园">✕</button>
+            </div>
+            <p class="walk-panel-note">童年想象 · 仅在昔日美乐幼儿园后院开放，不拆既有游乐设施，切今日零残留。</p>
+            <div class="garden-class-row">
+              <label for="gardenClassInput">我们班名牌</label>
+              <input id="gardenClassInput" type="text" maxlength="10" placeholder="如：大一班" aria-label="给我们班那一盆写个班级名">
+              <button id="gardenClassSaveBtn" type="button" class="walk-mini-pill">写上</button>
+            </div>
+            <div id="gardenPotList" class="garden-pot-list"></div>
           </div>
 
           <!-- 右侧折叠式 18 件盐外校园跑酷写真图鉴抽屉 -->
@@ -273,12 +302,13 @@
             <div id="walkQuestList" class="walk-quest-list"></div>
           </div>
 
-          <!-- 右侧折叠式 3 条盐外怀旧故事路线面板 -->
+          <!-- 右侧折叠式 3 条盐外怀旧故事路线面板（顶部共用「那时候」时光时刻入口） -->
           <div id="walkRoutePanel" class="walk-side-panel" hidden>
             <div class="walk-panel-head">
               <strong>🧭 重走盐外故事路线</strong>
               <button id="walkRouteClose" type="button" class="walk-panel-x" aria-label="关闭路线面板">✕</button>
             </div>
+            <div id="routeMomentsBox" class="route-moments-box"></div>
             <div id="walkRouteTabs" class="walk-route-tabs"></div>
             <div id="walkRouteBody" class="walk-route-body"></div>
           </div>
@@ -316,12 +346,62 @@
 
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
-              <button id="walkShopPill" type="button" class="walk-shop-pill" hidden>🏪 <span id="walkShopPillName">校园小卖部</span> · 点单买零食</button>
+              <button id="walkPoolPhotoPill" type="button" class="walk-pool-photo-pill" hidden>📷 看当年的照片</button>
+              <button id="walkGardenPill" type="button" class="walk-garden-pill" hidden>🌱 <span id="walkGardenPillName">我们班那一盆</span> · 浇水看看</button>
+              <button id="walkShopPill" type="button" class="walk-shop-pill" hidden>🏪 <span id="walkShopPillName">校园小卖部</span> · 点单 / 带根冰棍</button>
               <button id="walkNavBanner" type="button" class="walk-nav-banner" hidden>🧭 导航中：<span id="walkNavTarget"></span>（点击取消）</button>
               <button id="walkNpcPill" type="button" class="walk-npc-pill" hidden><span class="walk-npc-bang">!</span><span id="walkNpcPillName"></span></button>
               <button id="walkNearby" type="button" class="walk-nearby" hidden>📍 <span id="walkNearbyName"></span> · 看老照片 →</button>
             </div>
           </div>
+        </div>
+        <!-- v58 小卖部「帮我也带一根」贴底温情互动与合影控制条（不扣金币） -->
+        <section id="popsicleBar" class="moment-bar popsicle-bar" hidden aria-label="小卖部冰棍回忆互动控制条">
+          <div class="moment-bar-head">
+            <strong id="popsicleTitle">🍦 帮我也带一根 · 小布丁雪糕</strong>
+            <span id="popsicleLine">「我就知道你会挑小布丁！化得快，等下一起边走边吃回教室～」</span>
+          </div>
+          <div class="moment-bar-acts">
+            <button id="popsiclePoseBtn" type="button" class="moment-btn primary">🤝 走过去并肩站好</button>
+            <button id="popsiclePhotoBtn" type="button" class="moment-btn">📷 拍并肩合影明信片</button>
+            <button id="popsicleSwapBtn" type="button" class="moment-btn">🍏 换绿舌头</button>
+            <button id="popsicleExitBtn" type="button" class="moment-btn ghost">离开</button>
+          </div>
+        </section>
+        <!-- v57「那时候」怀旧时刻轻对白 + 贴底轻透控制条 + 泳池老照片对照层（默认隐藏，0 新增 WebGL 纹理） -->
+        <div id="momentWhisper" class="moment-whisper" aria-live="polite" hidden></div>
+        <section id="momentBar" class="moment-bar" hidden aria-label="那时候怀旧时刻控制条">
+          <div class="moment-bar-head">
+            <strong id="momentTitle">周五 17:00 · 梧桐道回家</strong>
+            <span id="momentSub">拖箱子迎面走向校门</span>
+          </div>
+          <div class="moment-bar-acts">
+            <button id="momentToggleBtn" type="button" class="moment-btn primary">周日下午，再看一眼</button>
+            <button id="momentPhotoHoldBtn" type="button" class="moment-btn hold" hidden title="按住看当年的泳池实拍，松开回到 3D（键盘也可按住 O 键）">按住看旧照</button>
+            <button id="momentPhotoToggleBtn" type="button" class="moment-btn" hidden title="单击固定查看当年的泳池老照片">看当年的照片</button>
+            <button id="momentWalkBtn" type="button" class="moment-btn" title="立刻落到现场自己走一走">走过去</button>
+            <button id="momentCardBtn" type="button" class="moment-btn" title="拍一张同机位今昔双图或当前明信片">拍明信片</button>
+            <button id="momentShareBtn" type="button" class="moment-btn" title="复制纯公开场景链接发给老同学">发给同学</button>
+            <button id="momentBackBtn" type="button" class="moment-btn ghost" title="返回先前的模式和位置">返回</button>
+          </div>
+        </section>
+        <div id="poolPhotoOverlay" class="pool-photo-overlay" hidden aria-hidden="true" role="dialog" aria-label="昔日露天老泳池当年实拍对照">
+          <figure class="pool-photo-card">
+            <img id="poolPhotoImg" alt="旧游泳池校友回忆实拍">
+            <figcaption class="pool-photo-meta">
+              <div class="pool-photo-txt">
+                <strong id="poolPhotoCaption">旧游泳池与周边 · 校友回忆</strong>
+                <span id="poolPhotoNote">相近视角</span>
+              </div>
+              <div id="poolPhotoControls" class="pool-photo-controls">
+                <button id="poolPhotoPrev" type="button" class="moment-btn" aria-label="上一张老照片">‹</button>
+                <span id="poolPhotoCounter" class="pool-photo-counter">1 / 2</span>
+                <button id="poolPhotoNext" type="button" class="moment-btn" aria-label="下一张老照片">›</button>
+                <button id="poolPhotoEraBtn" type="button" class="moment-btn primary">看看今天（下沉馆）</button>
+                <button id="poolPhotoClose" type="button" class="moment-btn ghost">回到 3D</button>
+              </div>
+            </figcaption>
+          </figure>
         </div>
         <!-- 纯净视角开启时仅留右上角极淡小胶囊，随时一键恢复按钮 -->
         <button id="walkCleanRestoreBtn" type="button" class="walk-clean-restore" hidden title="恢复画布操作按钮">👁 显示按钮</button>
@@ -699,6 +779,7 @@
         <div class="card-field">
           <span>选择明信片画面</span>
           <div class="card-scene-chips" id="cardSceneChips">
+            <button type="button" id="cardDualChip" data-scene="dual" hidden>同机位双图</button>
             <button type="button" data-scene="3d">当前 3D 校园</button>
             <button type="button" data-scene="photos/landmarks/lm_002.webp" class="active">樱花新校门</button>
             <button type="button" data-scene="photos/landmarks/lm_030.webp">音乐厅与红花</button>
@@ -764,6 +845,6 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=56"></script>
+<script type="module" src="app.js?v=58"></script>
 </body>
 </html>
