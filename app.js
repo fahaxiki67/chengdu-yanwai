@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { makeCrown, makeBoughs, avenueSurface } from './js/campus-light.js?v=63';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=62';
+import { installBuildingLOD } from './js/building-lod.js?v=63';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -8,25 +9,25 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=62';
-import { createAlumniWallController } from './js/alumni-wall.js?v=62';
-import { openContributeModal } from './js/contribute.js?v=62';
-import { YanwaiParkourSystem } from './js/parkour.js?v=62';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './js/parkour-data.js?v=62';
-import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=62';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=62';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './js/minimap.js?v=62';
+} from './js/people.js?v=63';
+import { createAlumniWallController } from './js/alumni-wall.js?v=63';
+import { openContributeModal } from './js/contribute.js?v=63';
+import { YanwaiParkourSystem } from './js/parkour.js?v=63';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './js/parkour-data.js?v=63';
+import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=63';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=63';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './js/minimap.js?v=63';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './js/surroundings.js?v=62';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './js/memory-moments.js?v=62';
-import { YanwaiChildhoodGuardians } from './js/childhood-mascots.js?v=62';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './js/kinder-garden.js?v=62';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './js/shop-popsicle.js?v=62';
-import { DIGIMON_PAIRS } from './js/digimon-cast.js?v=62';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './js/childhood-encounters.js?v=62';
+} from './js/surroundings.js?v=63';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './js/memory-moments.js?v=63';
+import { YanwaiChildhoodGuardians } from './js/childhood-mascots.js?v=63';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './js/kinder-garden.js?v=63';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './js/shop-popsicle.js?v=63';
+import { DIGIMON_PAIRS } from './js/digimon-cast.js?v=63';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './js/childhood-encounters.js?v=63';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -330,9 +331,9 @@ $('#copyYear').addEventListener('click', async () => {
     $('#copyYear').textContent = '请长按下方网址复制';
   }
 });
-book.querySelectorAll('[data-memory]').forEach(button => button.addEventListener('click', () => {
-  book.close();
-  memoryMoments.open(button.dataset.memory, { instant: true });
+document.querySelectorAll('#yearbook [data-memory], .memory-links [data-quick-scene]').forEach(button => button.addEventListener('click', () => {
+  if (book.open) book.close();
+  memoryMoments.open(button.dataset.quickScene || button.dataset.memory, { instant: true });
   $('#stage').scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }));
 
@@ -576,7 +577,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=62').then((r) => r.json()).then((data) => {
+fetch('data.json?v=63').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -724,6 +725,7 @@ const skyDome = new THREE.Mesh(
           col = mix(uHorizon, uGround, clamp(-h * 3.8, 0.0, 1.0));
         }
         gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
       }`,
   })
 );
@@ -755,7 +757,8 @@ sunLight.shadow.camera.left = -175; sunLight.shadow.camera.right = 175;
 sunLight.shadow.camera.top = 175; sunLight.shadow.camera.bottom = -175;
 sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 480;
 sunLight.shadow.bias = -0.00028; sunLight.shadow.normalBias = 0.028;
-sunLight.shadow.radius = 2.6;
+sunLight.shadow.radius = 1.65;
+sunLight.shadow.camera.updateProjectionMatrix();
 scene.add(sunLight);
 scene.add(sunLight.target);
 const fillLight = new THREE.DirectionalLight(0xA6CCF5, 0.34);
@@ -1070,6 +1073,8 @@ function updateWaterReflection() {
   const prevVis = waterReflectMeshes.map((m) => m.visible);
   waterReflectMeshes.forEach((m) => { m.visible = false; });
   const prevAutoShadow = renderer.shadowMap.autoUpdate;
+  const pendingShadow = renderer.shadowMap.needsUpdate;
+  renderer.shadowMap.needsUpdate = false;
   renderer.shadowMap.autoUpdate = false;
   renderer.clippingPlanes = [waterClipPlane];
   const prevRT = renderer.getRenderTarget();
@@ -1079,6 +1084,7 @@ function updateWaterReflection() {
   renderer.setRenderTarget(prevRT);
   renderer.clippingPlanes = [];
   renderer.shadowMap.autoUpdate = prevAutoShadow;
+  renderer.shadowMap.needsUpdate = pendingShadow;
   waterReflectMeshes.forEach((m, i) => { m.visible = prevVis[i]; });
 }
 
@@ -1597,8 +1603,9 @@ function registerBlossom(mesh) {
 let v56Surroundings = null;
 let v56TreePits = null;
 let v41IsSafeGardenRef = null;
-let campusLawnMat = null;
+let campusLawnMat = null, avenueDay = null;
 function applySeasonTheme(mode) {
+  renderer.shadowMap.needsUpdate = true;
   const season = mode === 'blossom' ? 'spring' : (mode === 'autumn' ? 'autumn' : (mode === 'snow' ? 'winter' : 'summer'));
   const isWin = season === 'winter';
   for (const f of foliageItems) {
@@ -1784,12 +1791,14 @@ const TRUNK_WW_TALL_GEO = createBranchedTrunkGeometry({ whitewash: true, whiteFr
 const TRUNK_BARK_GEO = createBranchedTrunkGeometry({ whitewash: false });
 const TRUNK_VC_MAT = MAT(0xFFFFFF, { vertexColors: true, roughness: 0.92 });
 const campusTreePitCandidates = [];
+const campusCrown = makeCrown(false), avenueCrown = makeCrown(true);
+const avenueBoughs = makeBoughs();
 const v56TrunkStats = { whitewashed: 0, bark: 0, pine: 0 };
 // 带层次感的乔木/涂白梧桐/垂柳/樱花/桃花/松柏（Y 形分叉涂白树干 + 冬雪天约 5/6 落叶树褪叶露雪枝桠 + 1/6 香樟松柏留常绿雪帽 + 雷雨大风真实摇曳！）
 function tree(p, x, z, o = {}) {
   const g = new THREE.Group(); g.position.set(x, 0.55, z); p.add(g);
   const tid = treeIdxCounter++;
-  const th = o.h || (2.1 + rnd() * 0.7);
+  const th = o.avenue ? 3.65 + 0.29 * Math.cos(tid * 1.87) : (o.h || (2.1 + rnd() * 0.7));
   if (o.pine) {
     v56TrunkStats.pine++;
     const barkCol = tid % 2 === 0 ? 0x684E39 : 0x5E4735;
@@ -1802,7 +1811,7 @@ function tree(p, x, z, o = {}) {
     swayTrees.push({ g, phase: tid * 1.1, amp: 0.65 });
     return g;
   }
-  const r = o.r || (1.8 + rnd() * 0.65);
+  const r = o.avenue ? 2.52 + 0.22 * Math.sin(tid * 2.37) : (o.r || (1.8 + rnd() * 0.65));
   const trunkGeo = o.whitewash ? (th >= 3.3 ? TRUNK_WW_TALL_GEO : TRUNK_WW_STD_GEO) : TRUNK_BARK_GEO;
   const trunkTotalH = th + Math.min(r * 0.54, 1.32);
   const trunkScaleXZ = Math.max(0.84, Math.min(1.42, r * 0.58));
@@ -1812,6 +1821,12 @@ function tree(p, x, z, o = {}) {
   trunkMesh.castShadow = true;
   trunkMesh.receiveShadow = true;
   g.add(trunkMesh);
+  if (o.avenue) {
+    const branches = new THREE.Mesh(avenueBoughs, TRUNK_VC_MAT);
+    branches.rotation.y = (x > 17.5 ? Math.PI : 0) + (Math.abs(z - 84) < 2.5 ? 0.58 : 0.13 * Math.sin(tid));
+    branches.castShadow = branches.receiveShadow = true;
+    g.add(branches);
+  }
   if (o.whitewash) v56TrunkStats.whitewashed++;
   else v56TrunkStats.bark++;
   if (o.pit === true && p === campus) {
@@ -1820,14 +1835,29 @@ function tree(p, x, z, o = {}) {
   const sy = o.willow ? 1.18 : 0.82;
   const keepInWinter = !o.blossom && !o.willow && (tid % 6 === 0);
   const baseLeafMat = o.leaf !== undefined ? MAT(o.leaf, leafVCMatOpts) : summerLeafVCMats[Math.floor(rnd() * summerLeafVCMats.length)];
-  const addCluster = (cx, cy, cz, cr, csy = sy, cast = true) => {
-    const m = new THREE.Mesh(leafClusterGeo, baseLeafMat);
+  const addCluster = (cx, cy, cz, cr, csy = sy, cast = true, limb = '') => {
+    const m = new THREE.Mesh(o.avenue ? avenueCrown : campusCrown, baseLeafMat);
+    // 梧桐的三簇侧冠顺主枝展开；保留原随机数序列和四季切换。
+    if (o.avenue && limb) {
+      const inward = x < 17.5 ? 1 : -1;
+      const high = limb === 'upper', front = limb === 'front';
+      cx = inward * (high ? 3.53 : front ? 2.24 : 0.89);
+      cy = (high ? 6.50 : front ? 5.94 : 5.66) + 0.25 * Math.cos(tid);
+      cz = (high ? -0.15 : front ? 1.43 : -1.42) + 0.33 * Math.sin(tid*2);
+      cr = (high ? 2.04 : 1.88) + 0.15 * Math.sin(tid);
+      csy = high ? 0.68 : 0.76;
+    }
+    if (o.avenue && Math.abs(z - 84) < 2.5 && limb) {
+      // 红横幅上沿 5.18 m，横枝从背面绕过，叶片留出可读空间。
+      cz -= 1.25;
+      cy += 0.67;
+    }
     m.position.set(cx, cy, cz);
     m.scale.set(cr, cr * csy, cr * (0.92 + rnd() * 0.16));
     m.rotation.set((rnd() - 0.5) * 0.4, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.4);
     m.castShadow = cast; m.receiveShadow = true;
     g.add(m);
-    return registerFoliage(m, keepInWinter);
+    return registerFoliage(m, keepInWinter && !(limb && o.avenue));
   };
   addCluster(0, th + r * 0.78, 0, r * 0.92, sy, true);
   if (keepInWinter) {
@@ -1879,10 +1909,10 @@ function tree(p, x, z, o = {}) {
     }
   } else {
     const a0 = rnd() * Math.PI * 2;
-    addCluster(Math.cos(a0) * r * 0.52, th + r * 0.54, Math.sin(a0) * r * 0.52, r * 0.62, 0.78, true);
-    addCluster(Math.cos(a0 + 2.15) * r * 0.48, th + r * 0.60, Math.sin(a0 + 2.15) * r * 0.48, r * 0.56, 0.80, false);
+    addCluster(Math.cos(a0) * r * 0.52, th + r * 0.54, Math.sin(a0) * r * 0.52, r * 0.62, 0.78, true, 'front');
+    addCluster(Math.cos(a0 + 2.15) * r * 0.48, th + r * 0.60, Math.sin(a0 + 2.15) * r * 0.48, r * 0.56, 0.80, false, 'rear');
     if (r > 1.55) {
-      addCluster(Math.cos(a0 + 4.35) * r * 0.42, th + r * 0.96, Math.sin(a0 + 4.35) * r * 0.42, r * 0.52, 0.75, false);
+      addCluster(Math.cos(a0 + 4.35) * r * 0.42, th + r * 0.96, Math.sin(a0 + 4.35) * r * 0.42, r * 0.52, 0.75, false, 'upper');
     }
   }
   swayTrees.push({ g, phase: tid * 0.85, amp: o.willow ? 1.25 : 1.0 });
@@ -2022,7 +2052,9 @@ const F = {
   const road = (x, z, w, d, mat = rMat) => box(campus, x, 0.57, z, w, 0.08, d, 0, { mat, cast: false });
   road(20, 118, 34, 16, pMat);       // 校门内广场
   road(19.2, 106, 6.8, 26);          // 进校主大道（连大花园）
-  road(17.5, 72, 6.4, 56);           // 梧桐林荫大道（紧贴女生公寓西墙笔直贯通向北，直望老图书馆广场与操场东侧，绝不撞中学部背面！）
+  const planeRoad = rMat.clone();
+  avenueDay = avenueSurface(planeRoad);
+  road(17.5, 72, 6.4, 56, planeRoad);           // 梧桐林荫大道（紧贴女生公寓西墙笔直贯通向北，直望老图书馆广场与操场东侧，绝不撞中学部背面！）
   road(-4, 43.8, 92, 5.4);           // 操场南横向主干道（中学部北门前，向西走到尽头直抵实验楼与长条公共厕所！）
   road(21.0, -2, 5.4, 130);          // 操场东主道（直通国际部门口、篮球场东侧与美乐幼儿园接送路口）
   road(-22, -16, 5.8, 120);          // 操场西林荫大道（小学部、老泳池、小卖部）
@@ -4458,21 +4490,42 @@ for (const [pi, [px, pz, col]] of [[-9.4, -0.9, 0x4A5868], [-15.2, -0.9, 0x8C584
 }
 
 /* ---------- [9] 灵魂绿化林荫道（西侧进门左手边从校门广场一路连贯封严实绝不开口！仅东侧右手边女生宿舍南墙后面对南篮球场留出唯一豁口！） ---------- */
-const hedgeMat = MAT(0x2E5835, { roughness: 0.92 });
+const hedgeMat = MAT(0x396B3C, vineTexOpts);
+const hedgeTips = [];
+function avenueHedge(x,z,length) {
+  registerShrub(box(campus,x,0.91,z,0.84,0.75,length,0,{ mat:hedgeMat,cast:false }));
+  const n = Math.ceil(length / 0.46);
+  for (let i=0; i<n; i++) hedgeTips.push([x,z+((i+.5)/n-.5)*length]);
+}
 // 西侧（进门左手边）绿篱：z=63..113 全线连贯封死，零断口！（四季覆雪变色）
 for (let z = 63; z <= 113; z += 4.5) {
-  registerShrub(box(campus, 14.0, 1.0, z, 0.95, 0.95, 4.3, 0, { mat: hedgeMat, cast: false }));
+  avenueHedge(14.0, z, 4.3);
   addSnowBox(campus, 14.0, 1.54, z, 0.98, 0.14, 4.32);
 }
 // 东侧（进门右手边）绿篱：z=60..63.8 与 z=71..74.4（中段 z=64.2..70.6 为女生公寓正门前院留宽敞石板进出豁口，绝不穿草垛！），z=75..88 放公示栏，z=89..95 留南篮球场豁口！
 for (const [gz, gLen] of [[61.8, 3.6], [72.6, 3.2]]) {
-  registerShrub(box(campus, 21.3, 1.0, gz, 0.95, 0.95, gLen, 0, { mat: hedgeMat, cast: false }));
+  avenueHedge(21.3, gz, gLen);
   addSnowBox(campus, 21.3, 1.54, gz, 0.98, 0.14, gLen + 0.04);
 }
 box(campus, 22.8, 0.58, 67.4, 5.4, 0.08, 6.4, 0xE6E0D4, { cast: false }); // 女生公寓前院直通林荫道石板路口！
 for (let z = 97.5; z <= 113; z += 4.5) {
-  registerShrub(box(campus, 22.4, 1.0, z, 0.95, 0.95, 4.2, 0, { mat: hedgeMat, cast: false }));
+  avenueHedge(22.4, z, 4.2);
   addSnowBox(campus, 22.4, 1.54, z, 0.98, 0.14, 4.22);
+}
+// 低矮绿篱顶面，沿原有边界收口，保留女生宿舍和球场入口。
+{
+  const tips = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1), hedgeMat, hedgeTips.length);
+  const dummy = new THREE.Object3D();
+  hedgeTips.forEach(([x,z], i) => {
+    dummy.position.set(x,1.23+.048*Math.cos(i*1.7),z);
+    dummy.scale.set(.51,.29,.44);
+    dummy.rotation.y = i*2.4;
+    dummy.updateMatrix();
+    tips.setMatrixAt(i,dummy.matrix);
+    tips.setColorAt(i,new THREE.Color().setScalar(.91+.21*Math.sin(i*4.1)));
+  });
+  tips.receiveShadow=true;
+  campus.add(registerShrub(tips));
 }
 // 林荫道两侧最外沿「浅灰砖石矮围墙」（最外侧矮围墙 → 墙内梧桐树排 → 林荫大道；左侧全线一条封死绝不开口，仅右侧女生宿舍南墙后 z=89.0..95.5 敞开连南篮球场！）
 {
@@ -4564,13 +4617,13 @@ flowerRing(8.2, 106.5, 2.6); // 移至校门左前大花园，彻底让出校门
 
 // 40% 高绿化率浓密校园树林（西侧树排紧贴西矮围墙内侧 x=12.8 全线连贯不断！东侧仅女生宿舍南墙后豁口 z=89..95 敞开！）
 for (let z = 63; z <= 112.5; z += 5.4) {
-  tree(campus, 12.8, z, { whitewash: true, pit: true, r: 1.80, h: 2.5 });
+  tree(campus, 12.8, z, { whitewash: true, pit: true, avenue: true });
 }
 for (let z = 63; z <= 73; z += 5.4) {
-  tree(campus, 22.8, z + 1.5, { whitewash: true, pit: true, r: 1.65, h: 2.35 });
+  tree(campus, 22.8, z + 1.5, { whitewash: true, pit: true, avenue: true });
 }
 for (let z = 98.5; z <= 111.5; z += 6.2) {
-  tree(campus, 23.6, z, { whitewash: true, pit: true, r: 1.70, h: 2.35 });
+  tree(campus, 23.6, z, { whitewash: true, pit: true, avenue: true });
 }
 for (const [tx, tz] of [
   // 音乐厅与林荫道之间的浓密进校大花园林荫公园树群（1:1 卫星图 `zoom_sat_south_gate_hall.jpg`！）
@@ -4609,12 +4662,27 @@ for (const [bx, bz] of [[-4, 92], [11, 109], [43.8, 118.5], [-10, 76], [8, 66], 
 }
 // 林荫大道侧边一排「斜立校园文化展板画廊」+ 树间红横幅（照 `2022-04-06_林荫道与展板.jpg`！）
 {
+  const notices = new THREE.InstancedMesh(UNIT_BOX_GEO, MAT(0xffffff), 6*8);
+  notices.receiveShadow = true;
+  let noticeCount=0;
   const boardCols = [0xC9453B, 0x2F78A8, 0x458A66, 0x3D6A96, 0xD47E3A, 0x2F78A8];
   for (let i = 0; i < 6; i++) {
     const bz = 66 + i * 4.2;
     box(campus, 14.70, 1.35, bz, 0.08, 1.55, 1.05, boardCols[i % boardCols.length], { rz: -0.18 });
-    box(campus, 14.65, 1.35, bz, 0.04, 1.32, 0.85, 0xFAF6EE, { rz: -0.18, cast: false });
+    // 展板正面朝道路。彩色刊头、纸页和照片栏用同一批实例表现。
+    const panel = new THREE.Matrix4().makeRotationZ(-0.18).setPosition(14.70,1.35,bz);
+    const slab = (dy,dz,h,w,color,depth) => {
+      const matrix = new THREE.Matrix4().makeScale(.012,h,w).setPosition(depth,dy,dz);
+      notices.setMatrixAt(noticeCount, matrix.premultiply(panel));
+      notices.setColorAt(noticeCount++,new THREE.Color(color));
+    };
+    slab(-.085,0,1.20,.91,0xF5EBD5,.048);
+    slab(.632,0,.062,.63,0xFFDE9A,.05);
+    slab(.212,0,.46,.76,[0x83A695,0x8DADBD,0xD6A77D][i%3],.064);
+    slab(-.33,.22,.42,.32,boardCols[(i+2)%boardCols.length],.064);
+    for (let line=0;line<4;line++) slab(-.164-line*.102,-.19,.029,.31,0x8B8880,.064);
   }
+  campus.add(notices);
   // 梧桐树冠间横拉红色迎新/校园横幅
   const bnr = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.85), new THREE.MeshStandardMaterial({ map: makeSignTex(['欢迎回到成都盐外 · 青春不散场'], { bg: '#C82F26', fg: '#FFE98A', cw: 768, ch: 112, font: 'bold 42px "Songti SC", serif' }), side: THREE.DoubleSide }));
   bnr.position.set(17.5, 4.75, 84); campus.add(bnr);
@@ -5017,7 +5085,11 @@ let lightningFlash = 0, nextLightningAt = 4500, lightningDouble = false, thunder
 
 // 春日樱花花瓣粒子系统（舒朗清雅 115 片，自然轻盈不糊屏）
 const PETAL_COUNT = 115;
-const petalGeo = new THREE.PlaneGeometry(1.18, 0.76);
+const petalShape = new THREE.Shape();
+petalShape.moveTo(0,-0.14);
+petalShape.bezierCurveTo(-0.19,0.02,-0.08,0.18,0,0.09);
+petalShape.bezierCurveTo(0.08,0.18,0.19,0.02,0,-0.14);
+const petalGeo = new THREE.ShapeGeometry(petalShape,4);
 const petalMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
 const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
 const petalData = [];
@@ -5028,8 +5100,8 @@ for (let i = 0; i < PETAL_COUNT; i++) {
     x: -74 + rnd() * 148,
     y: 2 + rnd() * 68,
     z: -95 + rnd() * 238,
-    vx: 3.6 + rnd() * 3.8,
-    vy: 3.8 + rnd() * 3.6,
+    vx: 1.65 + rnd() * 1.8,
+    vy: 1.25 + rnd() * 1.6,
     vz: (rnd() - 0.5) * 2.4,
     rx: rnd() * Math.PI * 2,
     ry: rnd() * Math.PI * 2,
@@ -5053,7 +5125,7 @@ campus.add(petalMesh);
 
 // 冬日漫天飘雪粒子系统（560 片柔白雪花随微风轻盈飘落，配合全校屋顶积雪展现南国盐外冬雪奇景！）
 const SNOW_COUNT = 560;
-const snowFlakeGeo = new THREE.CircleGeometry(0.62, 6);
+const snowFlakeGeo = new THREE.CircleGeometry(0.115, 6);
 const snowFlakeMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
 const snowFlakeMesh = new THREE.InstancedMesh(snowFlakeGeo, snowFlakeMat, SNOW_COUNT);
 const snowData = [];
@@ -5089,7 +5161,17 @@ campus.add(snowFlakeMesh);
 
 // 金秋飘落秋叶粒子系统（清朗 135 片，点缀林荫与操场不密集杂乱）
 const LEAF_COUNT = 135;
-const leafGeo = new THREE.PlaneGeometry(1.22, 0.76);
+// 五裂梧桐叶，空中与地面实例共用轮廓。平放时沿叶脉微卷。
+const planeLeaf = new THREE.Shape();
+planeLeaf.moveTo(-.009,-.22);
+for (const [x,y] of [[-.01,-.09],[-.14,-.10],[-.11,-.045],[-.22,.055],[-.09,.052],
+    [-.12,.147],[-.037,.092],[0,.228],[.052,.10],[.133,.153],[.10,.04],
+    [.218,.067],[.117,-.04],[.159,-.096],[.009,-.09],[.009,-.22]]) planeLeaf.lineTo(x,y);
+planeLeaf.closePath();
+const leafGeo = new THREE.ShapeGeometry(planeLeaf);
+const leafPos = leafGeo.attributes.position;
+for (let i=0; i<leafPos.count; i++) leafPos.setZ(i, Math.abs(leafPos.getX(i))*.116);
+leafGeo.computeVertexNormals();
 const leafMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
 const leafMesh = new THREE.InstancedMesh(leafGeo, leafMat, LEAF_COUNT);
 const leafData = [];
@@ -5101,7 +5183,7 @@ for (let i = 0; i < LEAF_COUNT; i++) {
     y: 2 + rnd() * 68,
     z: -95 + rnd() * 238,
     vx: 3.0 + rnd() * 3.2,
-    vy: 3.4 + rnd() * 3.4,
+    vy: 1.85 + rnd() * 1.65,
     vz: (rnd() - 0.5) * 2.2,
     rx: rnd() * Math.PI * 2,
     ry: rnd() * Math.PI * 2,
@@ -5125,7 +5207,7 @@ campus.add(leafMesh);
 
 // 秋日林荫大道与操场周边暖金落叶地面散片（仅秋叶态显示，切走瞬间清零！）
 const GROUND_LEAF_COUNT = 320;
-const gLeafGeo = new THREE.PlaneGeometry(1.05, 0.78);
+const gLeafGeo = leafGeo;
 const gLeafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.92, side: THREE.DoubleSide });
 const autumnGroundMesh = new THREE.InstancedMesh(gLeafGeo, gLeafMat, GROUND_LEAF_COUNT);
 const gLeafZones = [
@@ -5140,7 +5222,7 @@ for (let i = 0; i < GROUND_LEAF_COUNT; i++) {
   const lx = zBox[0] + rnd() * (zBox[1] - zBox[0]);
   const lz = zBox[2] + rnd() * (zBox[3] - zBox[2]);
   leafDummy.position.set(lx, 0.632, lz);
-  leafDummy.rotation.set(-Math.PI / 2, rnd() * Math.PI * 2, 0);
+  leafDummy.rotation.set(-Math.PI / 2, 0, rnd() * Math.PI * 2);
   leafDummy.scale.setScalar(0.65 + rnd() * 0.85);
   leafDummy.updateMatrix();
   autumnGroundMesh.setMatrixAt(i, leafDummy.matrix);
@@ -6549,6 +6631,7 @@ let simMin = 435, paused = false, speedMult = 1, animMs = 0, walkOn = false, pin
 let weatherMode = 'sunny', weatherManual = false;
 let tourOn = true, tourPaused = false, tourIdx = 0, tourElapsed = 0, tourWasUserPaused = false, tourReady = false, mapAutoOpened = false;
 function setEra(old) {
+  renderer.shadowMap.needsUpdate = true;
   isOldEra = old; eraOld.visible = old; eraNew.visible = !old;
   $('#eraOld').classList.toggle('active', old);
   $('#eraNew').classList.toggle('active', !old);
@@ -9190,6 +9273,7 @@ function teleportWalkSpot(key) {
   if (walkOn && parkourModeOn && parkourSys) parkourSys.ensureNearby(walkPos, walkYaw);
 }
 function setShadowQuality(closeMode) {
+  renderer.shadowMap.needsUpdate = true;
   const r = closeMode ? 58 : 175;
   sunLight.shadow.camera.left = -r;
   sunLight.shadow.camera.right = r;
@@ -10305,6 +10389,35 @@ window.addEventListener('resize', resize);
 let lastNow = performance.now(), heroYaw = Math.PI;
 const _wPos = new THREE.Vector3(), _wLook = new THREE.Vector3(), _hWorld = new THREE.Vector3(), _fwd = new THREE.Vector3();
 
+// 一批静态树下遮蔽，一批动态脚影。复用已有渐变圆盘，控制近地接触感。
+const groundDisc = makeFootShadow(1);
+const treeBases = swayTrees.filter(({g}) => g.parent === campus && Math.abs(g.position.y-.55)<.02);
+const treeShade = new THREE.InstancedMesh(groundDisc.geometry, groundDisc.material, treeBases.length);
+const shadowMatrix = new THREE.Matrix4();
+treeBases.forEach(({g},i) => {
+  const {x,z} = g.position;
+  const r = x >= 12 && x <= 24 && z > 60 ? 3.5 : 2.5;
+  treeShade.setMatrixAt(i,shadowMatrix.makeScale(r,1,r*.93).setPosition(x,.618,z));
+});
+campus.add(treeShade);
+const shoeShade = new THREE.InstancedMesh(groundDisc.geometry,groundDisc.material.clone(),walkingPeople.length);
+shoeShade.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+shoeShade.frustumCulled = false;
+campus.add(shoeShade);
+function updateGroundShadows(snow, dusk) {
+  treeShade.material.opacity = snow ? .30 : .76 - dusk*.3;
+  let count=0;
+  for (const {g} of walkingPeople) {
+    if (g.parent !== campus || !g.visible || g.userData.customPose) continue;
+    const {x,y,z}=g.position;
+    if (y<.54 || y>.78) continue;
+    const r=.57*g.scale.x;
+    shoeShade.setMatrixAt(count++,shadowMatrix.makeScale(r,1,r*.76).setPosition(x,.625,z));
+  }
+  shoeShade.count=count;
+  shoeShade.instanceMatrix.needsUpdate=true;
+}
+
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
@@ -10399,13 +10512,21 @@ function animate(now) {
     scene.fog.near = 210; scene.fog.far = 585;
     lightningBolt.visible = false; lightningFlash = 0;
   }
+  // 近地镜头保留校内细节，远街柔化；拉到全景时逐渐还原远景。
+  if (!isRain && !isSnow) {
+    const farView = smoothStep(clamp01((camera.position.y - 24) / 100));
+    scene.fog.near = 38 + farView * 165;
+    scene.fog.far = 292 + farView * 285;
+  }
   scene.background.copy(sky.color); scene.fog.color.copy(sky.color);
   const sunK = clamp01((m - 435) / (1170 - 435)), ang = Math.PI * (0.14 + sunK * 0.72);
   const sunRelX = Math.cos(ang) * 180, sunRelY = Math.max(24, Math.sin(ang) * 165), sunRelZ = 95;
   if (!walkOn) sunLight.position.set(sunRelX, sunRelY, sunRelZ);
 
   // 驱动电影级动态天空穹顶、云层、太阳色温与环境反射强度
-  const golden = clamp01(1 - Math.abs(m - 1095) / 68) + clamp01(1 - Math.abs(m - 455) / 48) * 0.65;
+  const morningGold = 0.52 * (1 - smoothStep(clamp01((m - 435) / 102)));
+  const sunsetGold = smoothStep(clamp01((m - 935) / 165)) * (1 - smoothStep(clamp01((m - 1100) / 82)));
+  const golden = (morningGold + sunsetGold) * (isRain ? 0 : isSnow ? 0.32 : 1);
   const nightK = clamp01((m - 1150) / 55);
   const zDay = isRain ? 0x4C5E70 : (isSnow ? 0x8BA3B8 : (isAutumn ? 0x3D72B4 : (isBlossom ? 0x62A0DF : 0x4888D0)));
   const hDay = isRain ? 0x98AAB8 : (isSnow ? 0xDBE6F0 : (isAutumn ? 0xF2DEBA : (isBlossom ? 0xF3E6E2 : 0xD8E9F7)));
@@ -10426,26 +10547,31 @@ function animate(now) {
   skyUniforms.uGround.value.copy(skyUniforms.uHorizon.value).multiplyScalar(0.86);
   scene.fog.color.copy(skyUniforms.uHorizon.value);
   skyUniforms.uSunDir.value.set(sunRelX, sunRelY, sunRelZ).normalize();
-  skyUniforms.uSunCol.value.setHex(golden > 0.25 ? 0xFFB870 : 0xFFF4DA);
+  skyUniforms.uSunCol.value.setHex(0xFFF4DA).lerp(_cB.setHex(0xFFB870), golden);
   skyUniforms.uSunPower.value = (1 - nightK) * (isRain ? 0.12 : (isSnow ? 0.35 : 0.96));
   skyUniforms.uCloudAlpha.value = isRain ? (0.78 * (1 - nightK * 0.5)) : (isSnow ? 0.64 : (0.44 * (1 - nightK * 0.78)));
-  skyUniforms.uCloudTint.value.setHex(isRain ? 0x6F7E8C : (golden > 0.25 ? 0xFFE0BA : (nightK > 0.5 ? 0x263550 : 0xFFFFFF)));
+  skyUniforms.uCloudTint.value.setHex(isRain ? 0x6F7E8C : 0xFFFFFF)
+    .lerp(_cB.setHex(0xFFE0BA), golden).lerp(_cA.setHex(0x263550),nightK);
   skyUniforms.uTime.value = now * 0.001;
   skyDome.position.copy(camera.position);
   nightSkyGroup.position.copy(camera.position);
 
-  // 电影级三点冷暖光照联动：暖阳主光 + 四季地面反射半球光 + 动态冷蓝/紫蓝补光 + 自适应曝光
-  // 对标理工通透清朗电影光照：提亮白天冷蓝天光与暖米地反射，告别建筑背光与树荫发灰（0 新增纹理，保留黄昏/夜晚/雷雨/冬雪氛围）
-  sunLight.color.setHex(nightK > 0.65 ? 0x9BBCE8 : (golden > 0.25 && !isRain ? 0xFFC886 : (isAutumn ? 0xFFF2CC : (isBlossom ? 0xFFF8EE : 0xFFF6E2))));
-  sunLight.intensity = sky.sun * (isRain ? 0.52 : (isSnow ? 0.96 : (isAutumn ? 1.44 : 1.42))) + (nightK > 0.5 && !isRain ? 0.16 * nightK : 0) + lightningFlash * 1.15;
-  hemiLight.color.setHex(nightK > 0.5 ? 0x2B4166 : (isRain ? 0xA8BCCB : (golden > 0.28 ? 0xE8CCC0 : 0xE6F3FF)));
-  hemiLight.groundColor.setHex(nightK > 0.5 ? 0x222D3D : (isSnow ? 0xD8E6F2 : (isAutumn ? 0xC4AD82 : (isBlossom ? 0xC8BCA6 : 0xC2B69E))));
-  hemiLight.intensity = (0.42 + sky.sun * 0.44) * (isRain ? 0.86 : (isSnow ? 1.12 : 1.0)) + lightningFlash * 0.85;
-  fillLight.color.setHex(nightK > 0.5 ? 0x3E5A88 : (isRain ? 0x94AABB : (golden > 0.25 ? 0x9AB4E6 : 0xCAE2FF)));
-  fillLight.intensity = nightK > 0.5 ? 0.18 : (isRain ? 0.28 : (isSnow ? 0.40 : 0.40));
-  renderer.toneMappingExposure = nightK > 0.5 ? 1.15 : (isRain ? 1.06 : (isSnow ? 1.10 : (golden > 0.25 ? 1.15 : 1.15)));
+  // 晨间偏冷的天光和偏暖的斜阳分开过渡。手机无环境贴图，补足背光面。
+  const cloudy = isRain || isSnow;
+  const glow = 1 - nightK;
+  sunLight.color.setHex(isAutumn ? 0xFFF1CC : isBlossom ? 0xFFF5EB : 0xFFF4DC)
+    .lerp(_cA.setHex(0xFFB366), golden).lerp(_cB.setHex(0x9BBCE8), nightK);
+  sunLight.intensity = sky.sun * (isRain ? 0.46 : isSnow ? 0.94 : 1.87) + (isRain ? 0 : 0.13 * nightK) + lightningFlash * 1.15;
+  sunLight.shadow.intensity = (isRain ? 0.22 : isSnow ? 0.48 : 0.83) * (1 - 0.65 * nightK);
+  hemiLight.color.setHex(isRain ? 0xB2C4D4 : 0xD8EBFF).lerp(_cA.setHex(0x53699A), nightK);
+  hemiLight.groundColor.setHex(isSnow ? 0xD8E6F2 : isAutumn ? 0xCFB584 : 0xC1B69A).lerp(_cB.setHex(0x443D52),nightK);
+  hemiLight.intensity = (0.40 + sky.sun * 0.45 + (IS_MOBILE ? 0.74 : 0)) * (isRain ? 0.93 : 1) + lightningFlash * 0.85;
+  fillLight.color.setHex(isRain ? 0x94AABB : 0xC4DCFF).lerp(_cA.setHex(0x617CB1),nightK);
+  fillLight.intensity = (IS_MOBILE ? 0.64 : 0.32) * (0.56 + 0.44 * glow);
+  renderer.toneMappingExposure = isRain ? 1.08 : isSnow ? 1.05 : 1.11 + 0.05*golden;
   if (typeof kinderGarden !== 'undefined' && kinderGarden) kinderGarden.setSnowVisible(isSnow);
-  if ('environmentIntensity' in scene) scene.environmentIntensity = (0.82 - nightK * 0.50) * (isRain ? 0.72 : 1.0);
+  if ('environmentIntensity' in scene) scene.environmentIntensity = (0.55 - nightK*0.41) * (isRain ? 0.80 : 1.0);
+  avenueDay.set(sunRelX/54, cloudy ? 0 : (1-dusk)*(isAutumn ? 0.75 : 1), dusk, animMs*0.001);
   if (dtSim > 0) {
     waterBumpTex.offset.x = (waterBumpTex.offset.x + dt * 0.045) % 1;
     waterBumpTex.offset.y = (waterBumpTex.offset.y + dt * 0.032) % 1;
@@ -11659,6 +11785,7 @@ function animate(now) {
   }
 
   campus.updateMatrixWorld(true);
+  updateGroundShadows(isSnow, dusk);
   // 10 位楼前向导 NPC 近远分级切换（<34m 雕塑精模屈肘挥手 / >36m 40 面轻量代理控面数，滞回 2m 防抖）
   {
     const npcSec = now * 0.001;
@@ -12139,7 +12266,7 @@ function animate(now) {
     // 阴影贴图按设备频率节流更新（桌面每 3 帧、手机每 8 帧），彻底避免手机每帧重复提交海量阴影 DrawCall 导致卡顿闪退！
     shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
     if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
-    buildingLOD.update(dusk);
+    buildingLOD.update(dusk, teachGlow / 1.4);
     updateWaterReflection();
     renderer.render(scene, camera);
     updatePins(dusk > 0.45);
@@ -12237,7 +12364,11 @@ memoryMoments = new YanwaiMemoryMoments({
     if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts);
   },
   showToast: (msg, ms) => showWalkToast(msg, ms || 3000),
-  onMomentChanged: () => {
+  onMomentChanged: id => {
+    document.querySelectorAll('.memory-links .scene-link').forEach(btn => {
+      const current = id === 'sunday_back' ? 'friday_home' : id;
+      btn.setAttribute('aria-pressed', String(btn.dataset.quickScene === current));
+    });
     updateClockUI(simMin);
     if (tourReady) updateTourBar();
   },
