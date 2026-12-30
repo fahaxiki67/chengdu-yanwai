@@ -12,7 +12,7 @@ const PAD_Y = 11;
 const INNER_W = LOGICAL_W - PAD_X * 2;
 const INNER_H = LOGICAL_H - PAD_Y * 2;
 
-const SAT_IMG_URL = new URL('../assets/minimap_sat.webp?v=58', import.meta.url).href;
+const SAT_IMG_URL = new URL('../assets/minimap_sat.webp?v=59', import.meta.url).href;
 let satImgObj = null;
 let satImgReady = false;
 let satImgLoading = false;

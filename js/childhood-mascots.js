@@ -2,17 +2,17 @@
 // 严格 0 新增 WebGL 纹理：采用平滑放样 loft + ExtrudeGeometry + 顶点色合批（MeshStandardMaterial vertexColors:true）
 // 造型比例与配色忠实参照初代第一季官方 TV 设定（AG 彩稿 / D43 决定稿 & 1998.7.31 修订版 P08/P09），统一面向 +Z、脚底精准落于 y=0。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=58';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=59';
 
 export const CHILDHOOD_STORAGE_KEY = 'yanwai_childhood_on';
 
-const mascotMat = new T.MeshStandardMaterial({
+export const mascotMat = new T.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.62,
   metalness: 0.02,
 });
 
-function loft(rows, n = 22, power = 1, warp = null) {
+export function loft(rows, n = 22, power = 1, warp = null) {
   const xyz = [];
   const ids = [];
   const round = (v) => Math.sign(v) * Math.pow(Math.abs(v), power);
@@ -39,7 +39,7 @@ function loft(rows, n = 22, power = 1, warp = null) {
 }
 
 // 沿 Z 轴纵向雕塑放样：每个切片为 [z, halfW, halfH, cx, cy, power?]，支持按角度 (cosY, sinX, j) 精准塑形（专用于一体化恐龙头骨与吻部）
-function loftZ(rows, n = 28, defaultPower = 0.85, warp = null) {
+export function loftZ(rows, n = 28, defaultPower = 0.85, warp = null) {
   const xyz = [];
   const ids = [];
   const round = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
@@ -77,7 +77,7 @@ function loftZ(rows, n = 28, defaultPower = 0.85, warp = null) {
 }
 
 // 沿 3D 骨架路径做变半径平滑放样（用于粗壮前臂与恐龙大爪等非等径肢体）
-function loftBone(pts, seg = 14) {
+export function loftBone(pts, seg = 14) {
   // pts: [[x, y, z, rx, ry], ...]
   const xyz = [];
   const ids = [];
@@ -132,7 +132,7 @@ function loftBone(pts, seg = 14) {
   return g;
 }
 
-class SculptBatch {
+export class SculptBatch {
   constructor() {
     this.shapes = [];
   }
@@ -200,7 +200,7 @@ class SculptBatch {
   }
 }
 
-function makeSoftFootShadow(radius = 0.36) {
+export function makeSoftFootShadow(radius = 0.36) {
   const g = new T.CircleGeometry(radius, 20);
   g.rotateX(-Math.PI / 2);
   const pos = g.attributes.position;

@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=58") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=59") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=58") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=59") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -5357,4 +5357,134 @@ body[data-theme="dark"] .pool-photo-card {
 @media (max-width: 860px) {
   .walk-garden-pill { font-size: 11px; padding: 3.5px 10px; }
   .garden-pot-list { max-height: 210px; }
+}
+
+/* v59 童年奇遇：偶遇轻胶囊、图鉴抽屉、同行轻条与「童年的某个暑假」老泳池全员毕业照条 */
+.walk-digimon-pill,
+.walk-summer-egg-pill {
+  pointer-events: auto;
+  border: 1px solid rgba(212, 134, 42, 0.48);
+  background: rgba(255, 248, 234, 0.92);
+  color: #7A4414;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 3px 12px rgba(90, 52, 16, 0.16);
+}
+.walk-summer-egg-pill {
+  background: linear-gradient(135deg, rgba(255, 242, 206, 0.96), rgba(255, 231, 182, 0.95));
+  border-color: rgba(196, 98, 42, 0.56);
+  color: #823514;
+}
+.walk-digimon-pill[hidden],
+.walk-summer-egg-pill[hidden] { display: none !important; }
+.digimon-badge {
+  background: linear-gradient(135deg, #D9792B, #C24D32) !important;
+  color: #FFFDF8 !important;
+}
+.digimon-active-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.digimon-active-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 250, 238, 0.88);
+  border: 1px solid rgba(196, 138, 56, 0.28);
+  font-size: 11.5px;
+  color: #3D2E20;
+}
+.digimon-active-row small {
+  display: block;
+  font-size: 10.5px;
+  color: #7D6246;
+}
+.digimon-egg-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 246, 224, 0.95), rgba(235, 246, 252, 0.92));
+  border: 1px solid rgba(64, 138, 178, 0.34);
+  margin-bottom: 9px;
+}
+.digimon-egg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: #244C66;
+}
+.digimon-egg-head span {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(46, 128, 172, 0.14);
+  color: #245B7A;
+}
+.digimon-egg-desc {
+  margin: 4px 0 7px;
+  font-size: 11px;
+  line-height: 1.48;
+  color: #4A4A46;
+}
+.digimon-egg-card .walk-act-btn {
+  width: 100%;
+  font-size: 11.5px;
+  padding: 5px 8px;
+}
+.digimon-dex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.digimon-dex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 175px;
+  overflow-y: auto;
+}
+.digimon-dex-item {
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(255, 252, 245, 0.78);
+  border: 1px solid rgba(110, 92, 70, 0.18);
+  font-size: 11px;
+  color: #6B5D4D;
+}
+.digimon-dex-item.seen {
+  background: rgba(255, 249, 232, 0.94);
+  border-color: rgba(206, 132, 42, 0.40);
+  color: #3A2918;
+}
+.digimon-dex-item strong {
+  display: block;
+  font-size: 11.5px;
+}
+.digimon-dex-item span {
+  font-size: 10px;
+  opacity: 0.82;
+}
+.digimon-follow-bar,
+.digimon-photo-bar {
+  z-index: 27;
+}
+@media (max-width: 860px) {
+  .walk-digimon-pill,
+  .walk-summer-egg-pill { font-size: 11px; padding: 3.5px 10px; }
+  .digimon-dex-grid { max-height: 138px; }
 }

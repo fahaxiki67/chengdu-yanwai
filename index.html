@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=58" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=58" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=58">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=59" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=59" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=59">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -179,7 +179,8 @@
           <!-- 收纳低频漫步功能的轻透下拉菜单（默认收起零挡屏，点任意一项后自动收起） -->
           <div id="walkMoreMenu" class="walk-more-menu" hidden>
             <button id="walkParkourToggleBtn" type="button" class="walk-menu-item walk-pk-toggle" aria-pressed="false" title="默认慢慢逛；开启后完整恢复金币、奇趣块、2× 自动快走与 18 件盐外图鉴（原进度保留）">🪙 跑酷彩蛋：关</button>
-            <button id="walkChildhoodToggleBtn" type="button" class="walk-menu-item" aria-pressed="true" title="独立童年奇遇开关：关闭后恢复 100% 写实校园（隐藏小卖部亚古兽与皮卡丘门卫）">✨ 童年奇遇：开</button>
+            <button id="walkChildhoodToggleBtn" type="button" class="walk-menu-item" aria-pressed="true" title="独立童年奇遇开关：关闭后恢复 100% 写实校园（隐藏小卖部门卫、校园偶遇搭档与童年暑假彩蛋）">✨ 童年奇遇：开</button>
+            <button id="walkDigimonMenuBtn" type="button" class="walk-menu-item" title="查看校园里偶遇的八位被选召的孩子与数码宝贝伙伴图鉴，以及隐藏彩蛋线索">🌟 奇遇图鉴 0/8</button>
             <button id="walkShopMenuBtn" type="button" class="walk-menu-item" title="打开校园小卖部菜单，用跑酷金币买零食饮品，或体验「帮我也带一根」回忆合影">🏪 校园小卖部</button>
             <button id="walkGardenMenuBtn" type="button" class="walk-menu-item" title="去昔日美乐幼儿园后院看看「我们班那一盆」班级小菜园">🌱 美乐小菜园</button>
             <button id="walkOrbitBtn" type="button" class="walk-menu-item walk-orbit-btn" data-state="idle" title="镜头拉近绕人物一周看正脸与穿搭，途中可暂停微调或一键归位">↻ 绕一圈</button>
@@ -263,6 +264,29 @@
             <div id="gardenPotList" class="garden-pot-list"></div>
           </div>
 
+          <!-- 右侧折叠式「童年奇遇 · 八组搭档图鉴与童年暑假彩蛋线索」抽屉 -->
+          <div id="walkDigimonPanel" class="walk-side-panel walk-digimon-panel" hidden>
+            <div class="walk-panel-head">
+              <strong>✨ 童年奇遇图鉴（<span id="digimonSeenCount">0</span>/8）</strong>
+              <button id="walkDigimonClose" type="button" class="walk-panel-x" aria-label="关闭童年奇遇图鉴">✕</button>
+            </div>
+            <p class="walk-panel-note">每次漫步都会在校园里随机偶遇 1～3 组被选召的孩子和数码宝贝，走近可聊天、短同行逛校园或拍合影明信片。</p>
+            <div id="digimonActiveBox" class="digimon-active-box"></div>
+            <div class="digimon-egg-card">
+              <div class="digimon-egg-head">
+                <strong>🌅 隐藏彩蛋 · 童年的某个暑假</strong>
+                <span id="digimonEggBadge">探索线索</span>
+              </div>
+              <p class="digimon-egg-desc">在<b>昔日盐外 · 盛夏 · 周五放学（17:00–19:30）</b>来到<b>露天老泳池蓝色爬山虎长廊</b>，八组老朋友会在阳光下全员集合拍毕业照。</p>
+              <button id="digimonEggGoBtn" type="button" class="walk-act-btn">🌅 去那个夏天的老泳池看看</button>
+            </div>
+            <div class="digimon-dex-head">
+              <span>八组搭档图鉴</span>
+              <button id="digimonRerollBtn" type="button" class="walk-mini-pill">🔄 换一批偶遇</button>
+            </div>
+            <div id="digimonDexGrid" class="digimon-dex-grid"></div>
+          </div>
+
           <!-- 右侧折叠式 18 件盐外校园跑酷写真图鉴抽屉 -->
           <div id="walkParkourPanel" class="walk-side-panel walk-parkour-panel" hidden>
             <div class="walk-panel-head">
@@ -344,8 +368,28 @@
             </div>
           </div>
 
+          <!-- 走近偶遇搭档时的轻暖纸互动卡（聊天、短同行、拍合影，不锁屏） -->
+          <div id="walkDigimonModal" class="walk-npc-modal walk-digimon-modal" hidden>
+            <div class="walk-npc-head">
+              <div class="walk-npc-title-wrap">
+                <span id="digimonModalBadge" class="walk-npc-badge digimon-badge">勇气搭档</span>
+                <strong id="digimonModalTitle">八神太一 & 亚古兽</strong>
+              </div>
+              <button id="digimonModalClose" type="button" class="walk-panel-x" aria-label="收起搭档对话">✕</button>
+            </div>
+            <p id="digimonModalText"></p>
+            <div class="walk-npc-foot">
+              <button id="digimonModalFollowBtn" type="button" class="walk-act-btn">🚶 一起逛一截</button>
+              <button id="digimonModalPhotoBtn" type="button" class="walk-act-btn alt">📷 并肩拍合影</button>
+              <button id="digimonModalNextBtn" type="button" class="walk-act-btn soft">💬 再聊一句</button>
+              <button id="digimonModalDexBtn" type="button" class="walk-act-btn soft">📖 图鉴</button>
+            </div>
+          </div>
+
           <div class="walk-hud-bottom">
             <div class="walk-bottom-pills">
+              <button id="walkSummerEggPill" type="button" class="walk-summer-egg-pill" hidden>🌅 童年的某个暑假 · 老泳池蓝廊全员集合啦！</button>
+              <button id="walkDigimonPill" type="button" class="walk-digimon-pill" hidden>✨ 遇见了 <span id="walkDigimonPillName"></span> · 打个招呼</button>
               <button id="walkPoolPhotoPill" type="button" class="walk-pool-photo-pill" hidden>📷 看当年的照片</button>
               <button id="walkGardenPill" type="button" class="walk-garden-pill" hidden>🌱 <span id="walkGardenPillName">我们班那一盆</span> · 浇水看看</button>
               <button id="walkShopPill" type="button" class="walk-shop-pill" hidden>🏪 <span id="walkShopPillName">校园小卖部</span> · 点单 / 带根冰棍</button>
@@ -366,6 +410,28 @@
             <button id="popsiclePhotoBtn" type="button" class="moment-btn">📷 拍并肩合影明信片</button>
             <button id="popsicleSwapBtn" type="button" class="moment-btn">🍏 换绿舌头</button>
             <button id="popsicleExitBtn" type="button" class="moment-btn ghost">离开</button>
+          </div>
+        </section>
+        <!-- v59 童年奇遇：短同行轻条 & 单组合影 / 「童年的某个暑假」老泳池毕业照贴底控制条 -->
+        <section id="digimonFollowBar" class="moment-bar digimon-follow-bar" hidden aria-label="搭档短同行控制条">
+          <div class="moment-bar-head">
+            <strong id="digimonFollowTitle">🚶 正和八神太一 & 亚古兽同行</strong>
+            <span>慢慢走，他们会跟在你身后逛盐外～</span>
+          </div>
+          <div class="moment-bar-acts">
+            <button id="digimonFollowPhotoBtn" type="button" class="moment-btn primary">📷 拍并肩合影</button>
+            <button id="digimonFollowStopBtn" type="button" class="moment-btn ghost">👋 挥手道别</button>
+          </div>
+        </section>
+        <section id="digimonPhotoBar" class="moment-bar digimon-photo-bar" hidden aria-label="童年奇遇合影控制条">
+          <div class="moment-bar-head">
+            <strong id="digimonPhotoTitle">🌅 童年的某个暑假 · 老泳池蓝廊全员毕业照</strong>
+            <span id="digimonPhotoSub">那年我们还小，以为暑假很长，以为永远都不会长大。</span>
+          </div>
+          <div class="moment-bar-acts">
+            <button id="digimonPhotoToggleViewBtn" type="button" class="moment-btn" hidden>🔍 拉近细看</button>
+            <button id="digimonPhotoShootBtn" type="button" class="moment-btn primary">📷 生成毕业合影明信片</button>
+            <button id="digimonPhotoExitBtn" type="button" class="moment-btn ghost">回到漫步</button>
           </div>
         </section>
         <!-- v57「那时候」怀旧时刻轻对白 + 贴底轻透控制条 + 泳池老照片对照层（默认隐藏，0 新增 WebGL 纹理） -->
@@ -845,6 +911,6 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=58"></script>
+<script type="module" src="app.js?v=59"></script>
 </body>
 </html>
