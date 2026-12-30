@@ -2,7 +2,7 @@
 // 严格 0 新增 WebGL 纹理：采用平滑放样 loft + ExtrudeGeometry + 顶点色合批（MeshStandardMaterial vertexColors:true）
 // 造型比例与配色忠实参照初代第一季官方 TV 设定（AG 彩稿 / D43 决定稿 & 1998.7.31 修订版 P08/P09），统一面向 +Z、脚底精准落于 y=0。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=60';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=61';
 
 export const CHILDHOOD_STORAGE_KEY = 'yanwai_childhood_on';
 
@@ -759,8 +759,8 @@ export function buildPikachuSculpt() {
 // ---------------------------------------------------------------------------
 const GUARDIAN_SPOTS = {
   old: {
-    agumon:  { x: -33.75, y: 0.62, z: -45.20, ry: Math.PI + 0.14 },
-    pikachu: { x: -29.75, y: 0.62, z: -45.05, ry: Math.PI - 0.16 },
+    agumon:  { x: -32.85, y: 0.62, z: -48.05, ry: 0.16 },
+    pikachu: { x: -27.75, y: 0.62, z: -48.05, ry: -0.16 },
   },
   new: {
     agumon:  { x: -36.25, y: 0.62, z: -45.85, ry: Math.PI + 0.18 },
