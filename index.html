@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=61" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=61" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=62" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=62" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=62">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -24,10 +24,16 @@
 <header class="site-header">
   <div class="header-inner">
     <div class="brand-row">
+      <svg class="campus-emblem" viewBox="0 0 86 64" fill="none" aria-hidden="true">
+        <circle cx="60" cy="21" r="16" fill="#e59165"/>
+        <path d="M3 57h80M9 53h68M15 52V34h46v18M19 33a19 19 0 0 1 38 0M37 13V6m-3 8h8M12 33h52M24 34v18m27-18v18M29 34v18m17-18v18M34 52V41h7v11M19 40v6m37-6v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M30 31c0-9 3-15 8-17 5 2 8 8 8 17M38 14v17M22 25h32M73 51V38" stroke="currentColor" stroke-width="1.5"/>
+        <path fill="currentColor" d="M73 45c-10 0-9-12-5-13-1-7 9-8 10-2 5 1 6 13-5 15M9 52c-10 0-9-10-4-12 3-5 10-1 9 4 2 4-1 8-5 8"/>
+        <path d="M4 14q4-1 7 3 2-5 7-5M14 6q3 0 4 2 2-3 5-3" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
+      </svg>
       <div class="brand-text">
-        <div class="brand-sub">成都市盐道街中学外语学校 · 2002 建校 · 机场路土桥段 76 号</div>
-        <h1>成都盐外 · 时光影集</h1>
-        <p class="brand-tagline">从林荫道到操场跑道，翻开二十余载校园记忆</p>
+        <h1>成都盐外<span> · </span>时光影集</h1>
+        <div class="brand-sub"><span>成都市盐道街中学外语学校 · </span>机场路土桥段 76 号<span class="since"> · 2002 建校</span></div>
       </div>
       <div class="header-right-bar">
         <div id="mobileMusicSlot" class="mobile-music-slot"></div>
@@ -35,24 +41,24 @@
           <button id="headerMoreBtn" type="button" class="btn-soft header-more-btn" aria-haspopup="true" aria-expanded="false" title="收藏、补图投稿、暗房与免责说明">⋯ 更多</button>
           <div id="headerTools" class="header-tools">
             <form id="searchForm" class="search-box" role="search">
-              <input id="searchInput" type="search" placeholder="搜活动/年份，如：运动会 2019" aria-label="搜索照片标题、分类或年份">
+              <input id="searchInput" type="search" placeholder="搜照片，如 2019 运动会" aria-label="搜索照片标题、分类或年份">
               <button type="submit" class="btn-soft">搜索</button>
             </form>
-            <button id="favNavBtn" type="button" class="btn-soft" title="查看我的收藏">♡ 收藏</button>
-            <button id="submitPhotoBtn" type="button" class="btn-soft btn-submit" title="补拍 3D 校园实景或投稿盐外老照片">📷 补图/投稿</button>
+            <button id="favNavBtn" type="button" class="btn-soft" title="查看我的收藏"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.4C-1 7 6 0 12 6.5 18 0 25 7 20.4 12.4Z"/></svg>收藏</button>
+            <button id="submitPhotoBtn" type="button" class="btn-soft btn-submit" title="补拍 3D 校园实景或投稿盐外老照片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>补图/投稿</button>
             <button id="themeBtn" type="button" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
-            <button id="headerAboutBtn" type="button" class="btn-soft js-open-disclaimer" title="查看免责声明与联系站长">ⓘ 免责说明</button>
+            <button id="headerAboutBtn" type="button" class="btn-soft js-open-disclaimer" title="查看免责声明与联系站长"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v6m0-10v.5"/></svg>免责说明</button>
           </div>
         </div>
       </div>
     </div>
     <nav id="mainNav" class="main-tabs" aria-label="主视图">
-      <button data-view="campus" class="active">3D 校园</button>
-      <button data-view="timeline">时光轴</button>
-      <button data-view="places">逛地方</button>
-      <button data-view="history">校史今昔</button>
-      <button data-view="alumni">🎞 同学回忆</button>
-      <button id="postcardNavBtn" type="button" class="tab-postcard" title="填届别写寄语，一键生成 3:4 盐外纪念明信片">🪪 领明信片</button>
+      <button data-view="campus" class="active"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>3D 校园</button>
+      <button data-view="timeline"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.3-6M2 3v5h5M12 7v5l3 2"/></svg>时光轴</button>
+      <button data-view="places"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg>逛地方</button>
+      <button data-view="history"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"/></svg>校史今昔</button>
+      <button data-view="alumni"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 20a8 6 0 0 1 16 0M18 5a4 4 0 0 1 0 7M19 15q3 1 3 5"/></svg>同学回忆</button>
+      <button id="postcardNavBtn" type="button" class="tab-postcard" title="填届别写寄语，一键生成 3:4 盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8L22 6"/></svg>领明信片</button>
     </nav>
   </div>
 </header>
@@ -62,7 +68,8 @@
   <section id="view-campus" class="view active">
     <div class="campus-head">
       <div class="campus-head-left">
-        <h2>3D 校园</h2>
+        <h2 class="sr-only">3D 校园</h2>
+        <button type="button" id="openBook" aria-haspopup="dialog" disabled><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4ZM8 3v18M12 8h5m-5 4h3"/></svg>回到那年</button>
         <nav class="pill-group mode-group" id="campusModeGroup" aria-label="校园浏览模式">
           <button type="button" id="btnModeTour" class="mode-btn active" data-mode="tour" aria-pressed="true" title="自动巡游校园 9 大地标，全程同步轮播两遍四季，播完自动进入自由漫游">自动导览</button>
           <button type="button" id="btnModeWalk" class="mode-btn" data-mode="walk" aria-pressed="false" title="落到地面自由逛盐外：8位师生角色、10位楼前向导、校园小卖部与2×快走">自由漫游</button>
@@ -118,7 +125,7 @@
               <button type="button" data-day="7">周日 · 下午家长送娃返校</button>
             </div>
           </div>
-          <button id="pauseBtn" type="button" class="btn-pill">暂停</button>
+          <button id="pauseBtn" aria-label="暂停或继续校园时钟" title="暂停或继续校园时钟" type="button" class="btn-pill">暂停</button>
           <div class="pill-group speed-group" role="group" aria-label="播放倍速">
             <button type="button" data-speed="1" class="active" title="正常速度">1×</button>
             <button type="button" data-speed="2" title="2 倍速观察">2×</button>
@@ -126,7 +133,7 @@
           </div>
           <button id="speedCycleBtn" type="button" class="btn-pill speed-cycle-btn" title="点击循环切换 1× / 2× / 5× 倍速">1×</button>
           <button id="pinsBtn" type="button" class="btn-pill active">标签</button>
-          <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片">📷 拍照</button>
+          <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg>拍照</button>
           <button id="btnReset" type="button" class="btn-pill btn-reset" title="回到默认全景">归位</button>
         </div>
         <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
@@ -135,9 +142,9 @@
       <div id="stage">
         <canvas id="gl"></canvas>
         <div id="danmuLayer" aria-hidden="true"></div>
-        <div id="pinsLayer" aria-hidden="true"></div>
+        <div id="pinsLayer" role="group" aria-label="地标实拍"></div>
         <!-- 左上角全模式通用校园 2D 手绘导览图（漫步、导览、自由全景均可随时查看当前位置与视角朝向，并支持点建筑金线导航或飞往） -->
-        <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起校园导览图（查看当前位置与视角朝向，快捷键 M）">🗺 地图</button>
+        <button id="globalMapBtn" type="button" class="global-map-btn" title="展开/收起校园导览图（查看当前位置与视角朝向，快捷键 M）"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l6-2 8 2 6-2v16l-6 2-8-2-6 2ZM8 3v16m8-14v16"/></svg>地图</button>
         <div id="walkMinimapBox" class="walk-minimap-box" hidden>
           <div class="walk-map-head">
             <div class="walk-map-title-wrap">
@@ -509,12 +516,17 @@
         <section id="tourDeck" class="tour-deck" hidden aria-label="自动导览进度">
           <div class="tour-heading" aria-live="polite" aria-atomic="true">
             <small id="tourCounter" class="tour-counter">01/09</small>
-            <strong id="tourPlace">老校门 · 音乐厅与林荫道</strong>
+            <label class="station-picker" title="选择导览站点">
+              <strong id="tourPlace">老校门 · 音乐厅与林荫道</strong>
+              <strong id="tourShort" aria-hidden="true">老校门</strong>
+              <select id="tourSelect" aria-label="选择导览站点"></select>
+            </label>
             <span id="tourSeasonTag" class="tour-season-tag" title="自动导览全程同步轮播两遍四季">☀ 盛夏</span>
           </div>
+          <button id="stationPhotos" type="button" title="翻看这一站的校园实拍" disabled>实拍</button>
           <div class="tour-actions">
             <button id="tourDeckPrev" type="button" aria-label="上一站" title="上一站">‹</button>
-            <button id="tourDeckPause" type="button">暂停</button>
+            <button id="tourDeckPause" aria-label="暂停或继续导览镜头" title="暂停或继续导览镜头" type="button">暂停</button>
             <button id="tourDeckNext" type="button" aria-label="下一站" title="下一站">›</button>
             <button id="tourDeckSkip" type="button">漫游 →</button>
           </div>
@@ -605,7 +617,7 @@
   <section id="view-places" class="view">
     <div class="section-head">
       <h2>逛地方</h2>
-      <p>按校园地标慢慢逛，每一处都是真景实拍。</p>
+      <p>点照片翻相册，也可以去 3D 校园看看同一个地方。</p>
     </div>
     <div id="placesSearchSlot" class="view-search-slot"></div>
     <div id="placeGrid" class="place-grid"></div>
@@ -906,11 +918,40 @@
   </div>
 </div>
 
+<dialog id="yearbook" aria-labelledby="yearbookTitle">
+  <div class="book-heading">
+    <h2 id="yearbookTitle">那年，你在盐外吗？</h2>
+    <button id="bookClose" type="button" aria-label="合上影集" autofocus>×</button>
+  </div>
+  <div class="book-tools">
+    <select id="bookYear" aria-label="选择相册年份"></select>
+    <button id="bookAll" type="button"></button>
+    <button id="bookTurn" type="button">换一组 ↻</button>
+  </div>
+  <div id="bookPhotos" aria-live="polite"></div>
+  <div class="book-share">
+    <button id="copyYear" type="button">复制这一页，发给老同学</button>
+    <input id="bookLink" aria-label="长按复制这一页的网址" readonly hidden>
+  </div>
+  <h3>再走一遍放学路</h3>
+  <div class="book-scenes">
+    <button type="button" data-memory="friday_home">
+      <span>周五 17:00</span><strong>拖着箱子，直奔校门</strong><span>→</span>
+    </button>
+    <button type="button" data-memory="sunday_back">
+      <span>周日 16:45</span><strong>还是那条路，这次往回走</strong><span>→</span>
+    </button>
+    <button type="button" data-memory="old_pool">
+      <span>夏天 15:40</span><strong>图书馆这里，以前是泳池</strong><span>→</span>
+    </button>
+  </div>
+</dialog>
+
 <footer class="site-footer">
   <p class="footer-motto">校友公益留念 · 非学校官网 · 严禁商用 · 图文/3D 建模参考及音乐版权归校方与原作者所有 · <button id="footerContributeBtn" type="button" class="footer-btn-link">补图建校</button> · <button id="footerDisclaimerBtn" type="button" class="footer-btn-link">免责与联系站长</button></p>
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=61"></script>
+<script type="module" src="app.js?v=62"></script>
 </body>
 </html>

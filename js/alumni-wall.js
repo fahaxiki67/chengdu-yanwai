@@ -1,5 +1,5 @@
 // 成都盐外 · 多学段多班级「同学回忆」独立暗号暗房墙（支持分阶段选择、各自暗号解锁、本地加密建班导出与离线导入）
-import { YANWAI_CONTRIBUTE_FORM_URL, copyPlainText } from './contribute.js?v=61';
+import { YANWAI_CONTRIBUTE_FORM_URL, copyPlainText } from './contribute.js?v=62';
 
 const ASSET_VER = '52';
 const VERIFY_PREFIX = 'YANWAI_ALUMNI_OK';
