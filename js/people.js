@@ -1,7 +1,7 @@
 // 成都盐外雕塑级程序化人物模块：统一面向 +Z、脚底精准落于 y=0、全顶点色 0 新增纹理。
 // 覆盖 8 位漫步主角、10 位楼前向导（含远景 40 面代理）、女主角及全校人群共享平滑放样几何。
 import * as T from 'three';
-import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=63';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js?v=64';
 
 const clothMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 const ivory = 0xfff6e7;
@@ -285,6 +285,21 @@ function jacket(node, p, hemPivot, season) {
     }
   }
 
+  // 档案里的蓝肩白衫。胸前用两道彩条示意布章，合并进衣身网格。
+  if (p.uniform && !isWin) {
+    const blue = p.uniform;
+    for (const side of [-1,1]) {
+      b.trim(blue, [[side*.055,.517,.085],[side*.122,.475,.101],[side*(w-.004),.407,.055]], .025);
+      b.trim(blue, [[side*.055,.517,-.072],[side*.112,.477,-.104],[side*(w-.004),.41,-.058]], .024);
+      b.trim(blue, [[side*(w-.026),.34,.087],[side*(w-.046),.18,.084],[side*(w-.025),.016,.095]],.013);
+    }
+    b.oval(blue,-.085,.337,.133,.037,.04,.009);
+    b.oval(ivory,-.085,.337,.14,.028,.031,.006);
+    b.panel(0xb44434,-.092,.337,.147,.009,.032,.004,.4);
+    b.panel(blue,-.077,.337,.147,.009,.036,.004,-.38);
+    for(let i=0;i<2;i++) b.oval(blue,0,.394-i*.045,.134,.007,.007,.005);
+  }
+
   // 书包 / 侧挎包
   if (p.bagType === 'sidebag') {
     sidebag(b, p);
@@ -356,7 +371,7 @@ function jacket(node, p, hemPivot, season) {
     for (const s of [-1, 1]) b.trim(accent, [[s * 0.084, 0.52, 0.075], [s * 0.062, 0.41, 0.136 * puff], [0, 0.282, 0.14 * puff]], 0.008);
     b.panel(accent, 0, 0.243, 0.143 * puff, 0.099, 0.088, 0.014);
     b.panel(ivory, 0, 0.235, 0.155 * puff, 0.079, 0.048, 0.008);
-  } else if (style !== 'skirt') {
+  } else if (style !== 'skirt' && !p.uniform) {
     b.trim(edge, [[0, 0.015, 0.145 * puff], [0, 0.19, 0.122 * puff], [0, 0.36, 0.135 * puff], [0, 0.5, 0.107 * puff]], 0.005);
     b.panel(brass, 0, 0.451, 0.14 * puff, 0.017, 0.045, 0.013);
   }
@@ -384,6 +399,11 @@ function limbs(hips, torso, p, s, season) {
   const fore = new Batch();
 
   sleeve.add(loft([[-0.303, 0.061, 0.063], [-0.26, 0.064, 0.067], [-0.08, 0.074, 0.079], [0, 0.074, 0.073], [0.045, 0.057, 0.056], [0.065, 0.025, 0.027]], 12), c);
+  if (p.uniform && !isWin) {
+    sleeve.add(loft([[-.272,.066,.071],[-.25,.068,.073],[-.08,.077,.082],[0,.076,.076],[.045,.058,.059],[.067,.026,.029]],12),p.uniform);
+    sleeve.add(loft([[-.257,.069,.074],[-.242,.07,.075]],12),ivory);
+    sleeve.panel(ivory,s*.073,-.112,0,.009,.18,.031);
+  }
   if (p.style === 'sport') {
     sleeve.panel(ivory, s * 0.066, -0.13, 0, 0.014, 0.22, 0.028);
   }
@@ -445,6 +465,10 @@ function limbs(hips, torso, p, s, season) {
   if (!formalShoe && !darkGirlShoe) {
     shin.panel(ivory, 0, -0.355, -0.099, 0.064, 0.043, 0.019);
     shin.panel(ivory, 0, -0.348, 0.125, 0.098, 0.013, 0.026);
+  }
+  if(p.uniform && !isSkirtOrDress && !isWin){
+    thigh.trim(ivory,[[s*.085,-.042,0],[s*.084,-.22,0],[s*.076,-.37,0]],.009);
+    shin.trim(ivory,[[s*.074,-.012,0],[s*.078,-.15,-.006],[s*.07,-.304,0]],.009);
   }
   thigh.mount(leg);
   shin.mount(knee);

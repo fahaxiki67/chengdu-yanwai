@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { makeCrown, makeBoughs, avenueSurface } from './js/campus-light.js?v=63';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './js/school-day.js?v=64';
+import { makeCrown, makeBoughs, avenueSurface } from './js/campus-light.js?v=64';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=63';
+import { installBuildingLOD } from './js/building-lod.js?v=64';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -9,25 +10,25 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=63';
-import { createAlumniWallController } from './js/alumni-wall.js?v=63';
-import { openContributeModal } from './js/contribute.js?v=63';
-import { YanwaiParkourSystem } from './js/parkour.js?v=63';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './js/parkour-data.js?v=63';
-import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=63';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=63';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './js/minimap.js?v=63';
+} from './js/people.js?v=64';
+import { createAlumniWallController } from './js/alumni-wall.js?v=64';
+import { openContributeModal } from './js/contribute.js?v=64';
+import { YanwaiParkourSystem } from './js/parkour.js?v=64';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './js/parkour-data.js?v=64';
+import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=64';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=64';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './js/minimap.js?v=64';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './js/surroundings.js?v=63';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './js/memory-moments.js?v=63';
-import { YanwaiChildhoodGuardians } from './js/childhood-mascots.js?v=63';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './js/kinder-garden.js?v=63';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './js/shop-popsicle.js?v=63';
-import { DIGIMON_PAIRS } from './js/digimon-cast.js?v=63';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './js/childhood-encounters.js?v=63';
+} from './js/surroundings.js?v=64';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './js/memory-moments.js?v=64';
+import { YanwaiChildhoodGuardians } from './js/childhood-mascots.js?v=64';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './js/kinder-garden.js?v=64';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './js/shop-popsicle.js?v=64';
+import { DIGIMON_PAIRS } from './js/digimon-cast.js?v=64';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './js/childhood-encounters.js?v=64';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -331,7 +332,7 @@ $('#copyYear').addEventListener('click', async () => {
     $('#copyYear').textContent = '请长按下方网址复制';
   }
 });
-document.querySelectorAll('#yearbook [data-memory], .memory-links [data-quick-scene]').forEach(button => button.addEventListener('click', () => {
+document.querySelectorAll('#yearbook [data-memory], [data-quick-scene]').forEach(button => button.addEventListener('click', () => {
   if (book.open) book.close();
   memoryMoments.open(button.dataset.quickScene || button.dataset.memory, { instant: true });
   $('#stage').scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -577,7 +578,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=63').then((r) => r.json()).then((data) => {
+fetch('data.json?v=64').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -1504,7 +1505,7 @@ function applyPeopleSeason(season) {
       p.body.scale.set(isWinter ? 1.15 : 1.0, 1.0, isWinter ? 1.15 : 1.0);
     }
     if (p.sleeveMat) {
-      p.sleeveMat.color.setHex(isWinter ? p.winterCol : (season === 'autumn' ? p.autumnCol : p.summerCol));
+      p.sleeveMat.color.setHex(isWinter ? p.winterCol : p.sleeveColor ?? (season === 'autumn' ? p.autumnCol : p.summerCol));
     }
     if (p.forearms) {
       const fMat = isSummer ? skinToneMat : p.sleeveMat;
@@ -5660,8 +5661,9 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
   const pidx = seasonalPeople.length;
   // 未指定性别时自动按 5:5 男女均衡混合！
   const isGirl = withSkirt === null ? (pidx % 2 === 1) : Boolean(withSkirt);
-  const bodyMat = MAT(shirtColor);
-  const sleeveMat = MAT(shirtColor);
+  const schoolShirt=shirtCols.includes(shirtColor);
+  const bodyMat = MAT(schoolShirt?0xF5F6F1:shirtColor);
+  const sleeveMat = MAT(schoolShirt?0x26558B:shirtColor);
   const skirtCol = (pidx % 3 === 0) ? 0x7A2E3A : 0x263854; // 盐外经典深蓝/酒红格百褶校服裙
   const legSkinOrTight = isGirl ? skinToneMat : pantNavyMat;
 
@@ -5687,8 +5689,8 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
   const body = new THREE.Mesh(P_TORSO_GEO, bodyMat);
   body.position.y = 0.94; body.castShadow = true; g.add(body);
   // 白衬衣领口与小领带/红领结
-  box(g, 0, 1.18, 0.21, 0.20, 0.12, 0.08, 0xFAF8F3, { cast: false });
-  box(g, 0, 1.12, 0.24, isGirl ? 0.14 : 0.07, isGirl ? 0.08 : 0.22, 0.05, isGirl ? 0xB83A3A : 0x243B5C, { cast: false });
+  box(g, 0, 1.235, 0.135, 0.20, 0.083, 0.052, schoolShirt?0x254572:0xFAF8F3, { cast: false });
+  box(g, 0, 1.146, 0.17, isGirl ? 0.116 : 0.05, isGirl ? 0.053 : 0.16, 0.026, isGirl ? 0xB83A3A : 0x243B5C, { cast: false });
   if (isGirl) {
     const skirt = new THREE.Mesh(P_SKIRT_GEO, MAT(skirtCol, { roughness: 0.84 }));
     skirt.position.y = 0.62; skirt.castShadow = !IS_MOBILE; g.add(skirt);
@@ -5762,8 +5764,9 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
   seasonalPeople.push({
     body, sleeveMat, forearms: [foreL, foreR], scarf,
     girlLegs: isGirl ? [legMeshL, legMeshR] : null,
-    summerCol: shirtColor,
-    autumnCol: shirtColor === 0xF2EFEA ? 0xE6DFD2 : shirtColor,
+    summerCol: schoolShirt?0xF5F6F1:shirtColor,
+    sleeveColor: schoolShirt?0x26558B:null,
+    autumnCol: schoolShirt?0xDEEAF3:shirtColor,
     winterCol: winterCoatPalette[pidx % winterCoatPalette.length],
   });
   walkingPeople.push({ g, legL, legR, armL, armR, phase: pidx * 1.15, lastX: 0, lastZ: 0 });
@@ -6127,6 +6130,10 @@ for (let i = 0; i < 28; i++) {
   // 第 2 位非主流彩蛋（i===5 混在林荫道常驻路人里，一眼惊喜不突兀！）
   const g = makePerson(shirtCols[i % shirtCols.length], 0.85 + rnd() * 0.16, null, null, i === 5 ? { altHair: true } : {});
   const bag = i < 8 ? box(g, 0, 0.92, -0.30, 0.42, 0.50, 0.22, i % 2 ? 0x2B5446 : 0x35597A) : null;
+  if (i!==5) {
+    prepareWalker(g,2*(Math.floor(i/4)%4)+Number(g.userData.isGirl));
+    g.userData.walker.schoolbag=bag;
+  }
   let sx = zn.zx + (rnd() - 0.5) * zn.rx * 2, sz = zn.zz + (rnd() - 0.5) * zn.rz * 2;
   // 出生点双年代全量安全检测：绝不让任何人初始掉进昔日/今日任一草丛/绿篱/碰撞体！
   for (let tries = 0; tries < 8 && isStaticBlockedAnyEra(sx, sz, 0.36); tries++) {
@@ -6316,6 +6323,7 @@ for (let i = 0; i < 24; i++) {
   const isGirl = i % 2 === 1;
   const g = makePerson(shirtCols[i % shirtCols.length], 0.88 + (i % 3) * 0.04, isGirl);
   const sc = makeSuitcase(suitcaseCols[i % suitcaseCols.length]);
+  prepareWalker(g,i%8,sc);
   g.add(sc);
   g.visible = false;
   // 周五 16:32–17:48 集中分波拖箱离校；周日 14:05–18:55 零零散散陆陆续续拖箱返校！
@@ -6325,7 +6333,8 @@ for (let i = 0; i < 24; i++) {
   const sunOrder = (i * 7 + (isGirl ? 3 : 0)) % 24;
   const sunStart = 845 + sunOrder * 10.5 + (i % 3) * 2.4;
   const sunDur = isGirl ? (16 + (i % 4) * 2.5) : (24 + (i % 4) * 2.8);
-  const laneOff = ((i % 5) - 2) * 0.65;
+  // 同一时间出发的两人并肩走，预留中间位置给女主角。
+  const laneOff = i<12 ? -1.08+(i%3)*.1 : .78+(i%3)*.12;
   boarders.push({ g, isGirl, friStart, friDur, sunStart, sunDur, laneOff, phase: i * 1.7 });
 }
 
@@ -6365,6 +6374,9 @@ const heroSuitcase = makeSuitcase(0xD97882);
 heroSuitcase.visible = false;
 heroine.add(heroSuitcase);
 campus.add(heroine);
+heroineUmb.position.set(-.18,0,.31);
+heroineUmb.rotation.z=.08;
+const dailyLife = schoolDay(campus);
 
 /* ---------- [11] 完整一周 7 天寄宿循环（周一至周四上学 / 周五下午拖箱放学 / 周六与周日上午空校 / 周日下午零散返校与晚自习） ---------- */
 const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
@@ -6484,6 +6496,8 @@ function shortStatus(m) {
   }
   if (m < 450) return weatherMode === 'rain' ? '撑伞上学' : (weatherMode === 'snow' ? '雪中上学' : (weatherMode === 'autumn' ? '秋日上学' : '上学路上'));
   if (m < 467) return weatherMode === 'rain' ? '雨天早读' : '升旗仪式';
+  const recess=breakAt(m);
+  if (recess!==undefined) return m>=recess+8.35?'回教室中':'课间休息';
   if (m < 470.5) return weatherMode === 'rain' ? '雨天早读' : '跑回教室';
   if (m < 540) return '教室早读';
   if (m < 615) return '教室上课';
@@ -6565,6 +6579,8 @@ if (periodDropdown) {
   const mList = document.createElement('div');
   mList.className = 'pd-moments-list';
   const momentCards = [
+    { id: 'break_time', icon: '📖', title: '课间十分钟', sub: '看作业、拍篮球，预备铃响了再回教室' },
+    { id: 'lunch_dash', icon: '🍚', title: '冲向一食堂', sub: '中午十二点，从中学部台阶跑下去' },
     { id: 'friday_home', icon: '🧳', title: '周五回家 ↔ 周日返校', sub: '同一条梧桐道，拖箱离校与独自返校' },
     { id: 'old_pool',    icon: '🏊', title: '这里以前是游泳池',   sub: '按住看当年旧照，切今日下沉图书馆' },
   ];
@@ -10429,7 +10445,8 @@ function animate(now) {
     const momentRate = memoryMoments ? memoryMoments.getSimRateOverride() : null;
     const isEmptyWeekend = simDay === 6 || (simDay === 7 && simMin < 840) || (simDay === 5 && simMin >= 1095);
     const isBoarderMove = (simDay === 5 && simMin >= 990 && simMin < 1090) || (simDay === 7 && simMin >= 840 && simMin < 1155);
-    const rate = momentRate !== null ? momentRate : (isEmptyWeekend ? 18.0 : (isBoarderMove ? 2.4 : (indoor ? 6.5 : 1.25)));
+    const inBreak = simDay <= 5 && !(simDay===5 && simMin>=990) && breakAt(simMin)!==undefined;
+    const rate = momentRate !== null ? momentRate : inBreak ? .76 : (isEmptyWeekend ? 18.0 : (isBoarderMove ? 2.4 : (indoor ? 6.5 : 1.25)));
     simMin += dtSim * rate;
     if (simMin >= 1350) {
       simMin = 435;
@@ -11117,7 +11134,7 @@ function animate(now) {
       const pyaw = sp.yaw + Math.PI / 2;
       const nx = sp.x + Math.cos(pyaw) * bd.laneOff;
       const nz = sp.z - Math.sin(pyaw) * bd.laneOff;
-      bd.g.position.set(nx, 0.58 + Math.abs(Math.sin(animMs / 145 + bd.phase)) * 0.08, nz);
+      bd.g.position.set(nx, 0.61, nz);
       bd.g.rotation.y = pyaw;
     });
   };
@@ -11193,7 +11210,9 @@ function animate(now) {
   const bballNorthR = simDay <= 4 && !isBadWeather && (m >= 1098 && m < 1138);
   const bballSouth  = isSchoolActive && !isBadWeather && ((m >= 925 && m < 948) || (simDay <= 4 && m >= 1102 && m < 1148));
   const isBadmintonActive = isSchoolActive && !isBadWeather && (isPE || isPlay || (m >= 745 && m < 798) || (m >= 975 && m < 1015));
-  const isLifeActive = isWeekday && !isBadWeather && m >= 440 && m < 1155 && !isFriAfterSchool;
+  const inRecess = isSchoolActive && breakAt(m)!==undefined;
+  const isLifeActive = isSchoolActive && !isBadWeather && (inRecess || isPE || (m>=440 && m<450) || (m>=720 && m<840) || (m>=1080 && m<1155));
+  dailyLife.update(simDay,m,animMs*.001,getCurrentSeasonKey(),isBadWeather);
   const isMorning = isWeekday && m >= 435 && m < 458;
   const isLunch = isWeekday && m >= 720 && m < 760;
   const isNightWalk = hasNightStudy && m >= 1320 && m < 1335;
@@ -11598,8 +11617,10 @@ function animate(now) {
     else if (s.role === 'canteen') vis = isLunch || (simDay <= 4 && m >= 1080 && m < 1120);
     else {
       const rIdx = roamCounter++;
-      const peak = isMorning || isLunch || isPlay || isNightWalk || (isWeekday && m >= 1080 && m < 1150);
-      if (isSnow) vis = isDaytimeCampus && (rIdx < (peak ? 12 : 6));
+      const peak = inRecess || isMorning || isLunch || isPlay || isNightWalk || (isWeekday && m >= 1080 && m < 1150);
+      if (isFriAfterSchool) vis = false;
+      else if (!peak && isSchoolActive && ((m>=450 && m<720) || (m>=840 && m<1080))) vis = rIdx < 2;
+      else if (isSnow) vis = isDaytimeCampus && (rIdx < (peak ? 12 : 6));
       else vis = (peak && isWeekday) || (isDaytimeCampus && rIdx < 12);
     }
     s.g.visible = vis;
@@ -11701,9 +11722,12 @@ function animate(now) {
     const hk = 1 - Math.exp(-dt * 12);
     heroineAnim.move += (Number(Boolean(hp.moving)) - heroineAnim.move) * hk;
     heroineAnim.run += (Number(Boolean(hp.running)) - heroineAnim.run) * hk;
-    heroineAnim.clock += dt;
-    heroineAnim.phase += dt * (7.5 + heroineAnim.run * 5.0) * heroineAnim.move;
+    heroineAnim.clock += dtSim;
+    const heroTravel=Math.hypot(hp.x-(heroineAnim.x??hp.x),hp.z-(heroineAnim.z??hp.z));
+    heroineAnim.x=hp.x; heroineAnim.z=hp.z;
+    if(dtSim && heroTravel<3) heroineAnim.phase += heroTravel*4.3;
     poseWalk(heroineParts, heroineAnim.phase, heroineAnim.move, heroineAnim.run * 0.45, 0, 0, heroineAnim.clock, true);
+    if(hp.suitcase) pullCase(heroineParts,heroSuitcase,heroineAnim.clock,heroineAnim.move,isRain);
   }
 
   // 全校行人主动靠边避让车辆（与车辆自动刹停组成双保险，彻底杜绝上下学车辆从任何人身上穿过去！）
@@ -11763,24 +11787,34 @@ function animate(now) {
     }
   }
   // 全校行走师生实时迈腿摆臂动画（避让坐姿/躺姿/挥拍/跳绳等自定义姿势角色，停步平滑归位！）
+  _invCampus.copy(campus.matrixWorld).invert();
+  _camLocalP.copy(camera.position).applyMatrix4(_invCampus);
   for (let i = 0; i < walkingPeople.length; i++) {
     const w = walkingPeople[i];
     if (!w.g.visible || w.g.userData.customPose) continue;
     const gx = w.g.position.x, gz = w.g.position.z;
     const ds = Math.hypot(gx - w.lastX, gz - w.lastZ);
     w.lastX = gx; w.lastZ = gz;
+    if (w.g.userData.walker) {
+      const near=w.g.position.distanceToSquared(_camLocalP)<(IS_MOBILE?18:24)**2;
+      if (dtSim && ds<3) w.phase+=ds*4.6;
+      w.g.position.y=.61;
+      posePupil(w,getCurrentSeasonKey(),animMs*.001,ds,dtSim,isRain,near);
+      if (near) continue;
+    }
+    if (!dtSim) continue;
     if (ds > 0.0018 && ds < 4.5) {
-      w.phase += ds * 4.6;
+      if(!w.g.userData.walker) w.phase += ds * 4.6;
       const sw = Math.sin(w.phase);
       if (w.legL) w.legL.rotation.x = sw * 0.56;
       if (w.legR) w.legR.rotation.x = -sw * 0.56;
       if (w.armL) w.armL.rotation.x = -sw * 0.42;
-      if (w.armR) w.armR.rotation.x = sw * 0.42;
+      if (w.armR && !w.g.userData.walker?.bag) w.armR.rotation.x = sw * 0.42;
     } else {
       if (w.legL) w.legL.rotation.x *= 0.80;
       if (w.legR) w.legR.rotation.x *= 0.80;
       if (w.armL) w.armL.rotation.x *= 0.80;
-      if (w.armR) w.armR.rotation.x *= 0.80;
+      if (w.armR && !w.g.userData.walker?.bag) w.armR.rotation.x *= 0.80;
     }
   }
 
@@ -12365,8 +12399,8 @@ memoryMoments = new YanwaiMemoryMoments({
   },
   showToast: (msg, ms) => showWalkToast(msg, ms || 3000),
   onMomentChanged: id => {
-    document.querySelectorAll('.memory-links .scene-link').forEach(btn => {
-      const current = id === 'sunday_back' ? 'friday_home' : id;
+    document.querySelectorAll('[data-quick-scene]').forEach(btn => {
+      const current = id === 'sunday_back' ? 'friday_home' : MOMENT_DEFS[id]?.group==='bells'?'break_time':id;
       btn.setAttribute('aria-pressed', String(btn.dataset.quickScene === current));
     });
     updateClockUI(simMin);
@@ -12502,6 +12536,7 @@ window.__yanwaiDebug = {
     hasTwinTails: Boolean(walkAvatarActiveEntry?.parts?.twinTails?.length === 2),
     hasTail: Boolean(walkAvatarActiveEntry?.parts?.tail),
   }),
+  getSchoolDay: () => ({ positions: dailyLife.snapshot(), near: walkingPeople.filter(w=>w.g.visible && w.g.userData.walker?.rig?.model.visible).length }),
   getPeopleSummary: () => ({
     npcsTotal: WALK_NPCS.length,
     npcsNear: WALK_NPCS.filter((n) => n.isNear).map((n) => n.id),

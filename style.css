@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=63") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=64") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=63") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=64") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -5801,3 +5801,24 @@ body[data-theme=dark] .memory-links .scene-link:last-child .memory-icon { color:
   .memory-links #openBook strong { font-size:16px; }
   .memory-links small { font-size:10px; }
 }
+
+/* 课间在浏览模式左边，保留原来的首屏高度。 */
+#campusModeGroup #schoolDayBtn {
+  padding:0 11px; font-size:13px; font-weight:700; color:#863d23;
+  background:#f8e4c9; white-space:nowrap; border:1px solid #ebcfaf;
+}
+#campusModeGroup #schoolDayBtn:is(:hover,[aria-pressed=true]) {background:#994327;color:white;border-color:#994327}
+@media(min-width:861px) and (max-width:1250px){
+  #campusModeGroup #schoolDayBtn {padding:0 6px;font-size:12px}
+  #campusModeGroup .mode-btn {padding-inline:6px;font-size:12px}
+  .campus-head-left {gap:7px}
+  .campus-head #bgmBar .bgm-play-prefix,.campus-head #bgmBar .bgm-mute-txt {display:none}
+}
+@media(max-width:860px){
+  #campusModeGroup {grid-template-columns:1.18fr 1fr 1fr 1fr}
+  #campusModeGroup #schoolDayBtn {padding:0;font-size:12px}
+}
+
+#campusModeGroup #schoolDayBtn { min-height:29px; align-self:stretch; }
+.period-dropdown { max-height:min(65dvh,490px);overflow-y:auto;overscroll-behavior:contain; }
+@media(max-width:860px){ .period-dropdown{max-height:clamp(178px,calc(100dvh - 278px),485px)} }

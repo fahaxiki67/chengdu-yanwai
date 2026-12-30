@@ -17,6 +17,29 @@ export const POOL_OLD_PHOTOS = [
 
 // 白名单公开场景定义（仅允许这些 ID 进入公开分享链接）
 export const MOMENT_DEFS = {
+  break_time: {
+    id:'break_time', group:'bells', label:'课间', title:'09:39 · 课间十分钟', subtitle:'中学部北门',
+    era:'old', day:3, simMin:579.3, weather:'sunny', simRate:.43,
+    camLocal:[-.35,2.33,37.65], tgtLocal:[-.35,1.88,44],
+    walkDrop:{x:0,z:42,yaw:0,pitch:-.06},
+    toggleId:'back_class', toggleLabel:'快上课了',
+    whisper:'「最后一道题，你选的啥？」', whisperDelayMs:2100, whisperHoldMs:2600,
+  },
+  back_class: {
+    id:'back_class', group:'bells', label:'回教室', title:'09:43 · 该回教室了', subtitle:'中学部北门',
+    era:'old', day:3, simMin:583.27, weather:'sunny', simRate:.42,
+    camLocal:[-.35,2.33,37.65], tgtLocal:[-.35,1.88,44],
+    walkDrop:{x:0,z:42,yaw:0,pitch:-.06},
+    toggleId:'lunch_dash', toggleLabel:'冲向食堂',
+  },
+  lunch_dash: {
+    id:'lunch_dash', group:'bells', label:'午饭', title:'12:00 · 冲向一食堂', subtitle:'从中学部北门出发',
+    era:'old', day:3, simMin:720.52, weather:'sunny', simRate:.42,
+    camLocal:[-7.5,2.51,40.12], tgtLocal:[-1.44,1.76,44.58],
+    walkDrop:{x:-4,z:43,yaw:-1.57,pitch:-.06},
+    toggleId:'break_time', toggleLabel:'再看课间',
+    whisper:'「帮我占个位子！」', whisperDelayMs:2200, whisperHoldMs:2400,
+  },
   friday_home: {
     id: 'friday_home',
     group: 'commute',
@@ -27,9 +50,9 @@ export const MOMENT_DEFS = {
     day: 5,
     simMin: 1020,
     weather: 'sunny',
-    // 现网实测世界坐标（校园局部约 17.6, 3.3, 102.0 -> 17.5, 1.6, 83.0）
-    camWorld: [31.66, 3.3, 98.55],
-    tgtWorld: [28.91, 1.6, 79.75],
+    // 离校和返校采用同一机位，给近处的行李箱留出画面。
+    camLocal: [18.08, 2.88, 106.9],
+    tgtLocal: [17.68, 1.18, 89.0],
     walkDrop: { x: 17.5, z: 98.5, yaw: Math.PI, pitch: -0.06 },
     toggleId: 'sunday_back',
     toggleLabel: '周日下午，再看一眼',
@@ -55,8 +78,8 @@ export const MOMENT_DEFS = {
     day: 7,
     simMin: 1005,
     weather: 'sunny',
-    camWorld: [31.66, 3.3, 98.55],
-    tgtWorld: [28.91, 1.6, 79.75],
+    camLocal: [18.08, 2.88, 106.9],
+    tgtLocal: [17.68, 1.18, 89.0],
     walkDrop: { x: 17.5, z: 98.5, yaw: Math.PI, pitch: -0.06 },
     toggleId: 'friday_home',
     toggleLabel: '回到周五',
@@ -277,7 +300,7 @@ export class YanwaiMemoryMoments {
         e.stopPropagation();
         if (!this.activeId) return;
         const def = MOMENT_DEFS[this.activeId];
-        if (def.group === 'commute' && def.toggleId) {
+        if (def.toggleId) {
           this.open(def.toggleId, { keepSnapshot: true, instant: true });
         } else if (def.group === 'pool') {
           this.togglePoolEra();
@@ -527,6 +550,8 @@ export class YanwaiMemoryMoments {
       this._localToWorld(def.camLocal, pos);
       this._localToWorld(def.tgtLocal, tgt);
     }
+    // 保持近景机位。轨道控制器的最短半径为 14 米，只沿视线延伸目标点。
+    if (def.group==='bells') tgt.sub(pos).setLength(15).add(pos);
     return { pos, tgt };
   }
 
@@ -892,6 +917,16 @@ export class YanwaiMemoryMoments {
 
     // 2. 周五/周日片段近处箱轮滚动声（距离 < 26m 轻响，暂停/静音/无近处拖箱人时停声）
     const def = MOMENT_DEFS[this.activeId];
+    if (def?.group==='bells' && !this.ctx.getPaused() && !this.cameraHandedBack) {
+      const minute=this.ctx.getSimMin();
+      if(def.id==='break_time' && minute>=583.27) {
+        this.activeId='back_class';
+        this._syncBarUI();
+        this.ctx.onMomentChanged(this.activeId);
+      } else if ((def.id==='back_class' && minute>=587.4) || (def.id==='lunch_dash' && minute>=728.9)) {
+        this.open(def.toggleId,{keepSnapshot:true,instant:false});
+      }
+    }
     if (def && def.group === 'commute' && !this.ctx.getPaused() && !this.ctx.isMuted()) {
       const boarders = this.ctx.getBoarders();
       let minDist = Infinity;
