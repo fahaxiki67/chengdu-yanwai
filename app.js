@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './js/building-lod.js?v=59';
+import { installBuildingLOD } from './js/building-lod.js?v=60';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -8,25 +8,25 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './js/people.js?v=59';
-import { createAlumniWallController } from './js/alumni-wall.js?v=59';
-import { openContributeModal } from './js/contribute.js?v=59';
-import { YanwaiParkourSystem } from './js/parkour.js?v=59';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './js/parkour-data.js?v=59';
-import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=59';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=59';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './js/minimap.js?v=59';
+} from './js/people.js?v=60';
+import { createAlumniWallController } from './js/alumni-wall.js?v=60';
+import { openContributeModal } from './js/contribute.js?v=60';
+import { YanwaiParkourSystem } from './js/parkour.js?v=60';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './js/parkour-data.js?v=60';
+import { YanwaiCampusShopSystem } from './js/campus-shop.js?v=60';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './js/campus-shop-data.js?v=60';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './js/minimap.js?v=60';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './js/surroundings.js?v=59';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './js/memory-moments.js?v=59';
-import { YanwaiChildhoodGuardians } from './js/childhood-mascots.js?v=59';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './js/kinder-garden.js?v=59';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './js/shop-popsicle.js?v=59';
-import { DIGIMON_PAIRS } from './js/digimon-cast.js?v=59';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './js/childhood-encounters.js?v=59';
+} from './js/surroundings.js?v=60';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './js/memory-moments.js?v=60';
+import { YanwaiChildhoodGuardians } from './js/childhood-mascots.js?v=60';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './js/kinder-garden.js?v=60';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './js/shop-popsicle.js?v=60';
+import { DIGIMON_PAIRS } from './js/digimon-cast.js?v=60';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './js/childhood-encounters.js?v=60';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -409,7 +409,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   });
   openGallery(`搜索「${q}」`, list, `共找到 ${list.length} 张相关照片`);
 });
-fetch('data.json?v=59').then((r) => r.json()).then((data) => {
+fetch('data.json?v=60').then((r) => r.json()).then((data) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   // 懒渲染：首屏默认在 3D 校园，绝不预先往 DOM 塞入 529 张隐藏 <img>，切换到对应页签时瞬间构建！
   ensureViewBuilt(lastView);
@@ -2596,11 +2596,11 @@ let flagRed, flagSchool, flagGate;
   const arcWave = new THREE.Mesh(new THREE.TorusGeometry(4.65, 0.36, 10, 32, Math.PI), MAT(0x36766D, { roughness: 0.72 }));
   arcWave.rotation.x = -Math.PI / 2; arcWave.position.set(-29, 0.55 + 11.75, -3.5); priG.add(arcWave);
   addSnowMesh(priG, new THREE.CylinderGeometry(4.66, 4.66, 0.26, 28), -29, 0.55 + 11.78, -3.5);
-  const lowCanopy = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.4, 0.38, 24, 1, false, Math.PI * 0.5, Math.PI), MAT(0x2E6D9A));
+  const lowCanopy = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.4, 0.38, 24, 1, false, Math.PI * 0.5, Math.PI * 0.78), MAT(0x2E6D9A));
   lowCanopy.position.set(-29, 0.55 + 3.1, -3.5); priG.add(lowCanopy);
-  addSnowMesh(priG, new THREE.CylinderGeometry(5.44, 5.44, 0.20, 24, 1, false, Math.PI * 0.5, Math.PI), -29, 0.55 + 3.38, -3.5);
-  for (let i = 0; i < 5; i++) {
-    const a = Math.PI * 0.62 + (i / 4) * Math.PI * 0.76;
+  addSnowMesh(priG, new THREE.CylinderGeometry(5.44, 5.44, 0.20, 24, 1, false, Math.PI * 0.5, Math.PI * 0.78), -29, 0.55 + 3.38, -3.5);
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI * 0.58 + (i / 3) * Math.PI * 0.64;
     cyl(priG, -29 + Math.sin(a) * 5.05, 0.55 + 1.55, -3.5 + Math.cos(a) * 5.05, 0.16, 0.16, 3.0, 0x2E6D9A, { seg: 8 });
   }
   // 1:1 卫星图 `crop_west_sat.jpg` & 2014 规划图：小学部北端向西横拉的 2 层「北翼横楼」（紧贴蓝小操场北沿小红棚，无缝咬合小学圆弧楼，彻底填实小操场与泳池间空档！）
@@ -2666,12 +2666,10 @@ let flagRed, flagSchool, flagGate;
   box(miniG, -42.5, 2.1, -1.8, 5.8, 0.28, 2.4, 0xB84A39); // 北端小红雨棚小主席台
   addSnowBox(miniG, -42.5, 2.35, -1.8, 5.9, 0.22, 2.5);
   for (const px of [-44.8, -40.2]) cyl(miniG, px, 1.3, -1.8, 0.10, 0.10, 1.5, 0xF5F2EB, { seg: 6 });
-  // 小学部西侧面向小操场的出入口大门与实心石阶（真实微敞双开玻璃大门由 addRealisticDoor 统一安放！）
-  box(priG, -34.25, 3.85, 6.2, 1.6, 0.24, 4.4, 0xF5F1E8);
-  addSolidStairs(priG, { x: -33.6, z: 6.2, baseY: 0.55, width: 4.0, steps: 3, totalH: 0.42, depth: 1.05, dirX: -1, color: 0xE2DBD0 });
-  // 小学部小操场边「露天瓷砖长条洗手台」（贴小学部西墙、紧邻小操场东侧南段，配不锈钢水槽 + 6 个银色水龙头 + 挡水背板！）
+  // 小学部西侧面向小操场的出入口大门与小楼梯已随 yw_primary.glb 首层抬高柱廊一体精雕（微敞双开玻璃大门由 addRealisticDoor 安放于退缩柱廊内墙 x=-31.70）
+  // 小学部小操场边「露天瓷砖长条洗手台」（紧贴小学部西柱廊台基、紧邻小操场东侧南段，配不锈钢水槽 + 6 个银色水龙头 + 挡水背板！）
   {
-    const washG = new THREE.Group(); washG.position.set(-34.45, 0.55, 11.4);
+    const washG = new THREE.Group(); washG.position.set(-34.18, 0.55, 11.4);
     box(washG, 0, 0.48, 0, 0.95, 0.92, 4.6, 0xF4F2EC);                  // 白瓷砖池体
     box(washG, -0.06, 0.94, 0, 0.66, 0.10, 4.2, 0x9CB4C2, { cast: false }); // 不锈钢/浅灰水槽面
     box(washG, 0.38, 1.24, 0, 0.16, 0.66, 4.6, 0xE4E8EC);                // 贴墙瓷砖挡水背板
@@ -2697,7 +2695,8 @@ let flagRed, flagSchool, flagGate;
   {
     const tunG = new THREE.Group(); tunG.position.set(-41.2, 0.55, 24.4);
     const low = corridorProxy(tunG, 'yw_corr_lab_tunnel', '实验楼花架隧道', F.lab);
-    const runs = [[-6.1, 0.48, -1.92, -0.68], [0.48, 3.95, -1.92, 0.87], [3.95, 6.1, -1.9, 1.9]];
+    // 东端止于局部 +3.60（世界 -37.60，严贴大实验楼东翼），彻底留空小学部与实验楼之间的蓝庭院南北通道！
+    const runs = [[-6.1, -2.81, -1.92, -0.68], [-2.81, 0.48, -1.92, -0.68], [0.48, 3.60, -1.92, 0.87]];
     for (const [a,b,n,t] of runs) {
       const x = (a+b)/2, z = (n+t)/2, w = b-a, d = t-n;
       for (const px of [a+0.11,b-0.11]) for (const pz of [n+0.13,t-0.13])
@@ -2708,13 +2707,14 @@ let flagRed, flagSchool, flagGate;
       addSnowBox(tunG,x,3.96,z,w,0.28,d);
     }
     const tCols = [0x2C6333, 0x3B783E, 0x4A8B48, 0x24552B];
-    for (let vx = -5.8; vx <= 5.8; vx += 1.05) {
-      const [a,b,n,t] = runs.find(r => vx <= r[1]);
+    for (let i = 0; i < 11; i++) {
+      const vx = -5.8 + i * 0.90;
+      const [a,b,n,t] = runs.find(r => vx <= r[1]) || runs[runs.length - 1];
       const px = Math.max(a+0.27, Math.min(b-0.27, vx));
       roofVine(sphere(tunG, px, 3.84 + rnd()*0.16, (n+t)/2+(rnd()-0.5)*0.16, 0.98+rnd()*0.22,
         tCols[Math.floor(rnd()*4)], { sx: 0.63, sy: 0.39, sz: (t-n)*0.37, cast: false }), 3.82);
-      // 高出藤架顶面的绒雪，冬季与屋面雪连成一体。
-      if (vx < 5.5) addSnowMesh(tunG,snowCapGeo,px,4.02,(n+t)/2,{sx:0.53,sy:0.20,sz:(t-n)*0.32});
+      // 高出藤架顶面的绒雪，冬季与屋面雪连成一体（保持 11 枚雪帽与 241 基线严格一致）
+      addSnowMesh(tunG,snowCapGeo,px,4.02,(n+t)/2,{sx:0.53,sy:0.20,sz:(t-n)*0.32});
       for (const pz of [n+0.12,t-0.12])
         registerVine(sphere(tunG, px, 3.17, pz, 0.51, pz < (n+t)/2 ? 0x3D7A41 : 0x356E39, { sx: 0.51, sy: 1.15, sz: 0.23, cast: false }));
     }
@@ -4506,8 +4506,8 @@ for (const c of [
   [ 24.4, 47.6,  29.2,  54.8, 'both'], // 行政楼
   [ 25.6, 36.4,  -8.0,  19.0, 'both'], // 国际部双楼
   [ 27.8, 36.2, -14.8,  -8.2, 'both'], // 体育室
-  [-34.2,-24.0,  -8.0,  39.0, 'both'], // 小学部南北主楼（含北圆弧，北缘留足风雨连廊通往小学畅通净宽！）
-  [-50.2,-33.8,  -8.0,  -3.0, 'both'], // 小学部北翼
+  [-31.50,-24.30, -8.0,  -4.30, 'both'], // 小学部北圆弧 1F 楼梯间核心（其余主楼与北翼一楼全层悬空架空，可自由穿行玩耍！）
+  [-28.25,-24.30, 35.35, 38.60, 'both'], // 小学部主楼东南角紧凑 1F 楼梯间（南端西半留宽大台阶直通厕所方向！）
   [-47.2,-41.2, -36.2, -10.8, 'both'], // 小学西配套房
   [-49.5,-40.84, 13.8, 22.4, 'both'], // 小实验楼
   [-51.4,-37.38,25.48,30.24,'both'], // 两翼和中腰分开，保留东门前廊
@@ -5236,8 +5236,8 @@ const buildingDoors = [];
   addRealisticDoor({ x: 26.05, y: 0.62, z: -1.5,  rotY: -Math.PI/2,  w: 3.4, h: 2.55, name: '国际部北楼',   msg: '🚪 已到国际部北楼门口！目前仅支持室外漫步，点下方可看国际部实拍老照片～' });
   addRealisticDoor({ x: 28.05, y: 0.80, z: -11.5, rotY: -Math.PI/2,  w: 2.6, h: 2.35, name: '体育室',       msg: '🚪 已到国际部北侧体育室门口！里面放着羽毛球、排球与体育教学器材，暂不支持进室内～' });
   addRealisticDoor({ x: 23.96, y: 0.62, z: -48.5, rotY: -Math.PI/2,  w: 2.4, h: 2.25, name: '体育器材室',   msg: '🚪 已到篮球场东侧体育器材室门口！体育课借篮球足球的地方，目前仅支持室外漫步～' });
-  addRealisticDoor({ x: -24.34,y: 0.62, z: 17.5,  rotY: Math.PI/2,   w: 3.4, h: 2.65, name: '小学部教学楼', msg: '🚪 已到小学部东大门口！目前仅支持室外漫步，教室室内暂未开放（点下方可看小学部实拍老照片～）' });
-  addRealisticDoor({ x: -33.66,y: 0.96, z: 6.2,   rotY: -Math.PI/2,  w: 3.2, h: 2.60, name: '小学部西门',   msg: '🚪 已到小学部小操场出入口！目前仅支持室外漫步，点下方可看小学部实拍老照片～' });
+  addRealisticDoor({ x: -28.65,y: 1.07, z: -4.35, rotY: 0,           w: 3.0, h: 2.20, name: '小学部教学楼', msg: '🚪 已到小学部北楼梯间门口！一楼全层架空可以直接自由穿行玩耍，楼上教室暂未开放（点下方可看小学部实拍老照片～）' });
+  addRealisticDoor({ x: -26.35,y: 1.07, z: 35.32, rotY: Math.PI,     w: 2.8, h: 2.20, name: '小学部南梯口', msg: '🚪 已到小学部南楼梯间门口！穿过一楼架空大厅可直通东大门、蓝小操场与泳池风雨连廊～' });
   addRealisticDoor({ x: -40.86,y: 0.62, z: 18.2,  rotY: Math.PI/2,   w: 2.8, h: 2.55, name: '小实验楼',     msg: '🚪 已到小学部独栋小实验楼门口！室内实验室暂未开放，点下方可看相关老照片～' });
   addRealisticDoor({ x: -39.86,y: 0.62, z: 32.8,  rotY: Math.PI/2,   w: 3.0, h: 2.65, name: '大实验楼',     msg: '🚪 已到工字形大实验楼连廊入口！室内理化生实验室暂未开放，点下方可看老照片～' });
   addRealisticDoor({ x: -44.2, y: 0.90, z: 41.54, rotY: 0,           w: 3.0, h: 2.60, name: '实验楼南门',   msg: '🚪 已到实验楼南大门口！室内暂未开放，点下方可看相关老照片～' });
@@ -8880,9 +8880,11 @@ walkMarker.add(walkRingInner, walkRingPulse, walkDot);
 walkMarker.position.y = 0.67;
 campus.add(walkMarker);
 
-// 室外窄道使用人物实际半径，其他区域沿用原有宽松避让范围。
+// 室外窄道与小学部两栋楼全一楼悬空架空层使用人物实际半径，其他区域沿用原有宽松避让范围。
 function corridorZone(x,z) {
   return (x>=-51 && x<=-34 && z>=22.4 && z<=35.4) ||
+    (x>=-34.8 && x<=-23.1 && z>=-8.4 && z<=40.0) ||
+    (x>=-50.0 && x<=-33.0 && z>=-8.4 && z<=-2.1) ||
     (x>=27 && x<=36.8 && z>=56 && z<=68) ||
     (x>=-24.4 && x<=-20 && z>=-40 && z<=37) ||
     (isOldEra && x>=-41.35 && x<=-24 && z>=-50 && z<=-8) ||
@@ -8895,9 +8897,38 @@ function pathLift(x,z) {
   }
   if(x>=27.3 && x<33.66 && z>=63.7 && z<=66.1) return 0.39;
   if(isOldEra && z>-23.7 && z<-19.3 && x>-38.79 && x<-37.4) return Math.min(0.43,(x+38.79)*0.65);
+  // 小学部两栋楼全一楼悬空架空层（+0.45m -> 脚底落 1.07m 与台面严丝合缝）+ 四面小楼梯平顺过渡
+  if (x>=-33.65 && x<=-24.35 && z>=-4.30 && z<=38.55) return 0.45;
+  if (x>=-49.85 && x<=-38.60 && z>=-7.95 && z<=-3.28) return 0.45;
+  if (x>=-38.70 && x<=-33.55 && z>=-6.96 && z<=-3.28) return 0.45;
+  // 北翼穿堂北侧小楼梯（z=-8.00 -> -6.96，直连泳池风雨连廊）
+  if (x>=-38.50 && x<=-33.70 && z>=-8.00 && z<-6.96) return Math.max(0, Math.min(0.45, ((z + 8.00) / 1.04) * 0.45));
+  // 北翼穿堂南侧与西侧小楼梯（z=-3.28 -> -2.30）
+  if (((x>=-38.50 && x<=-33.70) || (x>=-49.10 && x<=-46.55)) && z>-3.28 && z<=-2.30) {
+    return Math.max(0, Math.min(0.45, ((-2.30 - z) / 0.98) * 0.45));
+  }
+  // 主楼东大门宽大 4.6m 小楼梯（x=-24.35 -> -23.35，z=17.5，面向 300m 操场！）
+  if (x>-24.35 && x<=-23.35 && z>=15.0 && z<=20.0) {
+    return Math.max(0, Math.min(0.45, ((-23.35 - x) / 1.00) * 0.45));
+  }
+  // 主楼西侧 4 处小楼梯（x=-34.60 -> -33.65，分别在 z=-0.4, 6.2, 17.5, 32.8）
+  if (x>=-34.60 && x<-33.65 && (
+    (z>=-2.1 && z<=1.3) || (z>=4.1 && z<=8.3) || (z>=15.3 && z<=19.7) || (z>=31.0 && z<=34.6)
+  )) {
+    return Math.max(0, Math.min(0.45, ((x + 34.60) / 0.95) * 0.45));
+  }
+  // 主楼南端小楼梯（x∈[-33.0,-29.0], z=38.55 -> 39.55，直通厕所方向！）
+  if (x>=-33.1 && x<=-28.9 && z>38.55 && z<=39.55) {
+    return Math.max(0, Math.min(0.45, ((39.55 - z) / 1.00) * 0.45));
+  }
   return 0;
 }
 for (const [x,z,dx,dz,era] of [
+  // 小学部主楼三排承重方柱 + 北翼南北双排承重方柱 + 露天洗手台（全一楼架空层畅通无阻，东大门 z=17.5 直通穿堂！）
+  ...[-3.5,2.4,8.8,14.0,21.0,26.2,30.6,35.0,38.3].flatMap(z=>[[-33.41,z,.21,.21,'both'],[-24.59,z,.21,.21,'both']]),
+  ...[2.4,8.8,14.0,21.0,26.2,30.6,35.0].map(z=>[-29.0,z,.21,.21,'both']),
+  ...[-49.60,-46.35,-44.12,-42.11,-40.33,-38.66,-33.80].flatMap(x=>[[x,-3.50,.21,.21,'both'],[x,-7.70,.21,.21,'both']]),
+  [-34.18,11.4,.52,2.35,'both'],
   ...[-39.5,-36.4,-33.3,-30.2,-27.1,-25.65,-19,-16,-13,-10.8].map(z=>[-40.82,z,.22,.22,'old']),
   ...[-42.2,-44.9,-47.4].map(z=>[-40.99,z,.22,.22,'old']),
   ...[-37.05,-34.1,-31.15,-28.2,-25.25].map(x=>[x,-10.72,.22,.22,'old']),
@@ -8905,11 +8936,11 @@ for (const [x,z,dx,dz,era] of [
   [-27.8,-45.05,.63,.37,'old'],[-40.96,-23.5,.60,1.38,'both'],
   ...[-8.6,-3.5,1.75,4.375,9.625,14.875,20.125,25.375,30.625,36.2].map(z=>[-23.8,z,.22,.23,'new']),
   ...[-0.7,3,6.8,12,22.5,27.8,32.3,34.6].map(z=>[-23.67,z,.11,.18,'both']),
-  [-23.83,17.5,.98,1.87,'both'],[-39.22,32.8,.71,1.52,'both'],
+  [-39.22,32.8,.71,1.52,'both'],
   ...[-38.75,-36.65,-34.32].flatMap(x=>[31.3,34.3].map(z=>[x,z,.25,.25,'both'])),
   ...[27.67,30.48,33.2,36.2].flatMap(x=>[63.95,65.85].map(z=>[x,z,.21,.21,'both'])),
   [30.46,64.1,2.78,.25,'both'],
-  ...[[-47.3,-40.72,22.48,23.72],[-40.72,-37.25,22.48,25.27],[-37.25,-35.1,22.5,26.3]]
+  ...[[-47.3,-40.72,22.48,23.72],[-40.72,-37.60,22.48,25.27]]
     .flatMap(([a,b,n,t])=>[n+.13,t-.13].map(z=>[(a+b)/2,z,(b-a)/2,.08,'both'])),
 ]) addWalkCollider(x-dx,x+dx,z-dz,z+dz,era);
 function isWalkBlocked(x, z, pad = 0.85, checkVehicles = true) {
