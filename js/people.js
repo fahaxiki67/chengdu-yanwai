@@ -114,12 +114,12 @@ function portrait(node, p) {
   for (const s of [-1, 1]) {
     b.oval(skin, s * 0.155, -0.032, -0.002, 0.031, 0.045, 0.026);
     b.oval(0xd98971, s * 0.165, -0.035, 0.016, 0.013, 0.023, 0.008);
-    b.oval(0xe99d83, s * 0.091, -0.071, 0.123, 0.026, 0.011, 0.007, s * -0.12);
-    b.oval(ink, s * 0.063, -0.026, 0.142, 0.014, 0.023, 0.009);
+    if(!p.adult) b.oval(0xe99d83, s * 0.091, -0.071, 0.123, 0.026, 0.011, 0.007, s * -0.12);
+    b.oval(ink, s * 0.063, -0.026, 0.142, 0.014, p.adult ? 0.016 : 0.023, 0.009);
     b.oval(ivory, s * 0.063 - 0.003, -0.018, 0.15, 0.0046, 0.005, 0.002);
     b.trim(hair, [[s * 0.036, 0.014, 0.152], [s * 0.064, 0.022, 0.143], [s * 0.09, 0.017, 0.132]], 0.005);
     if (glasses) {
-      b.add(new T.TorusGeometry(0.046, 0.005, 6, 24).scale(1.16, 0.95, 1), ink, s * 0.066, -0.027, 0.158, 0, s * 0.22);
+      b.add(new T.TorusGeometry(0.046, p.adult ? .0035 : .005, 6, 24).scale(1.16, p.adult ? .77 : .95, 1), ink, s * 0.066, -0.027, 0.158, 0, s * 0.22);
       b.trim(ink, [[s * 0.116, -0.02, 0.147], [s * 0.164, -0.013, 0.064], [s * 0.17, 0.002, -0.018]], 0.004);
     }
   }
@@ -311,7 +311,7 @@ function jacket(node, p, hemPivot, season) {
   if (style === 'skirt' || style === 'labcoat' || style === 'longcoat') {
     const hem = new Batch();
     const isSkirt = style === 'skirt';
-    const low = isSkirt ? -0.228 : -0.195;
+    const low = p.adult && style === "longcoat" ? -.342 : (isSkirt ? -0.228 : -0.195);
     const cc = isWin && p.winterSkirtColor ? p.winterSkirtColor : (p.skirtColor || c);
     hem.add(
       loft([
@@ -339,6 +339,11 @@ function jacket(node, p, hemPivot, season) {
     hem.mount(hemPivot);
   }
 
+  if (p.adult && formal) {
+    b.panel(0xd9e2dc,.122,.343,.121,.063,.047,.009);
+    b.panel(0x446d72,.122,.353,.128,.063,.013,.004);
+    b.panel(0xc9a25f,.127,.332,.128,.03,.005,.004);
+  }
   if (formal) {
     b.add(loft([[0.266, 0.012, 0.015, 0, 0.124 * puff], [0.486, 0.091, 0.026, 0, 0.102 * puff], [0.518, 0.069, 0.027, 0, 0.082 * puff]], 12), p.innerColor || ivory);
     for (const s of [-1, 1]) b.panel(mix(c, ivory, 0.18), s * 0.058, 0.397, 0.125 * puff, 0.049, 0.27, 0.026, -s * 0.41);
@@ -483,6 +488,7 @@ export function makePerson(p, season = 'summer') {
   const sx = p.widthScale || 0.88;
   model.scale.set(sx, p.height || 0.96, sx);
 
+  if(p.adult) head.scale.set(.82,.88,.84);
   portrait(head, p);
   const hemPivot = at(pivot);
   jacket(torso, p, hemPivot, season);
@@ -598,6 +604,12 @@ export function poseGuide(person, t, wave, opts = {}) {
   if (person.tail) person.tail.rotation.z = 0.05 * Math.sin(t * 1.8);
   for (const { s, arm, elbow } of person.sides) {
     const w = s > 0 ? wave : 0;
+    if (['briefcase','longcoat','sport','badge','skirt'].includes(opts.style)) {
+      if(s>0) person.head.rotation.x += wave*.06*(1+Math.sin(t*4));
+      arm.rotation.set(.055-w*.71, .13*w, s*(.115+.66*w));
+      elbow.rotation.set(-.18-w*1.51, .18*w, w*(.66+.22*Math.sin(t*6)));
+      continue;
+    }
     arm.rotation.set(-0.06 - w * 0.36, 0, s * (0.105 + 1.29 * w));
     elbow.rotation.set(opts.style === 'book' && s < 0 ? -1.12 : -0.15, 0, w * (1.43 + 0.31 * Math.sin(t * 7.2)));
   }

@@ -12,7 +12,7 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=83';
+} from './people.js?v=84';
 import { YanwaiParkourSystem } from './parkour.js?v=83';
 import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=83';
 import { YanwaiCampusShopSystem } from './campus-shop.js?v=83';
@@ -26,7 +26,7 @@ import {
 import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=83';
 import { YanwaiMemoryRoutesController } from './memory-routes.js?v=83';
 import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=83';
-import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=83';
+import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=84';
 import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=83';
 import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=83';
 import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=83';
@@ -5354,8 +5354,8 @@ const buildingDoors = [];
     else campus.add(dg);
     buildingDoors.push({ x, z, name, msg, era });
   };
-  addRealisticDoor({ x: -0.5,  y: 1.18, z: 48.94, rotY: Math.PI,     w: 4.4, h: 2.75, name: '中学部教学楼', msg: '🚪 已到中学部教学楼大门口！正前方就是十字喷水池和操场，室内教室暂未开放（点下方可翻看中学部实拍老照片～）' });
-  addRealisticDoor({ x: 12.76, y: 1.31, z: 53.6,  rotY: Math.PI / 2, w: 4.2, h: 2.75, name: '中学部东侧门', msg: '🚪 已到中学部东门！出去就是行政楼蓝白格广场，目前仅支持室外漫步（点下方可看中学部老照片～）' });
+  addRealisticDoor({ x: -0.5,  y: 1.18, z: 48.94, rotY: Math.PI,     w: 4.4, h: 2.75, name: '中学部教学楼', msg: '🚪 中学部教学楼 · 从「更多 → 走进建筑室内」可进入老教室。' });
+  addRealisticDoor({ x: 12.76, y: 1.31, z: 53.6,  rotY: Math.PI / 2, w: 4.2, h: 2.75, name: '中学部东侧门', msg: '🚪 中学部东侧门 · 从「更多 → 走进建筑室内」可进入老教室。' });
   addRealisticDoor({ x: 26.44, y: 1.35, z: 42.0,  rotY: -Math.PI/2,  w: 4.8, h: 2.85, name: '行政楼',       msg: '🚪 已到行政楼大门厅！目前仅开放室外校园漫步，室内展厅与图书馆书架暂未开放（点下方可看实拍老照片～）' });
   addRealisticDoor({ x: 26.05, y: 0.62, z: 12.0,  rotY: -Math.PI/2,  w: 3.8, h: 2.55, name: '国际部南楼',   msg: '🚪 已到国际部大门口！目前仅支持室外漫步，教室室内暂未开放（点下方可看国际部实拍老照片～）' });
   addRealisticDoor({ x: 26.05, y: 0.62, z: -1.5,  rotY: -Math.PI/2,  w: 3.4, h: 2.55, name: '国际部北楼',   msg: '🚪 已到国际部北楼门口！目前仅支持室外漫步，点下方可看国际部实拍老照片～' });
@@ -5366,12 +5366,12 @@ const buildingDoors = [];
   addRealisticDoor({ x: -39.86,y: 0.62, z: 32.8,  rotY: Math.PI/2,   w: 3.0, h: 2.65, name: '大实验楼',     msg: '🚪 已到工字形大实验楼连廊入口！室内理化生实验室暂未开放，点下方可看老照片～' });
   addRealisticDoor({ x: -44.2, y: 0.90, z: 41.54, rotY: 0,           w: 3.0, h: 2.60, name: '实验楼南门',   msg: '🚪 已到实验楼南大门口！室内暂未开放，点下方可看相关老照片～' });
   addRealisticDoor({ x: -41.45,y: 0.62, z: -23.5, rotY: Math.PI/2,   w: 2.4, h: 2.30, name: '配套用房',     msg: '🚪 已到西侧配套用房门口！目前仅支持室外校园漫步～' });
-  addRealisticDoor({ x: 34.45, y: 1.31, z: 78.90, rotY: Math.PI,     w: 3.6, h: 2.68, name: '女生公寓',     msg: '🚪 已到女生公寓圆柱大门厅！宿管阿姨看着呢，目前暂不支持进入宿舍室内（点下方可看宿舍老照片～）' });
-  addRealisticDoor({ x: -33.24,y: 0.62, z: -61.5, rotY: Math.PI/2,   w: 3.2, h: 2.60, name: '男生公寓',     msg: '🚪 已到男生公寓大门口！目前暂不支持进入寝室室内，点下方可看男生宿舍实拍老照片～' });
-  addRealisticDoor({ x: -17.5, y: 0.62, z: -57.18,rotY: 0,           w: 4.2, h: 2.75, name: '一食堂南门',   msg: '🚪 已到一食堂正南大门口！里面窗口饭菜飘香，目前暂不支持进室内打菜，点下方可看食堂实拍老照片～', style: 'canteen' });
-  addRealisticDoor({ x: -23.16,y: 0.62, z: -66.0, rotY: -Math.PI/2,  w: 3.8, h: 2.72, name: '一食堂西门',   msg: '🚪 已到一食堂西侧干饭大门！目前暂不支持进食堂打菜，点下方可看食堂实拍老照片～', style: 'canteen' });
+  addRealisticDoor({ x: 34.45, y: 1.31, z: 78.90, rotY: Math.PI,     w: 3.6, h: 2.68, name: '女生公寓', msg: '🚪 女生公寓 · 从「更多 → 走进建筑室内」可进入学生寝室。' });
+  addRealisticDoor({ x: -33.24,y: 0.62, z: -61.5, rotY: Math.PI/2,   w: 3.2, h: 2.60, name: '男生公寓', msg: '🚪 男生公寓 · 从「更多 → 走进建筑室内」可进入学生寝室。' });
+  addRealisticDoor({ x: -17.5, y: 0.62, z: -57.18,rotY: 0,           w: 4.2, h: 2.75, name: '一食堂南门', msg: '🚪 一食堂南门 · 从「更多 → 走进建筑室内」可进入老食堂。', style: 'canteen' });
+  addRealisticDoor({ x: -23.16,y: 0.62, z: -66.0, rotY: -Math.PI/2,  w: 3.8, h: 2.72, name: '一食堂西门', msg: '🚪 一食堂西门 · 从「更多 → 走进建筑室内」可进入老食堂。', style: 'canteen' });
   addRealisticDoor({ x: -23.15,y: 0.62, z: -83.2, rotY: -Math.PI/2,  w: 3.2, h: 2.55, name: '二食堂',       msg: '🚪 已到二食堂门口！目前暂不支持进室内打菜，点下方可看食堂实拍老照片～', style: 'canteen' });
-  addRealisticDoor({ x: 8.18,  y: 1.03, z: 113.4, rotY: Math.PI/2,   w: 3.6, h: 2.72, name: '音乐厅',       msg: '🚪 已到音乐厅大门厅！里面暂时不开放进入，点下方可翻看文艺汇演实拍老照片～' });
+  addRealisticDoor({ x: 8.18,  y: 1.03, z: 113.4, rotY: Math.PI/2,   w: 3.6, h: 2.72, name: '音乐厅', msg: '🚪 音乐厅 · 从「更多 → 走进建筑室内」可进入音乐厅。' });
   addRealisticDoor({ x: 6.0,   y: 1.03, z: -63.70,rotY: 0,           w: 4.4, h: 2.75, name: '原美乐幼儿园', msg: '🚪 已到原美乐幼儿园大门口！室内教室暂未开放，可以绕到楼后去逛逛幼儿园彩色游乐场和滑滑梯～', era: 'old' });
   addRealisticDoor({ x: 4.2,   y: 0.62, z: -62.32,rotY: 0,           w: 3.6, h: 2.65, name: '盐外附小',     msg: '🚪 已到盐外附小主楼大门口！目前仅支持室外漫步，点下方可看小学部实拍老照片～', era: 'new' });
   addRealisticDoor({ x: -34.0, y: 0.62, z: -45.36,rotY: Math.PI,     w: 2.8, h: 2.40, name: '后勤服务部',   msg: '已到后勤服务部（校园小卖部）门口！可点下方「校园小卖部」直接用跑酷金币买零食和文具～', era: 'new' });
@@ -5743,6 +5743,21 @@ function makeTeacherPerson(suitColor, folderColor = 0xC84638, gender = null) {
   g.userData.legL = legL; g.userData.legR = legR;
   g.userData.armL = armL; g.userData.armR = armR;
   g.userData.isFemaleTeacher = isFemale;
+  // Keep the low-detail silhouette at distance. Near staff share the articulated guide rig.
+  const sport = suitColor===0xB84A39;
+  g.userData.staffScarf = scarf;
+  g.userData.staff = {
+    low:g.children.filter(c=>c!==umb), variants:new Map(),
+    profile:{
+      adult:true, style:sport?'sport':isFemale?'longcoat':'briefcase',
+      cut:sport?'crop':isFemale?(suitColor===0x36586A?'bun':suitColor===0x8C4A52?'long':'bob'):'side',
+      slim:isFemale, noHairRibbon:true, glasses:!sport && (!isFemale || suitColor===0x3C6458),
+      handTote:isFemale, whiteShoes:sport, hair:0x2f231f, skin:0xf1c7a3,
+      shirt:suitColor, pants:0x293746, skirtColor:suitColor, bagColor:0x75472f,
+      winterColor:isFemale?0x6c3d42:0x27303c, scarfColor:folderColor,
+      height:1.03, widthScale:.95
+    }
+  };
   seasonalPeople.push({
     body: coat, sleeveMat, forearms: isFemale ? foreMeshes : null, scarf,
     girlLegs: isFemale ? [legMeshL, legMeshR] : null,
@@ -6875,7 +6890,7 @@ function ensureWalkAvatarEntry(cfg, season) {
   let entry = walkAvatarCache.get(key);
   if (!entry) {
     const holder = new THREE.Group();
-    const parts = makeSculptPerson(cfg.profile, season);
+    const parts = makeSculptPerson({...cfg.profile,adult:cfg.isTeacher}, season);
     holder.add(parts.model);
     const umb = makeUmbrella(cfg.umb);
     umb.position.y = cfg.isTeacher ? 0.16 : 0.04;
@@ -6959,6 +6974,7 @@ let walkToastTimer = null;
 function showWalkToast(msg, ms = 3200) {
   const el = $('#walkToast');
   if (!el) return;
+  if (document.body.classList.contains('in-interior')) ms=Math.min(ms,2200);
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(walkToastTimer);
@@ -7008,7 +7024,7 @@ const WALK_NPCS = [
     filter: () => F.gate(),
   },
   {
-    id: 'hall', badge: '艺术向导', place: '音乐厅 · 大花园', name: '音乐厅声乐女老师', x: 10.6, z: 113.0, ry: 1.55, role: 'teacher_female', suit: 0x7A4856,
+    id: 'hall', badge: '艺术向导', place: '音乐厅 · 大花园', name: '音乐厅声乐女老师', x: 12.15, z: 115.55, ry: 1.55, role: 'teacher_female', suit: 0x7A4856,
     text: '“圆顶音乐厅里回荡过多少届迎新晚会、十佳歌手和合唱排练的掌声！门口大花园里春天满是红花，演完节目大家总爱在台阶上拍合影。”',
     hint: '💡 向导指引：从这里折回林荫道一路向北，正前方就是中学部教学楼和十字喷水池。',
     nextId: 'middle',
@@ -7143,7 +7159,7 @@ function ensureNpcNear(npc, season) {
   const key = (season === 'spring' || season === 'autumn' || season === 'winter') ? season : 'summer';
   let rec = npc.nearCache.get(key);
   if (!rec) {
-    rec = makeSculptPerson(npc.sculptProfile, key);
+    rec = makeSculptPerson({...npc.sculptProfile, adult:npc.role.startsWith('teacher')}, key);
     rec.model.visible = false;
     npc.nearHolder.add(rec.model);
     registerNpcClickable(rec.model, npc);
@@ -9368,6 +9384,18 @@ window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (!$('#view-campus').classList.contains('active')) return;
+  if (interiorCtrl?.isActive()) {
+    if ($('#cardModal')?.classList.contains('open')) return;
+    if (e.code === 'Escape') {
+      if (!$('#walkShopPanel').hidden) $('#walkShopPanel').hidden=true;
+      else if (!$('#interiorModal').hidden) interiorCtrl.closeModal();
+      else interiorCtrl.exit();
+      return;
+    }
+    if (!$('#interiorModal').hidden || !$('#walkShopPanel').hidden) return;
+    if (e.code==='KeyV') { interiorCtrl.setThirdPerson(!interiorCtrl.thirdPerson); return; }
+    if (!/^(Key[WASDP]|ShiftLeft|ShiftRight|Arrow.+)$/.test(e.code)) return;
+  }
   if (window.__dismissModeNotice && /^(Escape|Key[WASDCV]|Arrow.+|Space)$/.test(e.code)) window.__dismissModeNotice();
   if (e.code === 'KeyM') { setMapOpen(!mapOpen, true); return; }
   if (e.code === 'KeyP') {
@@ -9622,6 +9650,7 @@ function syncCampusModeUI() {
   if (mode !== 'walk') dismissModeNotice();
 }
 function switchCampusMode(mode, opts = {}) {
+  if (window.__yanwaiInteriors?.isActive()) interiorCtrl.exit({instant:true});
   dismissModeNotice();
   if (memoryMoments && memoryMoments.isActive()) memoryMoments.exit(false);
   if (mode === 'walk') {
@@ -9756,6 +9785,7 @@ if ($('#tourDeckSkip')) $('#tourDeckSkip').addEventListener('click', () => finis
 document.querySelectorAll('#campusModeGroup .mode-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const targetMode = btn.dataset.mode;
+    if (interiorCtrl?.isActive()) interiorCtrl.exit({instant:true});
     if (targetMode !== getCampusMode()) switchCampusMode(targetMode);
   });
 });
@@ -10021,6 +10051,7 @@ $('#pinsBtn').addEventListener('click', (e) => {
   if (!pinsVisible) pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
 });
 $('#btnReset').addEventListener('click', () => {
+  if (interiorCtrl?.isActive()) interiorCtrl.exit({instant:true});
   if (tourOn) setTour(false, true);
   if (walkOn) setWalk(false);
   camera.position.copy(DEFAULT_CAM); controls.target.copy(DEFAULT_TGT); controls.update();
@@ -10028,6 +10059,7 @@ $('#btnReset').addEventListener('click', () => {
 
 let ptrDown = null, ptrId = null, walkLastX = 0, walkLastY = 0, walkDragged = false;
 canvas.addEventListener('pointerdown', (e) => {
+  if (interiorCtrl?.isActive()) { ptrDown=null; return; }
   if (walkJoy.active && e.pointerId === walkJoy.pointerId) return;
   ptrDown = [e.clientX, e.clientY, performance.now()];
   ptrId = e.pointerId;
@@ -10454,11 +10486,11 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
   if (interiorCtrl && interiorCtrl.isActive()) {
     interiorCtrl.update(dt, { walkKeys, walkJoy });
-    const intSt = interiorCtrl.getState?.();
+    const interiorId = interiorCtrl.activeId;
     campusAudio.update({
       nowMs: now, weatherMode, simMin, simDay, isOldEra,
       camX: camera.position.x, camZ: camera.position.z, camYaw: walkYaw,
-      isCampusActive: true, interiorId: intSt?.id || null,
+      isCampusActive: true, interiorId,
     });
     if ($('#view-campus').classList.contains('active')) {
       renderer.render(interiorCtrl.getActiveScene(), camera);
@@ -11829,6 +11861,32 @@ function animate(now) {
     const gx = w.g.position.x, gz = w.g.position.z;
     const ds = Math.hypot(gx - w.lastX, gz - w.lastZ);
     w.lastX = gx; w.lastZ = gz;
+    const staff=w.g.userData.staff;
+    if(staff){
+      const near=w.g.position.distanceToSquared(_camLocalP)<(staff.current?23:20)**2;
+      const season=getCurrentSeasonKey()==='winter'?'winter':'summer';
+      if(near && !staff.variants.has(season)){
+        const person=makeSculptPerson(staff.profile,season);
+        staff.variants.set(season,person);
+        w.g.add(person.model);
+      }
+      const current=near ? staff.variants.get(season) : null;
+      if(staff.current!==current) {
+        staff.low.forEach(child=>child.visible=!near && child!==w.g.userData.staffScarf);
+        if(staff.current) staff.current.model.visible=false;
+        staff.current=current;
+        if(current) current.model.visible=true;
+      }
+      if(current){
+        w.g.userData.staffScarf.visible=false;
+        if(dtSim && ds<2) w.phase+=ds*4.2;
+        const move=dtSim && ds<2 ? Math.min(1,ds/Math.max(.001,dt)) : 0;
+        poseWalk(current,w.phase,move,0,0,0,animMs*.001,staff.profile.slim);
+        current.head.rotation.y+=.095*Math.sin(animMs*.0012+w.phase*.12);
+        continue;
+      }
+      w.g.userData.staffScarf.visible=season==='winter';
+    }
     if (w.g.userData.walker) {
       const near=w.g.position.distanceToSquared(_camLocalP)<(IS_MOBILE?18:24)**2;
       if (dtSim && ds<3) w.phase+=ds*4.6;
@@ -11886,7 +11944,9 @@ function animate(now) {
         while (dy < -Math.PI) dy += Math.PI * 2;
         npc.curYaw += dy * Math.min(1, dt * 4.2);
         npc.mesh.rotation.y = npc.curYaw;
-        const wantWave = (walkOn && dPlayer < 6.6) ? 1 : 0;
+        if (!walkOn || dPlayer > 7.5) npc.greetAt=null;
+        if (dPlayer < 6.6 && npc.greetAt == null) npc.greetAt = npcSec;
+        const wantWave = npc.greetAt != null && npcSec-npc.greetAt < 1.6 ? 1 : 0;
         npc.waveAmt += (wantWave - npc.waveAmt) * Math.min(1, dt * 5.0);
         if (npc.activeNear) {
           poseGuide(npc.activeNear, npcSec + nr.phase * 0.5, npc.waveAmt, npc.sculptProfile);
@@ -12188,7 +12248,7 @@ function animate(now) {
       }
     }
 
-    // 走近各大楼正门或顶到大门碰撞时，礼貌弹出「目前仅开放室外漫步，室内暂未开放」温馨提示！
+    // 靠近楼门时显示该处的进入方式。
     if (now > walkDoorCooldown || blockedMove) {
       for (let i = 0; i < buildingDoors.length; i++) {
         const dr = buildingDoors[i];
@@ -12197,7 +12257,7 @@ function animate(now) {
         if (dd < (blockedMove ? 4.2 : 2.9) && (dr.name !== walkLastDoorName || now > walkDoorCooldown)) {
           walkLastDoorName = dr.name;
           walkDoorCooldown = now + 6500;
-          showWalkToast(`🚪 ${dr.msg}`, 3400);
+          showWalkToast(dr.msg, 3400);
           break;
         }
       }
@@ -12573,7 +12633,7 @@ let interiorLoadPromise = null;
 async function ensureInteriorController() {
   if (interiorCtrl) return interiorCtrl;
   if (!interiorLoadPromise) {
-    interiorLoadPromise = import('./campus-interiors.js?v=83').then(({ YanwaiInteriorController }) => {
+    interiorLoadPromise = import('./campus-interiors.js?v=84').then(({ YanwaiInteriorController }) => {
       interiorCtrl = new YanwaiInteriorController({
         renderer,
         camera,
@@ -12582,21 +12642,34 @@ async function ensureInteriorController() {
         getMode: () => getCampusMode(),
         getWalkPose: () => ({ x: walkPos.x, z: walkPos.z, yaw: walkYaw, pitch: walkPitch }),
         getWalkRole: () => getActiveWalkRole(),
+        getSeason: getCurrentSeasonKey,
         getPinsVisible: () => pinsVisible,
         getPhotos,
         openLightbox,
-        getShopCoins: () => (parkourSys ? parkourSys.getCoins() : 0),
+        getShopCoins: readParkourCoinsNow,
         buyShopItem: (itemId) => (campusShop ? campusShop.buyItem(itemId) : null),
         openShopMenu: () => { if (typeof window.__openShopPanel === 'function') window.__openShopPanel(); },
         openPostcard: (opts) => { if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts); },
         showToast: (msg, ms) => showWalkToast(msg, ms || 3000),
         onEnterInterior: () => {
+          for(const id of ['walkToast','walkShopPanel']){
+            const el=document.getElementById(id);
+            el.hidden=true;
+            $('#stage').appendChild(el);
+          }
+          $('#walkToast').setAttribute('role','status');
+          setMapOpen(false);
           if (mapOpen) { mapOpen = false; const mp = $('#walkMapWrap'); if (mp) mp.hidden = true; }
           const mrDeck = document.getElementById('memoryRouteDeck');
           if (mrDeck && memoryRoutes?.isActive()) mrDeck.hidden = true;
           pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
         },
         onExitInterior: (payload, saved) => {
+          for(const id of ['walkToast','walkShopPanel']){
+            const el=document.getElementById(id);
+            el.hidden=true;
+            $('#walkHud').appendChild(el);
+          }
           const mrDeck = document.getElementById('memoryRouteDeck');
           if (payload.fromRoute && memoryRoutes?.isActive()) {
             if (mrDeck) mrDeck.hidden = false;
@@ -12614,6 +12687,7 @@ async function ensureInteriorController() {
           }
           if (payload.interiorId === 'shop' && payload.shopPickedItem) {
             const picked = payload.shopPickedItem;
+            shopPopsicle.start(picked === 'greenice' ? 'yw_greenice' : 'yw_pudding');
             showWalkToast(picked === 'greenice' ? '🍏 手里拿着绿舌头冰棍走出了小卖部！' : '🍦 手里拿着小布丁走出了小卖部！', 3200);
           }
         },
@@ -12644,7 +12718,7 @@ function openInteriorPickerModal() {
         <div class="card-dialog-head">
           <div>
             <h3>🚪 走进建筑室内</h3>
-            <p>五处真实三维内部空间（按需加载，支持室内走动与物件互动，退出回到室外原位）</p>
+            <p>五处真实三维内部空间（按需加载，支持室内走动与物件互动，退出回到对应楼前）</p>
           </div>
           <button id="interiorPickerClose" type="button" class="btn-icon" aria-label="关闭">✕</button>
         </div>
@@ -12668,7 +12742,7 @@ function openInteriorPickerModal() {
         const targetId = btn.dataset.intId;
         close();
         const cfg = getInteriorConfig(targetId);
-        const ent = cfg?.outdoorEntrances?.[0];
+        const ent = cfg?.outdoorEntrances?.find(e=>!e.era || e.era === (isOldEra?'old':'new'));
         enterBuildingInterior(targetId, { entrance: ent });
       });
     });
@@ -12702,6 +12776,7 @@ window.__yanwaiInteriors = {
 };
 window.__yanwaiMemoryRoutes = memoryRoutes;
 window.__yanwaiOpenMemoryRoute = (id, opts = {}) => {
+  if(interiorCtrl?.isActive()) interiorCtrl.exit({instant:true});
   showView('campus');
   return memoryRoutes.start(id, opts);
 };
@@ -12717,6 +12792,7 @@ controls.addEventListener('start', () => {
 
 {
   window.__yanwaiOpenMoment = (id, opts = {}) => {
+    if(interiorCtrl?.isActive()) interiorCtrl.exit({instant:true});
     showView('campus');
     if (memoryRoutes && memoryRoutes.isActive()) memoryRoutes.exit(false);
     if (memoryMoments) memoryMoments.open(id, opts);
@@ -13473,6 +13549,10 @@ window.__yanwaiDebug = {
   let renderSeq = 0;
 
   function captureClean3dFrame() {
+    if (interiorCtrl?.isActive()) {
+      renderer.render(interiorCtrl.getActiveScene(), camera);
+      return canvas.toDataURL('image/png');
+    }
     // 拍照时临时清除跑酷物件、头顶大叹号/金环及镜头正前方近距挡住画面正中的向导，拍完立刻还原
     const prevPkVis = parkourSys ? parkourSys.group.visible : false;
     if (parkourSys) parkourSys.group.visible = false;

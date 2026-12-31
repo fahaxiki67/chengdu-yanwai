@@ -6,12 +6,14 @@
 // 4. 完整打通五处建筑必做互动与 v80 路线联动（周五取箱、周日放箱/晚自习、夏天冰棍、中午食堂、毕业老教室/音乐厅）。
 
 import * as THREE from 'three';
+import { makePerson, poseWalk } from './people.js?v=84';
+import { fitCabinets, buildOutlook } from './window-view.js?v=84';
 import {
   INTERIORS,
   INTERIOR_LIST,
   getInteriorConfig,
   isInteriorPosBlocked,
-} from './interior-data.js?v=83';
+} from './interior-data.js?v=84';
 import { SHOP_ITEMS } from './campus-shop-data.js?v=83';
 
 let gltfLoaderPromise = null;
@@ -202,6 +204,25 @@ export class YanwaiInteriorController {
       stage.appendChild(hud);
     }
     this.hudEl = hud;
+    const toolbar = document.createElement('div');
+    toolbar.id='roomTools';
+    toolbar.innerHTML = '<button class="btn-pill" id="roomReset">回到门口</button><button class="btn-pill" id="roomFov" aria-pressed="true">开阔视野</button><button class="btn-pill" id="roomPhoto">拍照</button><small>左右滑动选项</small>';
+    document.querySelector('.campus-toolbar').appendChild(toolbar);
+    toolbar.querySelector('#roomPhoto').onclick=()=>this.ctx.openPostcard({});
+    this.wide=true;
+    toolbar.querySelector('#roomFov').onclick=(e)=>{
+      this.wide=!this.wide;
+      e.currentTarget.textContent=this.wide?'开阔视野':'标准视野';
+      e.currentTarget.setAttribute('aria-pressed',String(this.wide));
+      this._syncCamera(0,true);
+    };
+    toolbar.querySelector('#roomReset').onclick=()=>{
+      const s=this.activeCfg.spawn;
+      this.closeModal();
+      document.getElementById('walkShopPanel').hidden=true;
+      this._focus(s.x,s.z,s.yaw,s.pitch);
+      this.hudEl.querySelector('#interiorActionRow').scrollLeft=0;
+    };
 
     // 3. 室内互动暖纸轻弹窗（旧作业本、课表、食堂选菜、小卖部货架/冰柜、参考图说明）
     let modal = document.getElementById('interiorModal');
@@ -252,6 +273,7 @@ export class YanwaiInteriorController {
     canvas.addEventListener('pointerdown', (e) => {
       if (!this.isActive()) return;
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      this._dragStart = [e.clientX,e.clientY];
       this._dragActive = true;
       this._dragPid = e.pointerId;
       this._dragX = e.clientX;
@@ -269,6 +291,20 @@ export class YanwaiInteriorController {
     }, { passive: true });
     const endDrag = (e) => {
       if (this._dragActive && e.pointerId === this._dragPid) {
+        if (e.type === 'pointerup' && this.dynamicRefs.outlook && Math.hypot(e.clientX-this._dragStart[0], e.clientY-this._dragStart[1])<5) {
+          const r = canvas.getBoundingClientRect();
+          const ray = new THREE.Raycaster();
+          ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1, y:1-2*(e.clientY-r.top)/r.height}, this.ctx.camera);
+          // Hit the window opening even when the glass has already slid away.
+          const east = this.activeId === 'classroom';
+          const plane = east ? new THREE.Plane(new THREE.Vector3(1,0,0),-4.66)
+                             : new THREE.Plane(new THREE.Vector3(0,0,1),3.78);
+          const hit = ray.ray.intersectPlane(plane,new THREE.Vector3());
+          if (hit && (east ? (hit.y>1 && hit.y<2.9 && Math.abs(hit.z)<4.84 && Math.abs(hit.z%2.5)>0.18 && Math.abs(hit.z%2.5)<2.32)
+                           : (hit.y>1.04 && hit.y<2.62 && Math.abs(hit.x)<2.15))) {
+            this.triggerInteraction(this.activeId==='classroom'?'look_window':'look_balcony');
+          }
+        }
         this._dragActive = false;
         this._dragPid = null;
       }
@@ -291,6 +327,19 @@ export class YanwaiInteriorController {
   }
 
   setThirdPerson(on) {
+    if (on && this.seatedId) {
+      this.ctx.showToast('坐下时使用第一人称，请先起身再切换视角。');
+      return;
+    }
+    if (on && !this.thirdPerson) {
+      // Leave enough space for the camera near an entrance, without crossing furniture.
+      const s=this.activeCfg.spawn;
+      if(Math.hypot(this.pos.x-s.x,this.pos.z-s.z)<.12 && Math.cos(this.yaw-s.yaw)>.98) {
+        for(let n=0;n<12;n++) {
+          if (!this._tryMove(Math.sin(s.yaw)*.1,Math.cos(s.yaw)*.1)) break;
+        }
+      }
+    }
     this.thirdPerson = Boolean(on);
     if (this.avatarGroup) this.avatarGroup.visible = this.thirdPerson;
     const btn = document.getElementById('interiorViewBtn');
@@ -302,32 +351,9 @@ export class YanwaiInteriorController {
   _buildInteriorAvatar(fac) {
     const g = new THREE.Group();
     g.name = 'interiorAvatar';
-    const isFemale = this.ctx.getWalkRole?.()?.gender === 'female';
-    // 脚、双腿、蓝白盐外校服上衣、书包、颈、头与黑发
-    const legL = new THREE.Group(); legL.position.set(-0.10, 0.72, 0);
-    fac.addBox(legL, 0x243448, 0, -0.34, 0, 0.13, 0.66, 0.14);
-    fac.addBox(legL, 0xf2efe8, 0, -0.68, 0.03, 0.14, 0.08, 0.22);
-    const legR = new THREE.Group(); legR.position.set(0.10, 0.72, 0);
-    fac.addBox(legR, 0x243448, 0, -0.34, 0, 0.13, 0.66, 0.14);
-    fac.addBox(legR, 0xf2efe8, 0, -0.68, 0.03, 0.14, 0.08, 0.22);
-    g.add(legL, legR);
-
-    // 躯干蓝白校服
-    fac.addBox(g, 0xf4f2eb, 0, 1.02, 0, 0.38, 0.56, 0.22);
-    fac.addBox(g, 0x2f5a87, 0, 1.18, 0, 0.39, 0.18, 0.23);
-    if (isFemale) fac.addBox(g, 0x283c5c, 0, 0.72, 0, 0.42, 0.24, 0.26);
-    // 书包
-    fac.addBox(g, 0x2d4868, 0, 1.00, -0.17, 0.28, 0.36, 0.14);
-    // 双臂
-    const armL = new THREE.Group(); armL.position.set(-0.25, 1.22, 0);
-    fac.addBox(armL, 0x355e8a, 0, -0.24, 0, 0.11, 0.48, 0.12);
-    const armR = new THREE.Group(); armR.position.set(0.25, 1.22, 0);
-    fac.addBox(armR, 0x355e8a, 0, -0.24, 0, 0.11, 0.48, 0.12);
-    g.add(armL, armR);
-    // 头部与头发
-    fac.addBox(g, 0xf1c7a3, 0, 1.46, 0, 0.25, 0.26, 0.25);
-    fac.addBox(g, 0x221b18, 0, 1.54, -0.02, 0.27, 0.14, 0.27);
-    if (isFemale) fac.addBox(g, 0x221b18, 0, 1.38, -0.13, 0.25, 0.34, 0.08);
+    const role=this.ctx.getWalkRole();
+    const rig=makePerson({...role.profile,adult:role.isTeacher},this.ctx.getSeason());
+    g.add(rig.model);
 
     // 室内手持道具占位（食堂餐盘 / 冰棍 / 行李箱）
     const handTray = new THREE.Group();
@@ -347,7 +373,7 @@ export class YanwaiInteriorController {
     handPopsicle.visible = false;
     g.add(handPopsicle);
 
-    g.userData = { legL, legR, armL, armR, handTray, trayRice, trayVeg, trayMeat, handPopsicle, popBody };
+    g.userData = { rig, handTray, trayRice, trayVeg, trayMeat, handPopsicle, popBody };
     g.visible = this.thirdPerson;
     return g;
   }
@@ -367,14 +393,6 @@ export class YanwaiInteriorController {
     refs.dir = dir;
 
     if (id === 'classroom') {
-      // 窗外天空与树影背景板（位于东窗外 x=+5.45，白天蓝天绿树 ↔ 晚自习深蓝夜空）
-      const skyMat = fac.stdMat(0x9ed0f0, { roughness: 0.95, emissive: 0x7cbde8, emissiveIntensity: 0.38, unique: true });
-      const skyMesh = new THREE.Mesh(fac.boxGeo(0.1, 4.2, 12.0), skyMat);
-      skyMesh.position.set(5.6, 2.0, 0);
-      scene.add(skyMesh);
-      fac.addBox(scene, 0x4c7c4a, 5.15, 1.25, -2.5, 0.45, 2.2, 2.6);
-      fac.addBox(scene, 0x588a52, 5.15, 1.40, 2.4, 0.45, 2.4, 3.0);
-
       // 两排双管悬吊日光灯管（晚自习时高发光亮起）
       const lampMat = fac.stdMat(0xf8fbff, { roughness: 0.25, emissive: 0xfff8e6, emissiveIntensity: 0.35, unique: true });
       const lampGeo = fac.boxGeo(0.16, 0.05, 1.35);
@@ -408,7 +426,7 @@ export class YanwaiInteriorController {
       const studyPt = new THREE.PointLight(0xfff1d2, 0.9, 14, 1.4);
       studyPt.position.set(0, 2.9, 0);
       scene.add(studyPt);
-      refs.skyMat = skyMat;
+
       refs.lampMat = lampMat;
       refs.studyPt = studyPt;
     } else if (id === 'dorm') {
@@ -451,11 +469,6 @@ export class YanwaiInteriorController {
       const deskPt = new THREE.PointLight(0xffcb78, 0.2, 5.5, 1.6);
       deskPt.position.set(-1.55, 1.18, 2.95);
       scene.add(deskPt);
-      // 阳台窗外绿竹背景
-      fac.addBox(scene, 0x9bd0ee, 0, 2.1, -4.65, 6.2, 3.8, 0.12, { emissive: 0x7cbbe6, emissiveIntensity: 0.35 });
-      fac.addBox(scene, 0x4c8248, -1.2, 1.5, -4.35, 1.8, 2.4, 0.3);
-      fac.addBox(scene, 0x5c9452, 1.3, 1.7, -4.35, 2.0, 2.6, 0.3);
-
       refs.lampMat = lampMat;
       refs.deskLampMat = deskLampMat;
       refs.mainPt = mainPt;
@@ -481,9 +494,9 @@ export class YanwaiInteriorController {
       for (const ax of [-3.7, 0.0]) {
         const ag = new THREE.Group();
         ag.position.set(ax, 0, -7.75);
-        fac.addBox(ag, 0xf6f6f2, 0, 1.05, 0, 0.40, 0.62, 0.24); // 白厨衣
-        fac.addBox(ag, 0xf2c8a4, 0, 1.48, 0, 0.24, 0.24, 0.24);
-        fac.addBox(ag, 0xffffff, 0, 1.66, 0, 0.26, 0.12, 0.26); // 厨师白帽
+        const worker = makePerson({adult:true,style:'labcoat',cut:'bun',slim:true,shirt:0xf8f6f1,pants:0x414a54,skin:0xf4c598,hair:0x332824,height:.97});
+        ag.add(worker.model);
+        fac.addBox(ag,0xfffdf6,0,1.65,0,.31,.126,.30);
         scene.add(ag);
       }
       // 桌面上放的动态就餐餐盘（就座用餐时亮出）
@@ -518,11 +531,10 @@ export class YanwaiInteriorController {
       // 柜台后亲切的小卖部阿姨（营业员区 z=+1.18，招手微动）
       const aunt = new THREE.Group();
       aunt.position.set(0.15, 0, 1.18);
-      fac.addBox(aunt, 0x3b4858, 0, 0.40, 0, 0.34, 0.80, 0.22);
-      fac.addBox(aunt, 0xc95848, 0, 1.04, 0, 0.40, 0.56, 0.24); // 暖砖红外套
-      fac.addBox(aunt, 0xf2e9dc, 0, 0.96, -0.13, 0.34, 0.46, 0.03); // 围裙
-      fac.addBox(aunt, 0xf2c8a2, 0, 1.45, 0, 0.24, 0.24, 0.24);
-      fac.addBox(aunt, 0x2a201c, 0, 1.54, 0.02, 0.26, 0.14, 0.26);
+      const vendor=makePerson({adult:true,style:'badge',cut:'bob',slim:true,shirt:0xc95546,pants:0x324455,skin:0xefc59e,hair:0x30211b,height:1.02});
+      vendor.model.rotation.y=Math.PI;
+      aunt.add(vendor.model);
+      fac.addBox(aunt,0xffe8cc,0,1.02,-.147,.327,.42,.019);
       scene.add(aunt);
       refs.aunt = aunt;
 
@@ -585,10 +597,11 @@ export class YanwaiInteriorController {
     const id = this.activeId;
     const refs = this.dynamicRefs;
     if (!id || !refs) return;
+    refs.outlook?.light(id === 'classroom' ? this.roomState.classroomNight : this.roomState.dormLightOff);
 
     if (id === 'classroom') {
       const night = this.roomState.classroomNight;
-      if (this.scene) this.scene.background = new THREE.Color(night ? 0x161c28 : 0xeae4d6);
+
       if (refs.hemi) refs.hemi.intensity = night ? 0.32 : 0.88;
       if (refs.dir) refs.dir.intensity = night ? 0.14 : 0.68;
       if (refs.studyPt) {
@@ -596,14 +609,9 @@ export class YanwaiInteriorController {
         refs.studyPt.color.setHex(night ? 0xffe9be : 0xfff8ea);
       }
       if (refs.lampMat) refs.lampMat.emissiveIntensity = night ? 1.35 : 0.28;
-      if (refs.skyMat) {
-        refs.skyMat.color.setHex(night ? 0x152238 : 0x9ed0f0);
-        refs.skyMat.emissive.setHex(night ? 0x0f1a2c : 0x7cbde8);
-        refs.skyMat.emissiveIntensity = night ? 0.45 : 0.38;
-      }
     } else if (id === 'dorm') {
       const off = this.roomState.dormLightOff;
-      if (this.scene) this.scene.background = new THREE.Color(off ? 0x141720 : 0xede5dc);
+
       if (refs.hemi) refs.hemi.intensity = off ? 0.18 : 0.86;
       if (refs.dir) refs.dir.intensity = off ? 0.08 : 0.58;
       if (refs.mainPt) refs.mainPt.intensity = off ? 0.04 : 1.15;
@@ -681,7 +689,7 @@ export class YanwaiInteriorController {
           camPos: c.camera.position.clone(),
           camTgt: c.controls.target.clone(),
           controlsEnabled: c.controls.enabled,
-          fov: c.camera.fov,
+          fov: c.camera.fov, near: c.camera.near,
           pinsVisible: c.getPinsVisible ? c.getPinsVisible() : true,
         };
       }
@@ -695,7 +703,11 @@ export class YanwaiInteriorController {
       if (cfg.id === 'dorm' && opts.suitcaseTaken !== undefined) {
         this.roomState.dormSuitcaseTaken = Boolean(opts.suitcaseTaken);
       }
-      if (cfg.id === 'canteen' && opts.resetFlow) {
+      if (cfg.id === 'shop') {
+        this.roomState.shopFreezerOpen = false;
+        this.roomState.shopPickedItem = null;
+      }
+      if (cfg.id === 'canteen' && (opts.resetFlow || !opts.fromRoute)) {
         this.roomState.canteenStep = 0;
         this.roomState.canteenDishes = [];
       }
@@ -744,6 +756,13 @@ export class YanwaiInteriorController {
 
       const fac = createDisposableFactory(this.disposables);
       this.dynamicRefs = this._buildRoomDynamicDetails(cfg.id, scene, fac);
+      fitCabinets(cfg.id, root, scene, fac);
+      this.roomState.windowOpen = false;
+      if (cfg.id === 'classroom' || cfg.id === 'dorm') {
+        const outlook = buildOutlook(root, scene, fac, cfg.id === 'classroom');
+        this.dynamicRefs.outlook = outlook;
+        this.disposables.materials.push(...outlook.plain);
+      }
       this.avatarGroup = this._buildInteriorAvatar(fac);
       scene.add(this.avatarGroup);
 
@@ -775,7 +794,7 @@ export class YanwaiInteriorController {
       this._renderHUD();
 
       if (this.ctx.showToast) {
-        this.ctx.showToast(`🚪 已进入「${cfg.fullName}」，可自由走动并点击下方按钮体验室内互动。`, 3400);
+        this.ctx.showToast(`🚪 已进入「${cfg.fullName}」，可拖动环视，用摇杆或方向键行走。`, 3400);
       }
       return { ok: true, id: cfg.id, name: cfg.fullName };
     } catch (err) {
@@ -845,6 +864,7 @@ export class YanwaiInteriorController {
     if (!instant) this._showFade(true, '正在走出建筑…', '回到盐外校园');
 
     this._disposeActiveScene();
+    this.hudEl.querySelector("#interiorActionRow").scrollLeft = 0;
     document.body.classList.remove('in-interior');
     if (this.hudEl) this.hudEl.hidden = true;
 
@@ -853,6 +873,7 @@ export class YanwaiInteriorController {
     if (saved) {
       if (c.camera && saved.fov) {
         c.camera.fov = saved.fov;
+        c.camera.near = saved.near;
         c.camera.updateProjectionMatrix();
       }
       if (c.controls) c.controls.enabled = saved.controlsEnabled !== false;
@@ -928,6 +949,12 @@ export class YanwaiInteriorController {
     if (!this.activeCfg || !this.ctx.camera) return;
     const cam = this.ctx.camera;
     const cfg = this.activeCfg;
+    // Keep a useful horizontal field in portrait orientation. Limit distortion at the edges.
+    const small = cfg.id === 'shop' || cfg.id === 'dorm';
+    const fov = (this.wide ? 0 : -12) + clamp((small ? 64 : 60) + Math.max(0, 1.52-cam.aspect)*25, 60, 84);
+    if (cam.fov !== fov || cam.near !== .065) {
+      cam.fov=fov; cam.near=.065; cam.updateProjectionMatrix();
+    }
 
     if (instant || dt <= 0) {
       this.yaw = this.yawTarget;
@@ -961,8 +988,14 @@ export class YanwaiInteriorController {
       const backZ = Math.cos(this.yaw);
       targetCam.set(this.pos.x - backX * dist, fy + 1.88, this.pos.z - backZ * dist);
       this._clampCamInsideRoom(targetCam);
+      const gap = Math.hypot(targetCam.x-this.pos.x,targetCam.z-this.pos.z);
+      if (gap<1.18) {
+        targetCam.y = Math.min(cfg.bounds.ceilY-.2,fy+2.38);
+      }
+      if (this.avatarGroup) this.avatarGroup.visible = gap > .52;
       targetLook.set(this.pos.x + fwdX * 3.6, fy + 1.32 + fwdY * 2.0, this.pos.z + fwdZ * 3.6);
     } else {
+      if (this.avatarGroup) this.avatarGroup.visible = false;
       targetCam.set(this.pos.x, fy + eyeH, this.pos.z);
       this._clampCamInsideRoom(targetCam);
       targetLook.set(targetCam.x + fwdX * 6.0, targetCam.y + fwdY * 6.0, targetCam.z + fwdZ * 6.0);
@@ -1001,21 +1034,15 @@ export class YanwaiInteriorController {
     }
 
     // 室内角色轻步行摆臂动画
-    if (this.avatarGroup?.userData) {
-      const { legL, legR, armL, armR } = this.avatarGroup.userData;
-      if (moving) {
-        this.avatarPhase += safeDt * 8.0;
-        const sw = Math.sin(this.avatarPhase) * 0.48;
-        legL.rotation.x = sw; legR.rotation.x = -sw;
-        armL.rotation.x = -sw * 0.7; armR.rotation.x = sw * 0.7;
-      } else {
-        legL.rotation.x *= 0.8; legR.rotation.x *= 0.8;
-        armL.rotation.x *= 0.8; armR.rotation.x *= 0.8;
-      }
+    if (this.avatarGroup?.visible && this.avatarGroup?.userData) {
+      const rig=this.avatarGroup.userData.rig;
+      if(moving) this.avatarPhase+=safeDt*8;
+      poseWalk(rig,this.avatarPhase,moving?1:0,0,0,0,performance.now()*.001,true);
     }
 
     // 动态建筑构件微动画（吊扇旋转、储物柜门平滑开合、冰柜盖平滑推拉、小卖部阿姨点头）
     const refs = this.dynamicRefs;
+    refs.outlook?.update(safeDt, this.roomState.windowOpen);
     if (refs.fans) {
       const spin = safeDt * 2.2;
       for (const f of refs.fans) f.rotation.y += spin;
@@ -1063,10 +1090,11 @@ export class YanwaiInteriorController {
     let statusText = '';
     if (cfg.id === 'canteen') {
       const stepLabels = ['① 已进食堂 · 先去排队领餐盘', '② 正在窗口排队', '③ 已领五格不锈钢餐盘 · 去窗口选菜', '④ 菜打好啦 · 找宝蓝餐桌坐下用餐', '⑤ 正在用餐 · 吃完记得归还餐盘', '⑥ 已归还餐盘 · 可离开食堂回校园'];
+      if (!this.seatedId) stepLabels[4] = '⑤ 已用完餐 · 请归还餐盘';
       statusText = stepLabels[Math.min(this.roomState.canteenStep, stepLabels.length - 1)];
     } else if (cfg.id === 'dorm') {
       statusText = this.roomState.dormSuitcaseTaken
-        ? '🧳 行李箱已从床下取出（离开寝室将提箱继续）'
+        ? '🧳 行李箱已从床下取出（返校路线可继续提箱）'
         : (this.roomState.dormLightOff ? '🌙 已熄灯 · 书桌小台灯微亮' : '🛏️ 寝室日光灯已开启 · 可开关储物柜或取放行李箱');
     } else if (cfg.id === 'classroom') {
       statusText = this.roomState.classroomNight
@@ -1087,13 +1115,14 @@ export class YanwaiInteriorController {
     }
 
     if (actionRow) {
+      const scroll = actionRow.scrollLeft;
       actionRow.innerHTML = '';
       for (const act of cfg.interactions) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'interior-act-btn';
         btn.dataset.act = act.id;
-        let active = false;
+        let active = (act.id === 'look_window' || act.id === 'look_balcony') && this.roomState.windowOpen;
         if (act.id === 'sit_seat' || act.id === 'sit_bed' || act.id === 'hall_sit' || act.id === 'canteen_eat') {
           active = this.seatedId === act.id;
         } else if (act.id === 'toggle_night_study') active = this.roomState.classroomNight;
@@ -1111,6 +1140,7 @@ export class YanwaiInteriorController {
         });
         actionRow.appendChild(btn);
       }
+      actionRow.scrollLeft = scroll;
     }
   }
 
@@ -1132,7 +1162,8 @@ export class YanwaiInteriorController {
     if (!cfg) return;
     this.openModal(`${cfg.fullName} · 制作依据说明`, `
       <p class="int-modal-p">${cfg.note}</p>
-      <div class="int-modal-tip">操作提示：电脑用 <b>WASD / 方向键</b> 行走、鼠标拖拽环视；手机用左下<b>虚拟摇杆</b>移动、单指拖拽环视；点上方「离开室内」或走到门口即可回到室外原有位置。</div>
+      ${this.dynamicRefs.outlook?'<p class="int-modal-p">窗外为校园回忆示意，非实际楼层视线。点窗户或下方开窗按钮可推拉窗扇，固定护栏保留。</p>':''}
+      <div class="int-modal-tip">操作提示：电脑用 <b>WASD / 方向键</b> 行走、鼠标拖拽环视；手机用左下<b>虚拟摇杆</b>移动、单指拖拽环视；点上方「离开室内」或走到门口即可回到对应建筑外。</div>
       <div class="int-modal-btns">
         <button type="button" class="int-mbtn primary" id="intOpenRefPhotosBtn">📷 查看本建筑真实参考老照片</button>
       </div>
@@ -1179,6 +1210,7 @@ export class YanwaiInteriorController {
       return { ok: true, seated: false };
     }
     this.prevStandPos = act.standPos ? { ...act.standPos } : { x: this.pos.x, z: this.pos.z, yaw: this.yaw };
+    this.thirdPerson=false;
     this.seatedId = act.id;
     this.seatedInfo = act;
     this.pos.set(act.seatPos.x, act.seatPos.y ?? this.activeCfg.getFloorY(act.seatPos.x, act.seatPos.z), act.seatPos.z);
@@ -1187,6 +1219,16 @@ export class YanwaiInteriorController {
     this._syncCamera(0, true);
     this._renderHUD();
     return { ok: true, seated: true };
+  }
+
+  _focus(x,z,yaw,pitch) {
+    this.seatedId = this.seatedInfo = null;
+    this.thirdPerson = false;
+    this.pos.set(x,this.activeCfg.getFloorY(x,z),z);
+    this.yaw = this.yawTarget = yaw;
+    this.pitch = this.pitchTarget = pitch;
+    this._syncCamera(0,true);
+    this._renderHUD();
   }
 
   triggerInteraction(actId) {
@@ -1204,14 +1246,10 @@ export class YanwaiInteriorController {
       toast(r.seated ? '💺 坐回靠过道的木课桌前，讲台和黑板就在正前方。' : '🧍 从课桌旁起身，回到教室过道。');
       return r;
     }
-    if (actId === 'look_window') {
-      this.seatedId = null; this.seatedInfo = null;
-      this.pos.set(act.focusPos.x, cfg.getFloorY(act.focusPos.x, act.focusPos.z), act.focusPos.z);
-      this.yaw = this.yawTarget = act.focusYaw;
-      this.pitch = this.pitchTarget = act.focusPitch;
-      this._syncCamera(0, true);
-      this._renderHUD();
-      toast(this.roomState.classroomNight ? '🪟 站在鹅黄窗帘边望向夜色里的校园树影。' : '🪟 站在窗边向外望去，阳光透过鹅黄窗帘洒进教室。');
+    if (actId === 'look_window' || actId === 'look_balcony') {
+      this.roomState.windowOpen = !this.roomState.windowOpen;
+      this._focus(act.focusPos.x, act.focusPos.z, act.focusYaw, act.focusPitch);
+      toast(this.roomState.windowOpen ? '窗已推开 · 拖动画面环视校园（示意）' : '窗已关好 · 隔着玻璃也能看见校园');
       return { ok: true, action: actId };
     }
     if (actId === 'flip_notebook') {
@@ -1258,6 +1296,7 @@ export class YanwaiInteriorController {
     // === 2. 学生寝室互动 ===
     if (actId === 'toggle_locker') {
       window.__yanwaiAudio?.playAction?.('cabinet');
+      this._focus(-.34,2.62,Math.PI/2,-.24);
       this.roomState.dormLockerOpen = !this.roomState.dormLockerOpen;
       this._renderHUD();
       toast(this.roomState.dormLockerOpen ? '🚪 拉开了浅灰储物柜，里面整整齐齐叠着蓝白校服。' : '🚪 轻轻关上了储物柜门。');
@@ -1271,6 +1310,7 @@ export class YanwaiInteriorController {
     }
     if (actId === 'toggle_suitcase') {
       window.__yanwaiAudio?.playAction?.('luggage');
+      this._focus(-.36,2.67,2.75,-.41);
       this.roomState.dormSuitcaseTaken = !this.roomState.dormSuitcaseTaken;
       this._applyRoomVisualStates();
       this._renderHUD();
@@ -1286,17 +1326,20 @@ export class YanwaiInteriorController {
       toast(this.roomState.dormLightOff ? '🌙 寝室熄灯啦，只剩书桌蓝绿台灯一点柔光。' : '💡 打开寝室日光灯，整个房间暖亮起来。');
       return { ok: true, lightOff: this.roomState.dormLightOff };
     }
-    if (actId === 'look_balcony') {
-      this.seatedId = null; this.seatedInfo = null;
-      this.pos.set(act.focusPos.x, cfg.getFloorY(act.focusPos.x, act.focusPos.z), act.focusPos.z);
-      this.yaw = this.yawTarget = act.focusYaw;
-      this.pitch = this.pitchTarget = act.focusPitch;
-      this._syncCamera(0, true);
-      this._renderHUD();
-      toast('🪟 走到洗漱阳台，窗台排着彩色漱口杯，窗外是一片翠绿竹影。');
-      return { ok: true, action: actId };
+    // Enforce the same steps as the on-screen instructions, including after returning a tray.
+    if (cfg.id === 'canteen') {
+      const step = this.roomState.canteenStep;
+      if (actId === 'canteen_queue' && step === 5) {
+        this.roomState.canteenStep=0;
+        this.roomState.canteenDishes=[];
+      } else if (actId === 'canteen_return' ? step < 2 || step === 5 :
+                 actId === 'canteen_eat' ? step < 3 || step === 5 :
+                 actId === 'canteen_dish' ? step < 2 || step >= 4 :
+                 actId === 'canteen_tray' ? step < 1 || step > 2 : step>1) {
+        toast(['请先排队，再领取餐盘','请先领取餐盘','请在窗口选菜并刷卡','饭已打好，请落座或归还餐盘','请先归还餐盘','餐盘已归还，可重新排队'][step]);
+        return {ok:false,reason:'meal_step'};
+      }
     }
-
     // === 3. 老食堂完整就餐流程互动 ===
     if (actId === 'canteen_queue') {
       this.seatedId = null; this.seatedInfo = null;
@@ -1313,8 +1356,9 @@ export class YanwaiInteriorController {
     if (actId === 'canteen_tray') {
       window.__yanwaiAudio?.playAction?.('tray');
       this.seatedId = null; this.seatedInfo = null;
-      this.pos.set(-5.30, 0, -4.60);
-      this.yaw = this.yawTarget = Math.PI * 0.65;
+      this.pos.set(-5.42, 0, -4.34);
+      this.yaw = this.yawTarget = -Math.PI * 0.63;
+      this.pitch = this.pitchTarget = -.4;
       this.roomState.canteenStep = Math.max(this.roomState.canteenStep, 2);
       this._applyRoomVisualStates();
       this._syncCamera(0, true);
@@ -1341,7 +1385,8 @@ export class YanwaiInteriorController {
       `);
       this.modalEl.querySelector('#intConfirmDishBtn')?.addEventListener('click', () => {
         const picked = [...this.modalEl.querySelectorAll('.int-dish-list input:checked')].map((i) => i.value);
-        this.roomState.canteenDishes = picked.length ? picked : ['家常两菜一汤（示意）'];
+        if (picked.length !== 2) { toast('请选两样菜再刷饭卡'); return; }
+        this.roomState.canteenDishes = picked;
         this.roomState.canteenStep = Math.max(this.roomState.canteenStep, 3);
         this.closeModal();
         this._applyRoomVisualStates();
@@ -1382,7 +1427,7 @@ export class YanwaiInteriorController {
 
     // === 4. 小卖部互动（严守柜台物理隔离 + 联动既有购买与冰棍系统） ===
     if (actId === 'shop_counter') {
-      this.pos.set(0.0, 0, -0.58);
+      this.pos.set(0.0, 0, -1.54);
       this.yaw = this.yawTarget = 0.0; // 面朝南(+Z)看木纹柜台、阿姨与三排货架
       this.pitch = this.pitchTarget = -0.03;
       this._syncCamera(0, true);
@@ -1410,6 +1455,7 @@ export class YanwaiInteriorController {
             this._applyRoomVisualStates();
             this._renderHUD();
             this.closeModal();
+            toast(`已买到「${res.item.name}」 · 余额 ${res.balance} 币`);
           } else if (res?.reason === 'insufficient_coins') {
             toast('🪙 金币还差一点，可去冰柜免费体验挑一根怀旧冰棍，或在完整菜单领体验金币！');
           }
@@ -1423,7 +1469,7 @@ export class YanwaiInteriorController {
     }
     if (actId === 'shop_freezer') {
       window.__yanwaiAudio?.playAction?.('freezer');
-      this.pos.set(-1.62, 0, -1.10);
+      this.pos.set(-1.0, 0, -1.10);
       this.yaw = this.yawTarget = -Math.PI * 0.5; // 面向西(-X)正视白色卧式玻璃冰柜与冰棍盒
       this.pitch = this.pitchTarget = -0.32;
       this.roomState.shopFreezerOpen = !this.roomState.shopFreezerOpen;
@@ -1455,16 +1501,16 @@ export class YanwaiInteriorController {
       return { ok: true, freezerOpen: this.roomState.shopFreezerOpen };
     }
     if (actId === 'shop_drinks') {
-      this.pos.set(2.02, 0, -0.90);
+      this.pos.set(1.03, 0, -0.9);
       this.yaw = this.yawTarget = Math.PI * 0.5; // 面朝东(+X)看立式饮料冷藏柜
-      this.pitch = this.pitchTarget = -0.02;
+      this.pitch = this.pitchTarget = -0.31;
       this._syncCamera(0, true);
       toast('🥤 玻璃饮料柜里整整齐齐冰着汽水、冰红茶和甜牛奶。');
       return { ok: true, action: actId };
     }
     if (actId === 'shop_postcard') {
       if (this.ctx.openPostcard) {
-        this.ctx.openPostcard({ quote: '下课铃一响，最惦记的就是小卖部冰柜里那根冰棍。' });
+        this.ctx.openPostcard({ defaultQuote: '下课铃一响，最惦记的就是小卖部冰柜里那根冰棍。' });
       }
       return { ok: true, action: actId };
     }

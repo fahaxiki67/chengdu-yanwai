@@ -17,7 +17,7 @@ export const INTERIORS = {
     ],
     // 室内空间边界（留墙内安全缓冲，人物与镜头绝不穿墙/穿天花板）
     bounds: { minX: -4.22, maxX: 4.18, minZ: -4.85, maxZ: 4.78, ceilY: 3.35 },
-    spawn: { x: -1.18, z: 3.55, yaw: Math.PI * 0.94, pitch: -0.05 }, // 从后排过道步入教室，一览满室课桌椅、黑板讲台与鹅黄窗帘
+    spawn: { x: -1.18, z: 4.27, yaw: Math.PI * 0.95, pitch: -0.12 }, // 从后排过道步入教室，一览满室课桌椅、黑板讲台与鹅黄窗帘
     exitZone: { minX: -4.55, maxX: -3.55, minZ: -4.70, maxZ: -3.40, label: '前门出口 · 回到中学部走廊' },
     exitZone2: { minX: -4.55, maxX: -3.55, minZ: 3.40, maxZ: 4.70, label: '后门出口 · 回到中学部走廊' },
     // 地板高程函数（讲台区平滑抬高 0.22m）
@@ -44,16 +44,16 @@ export const INTERIORS = {
         seatPos: { x: -0.34, y: 0.0, z: 0.40 },
         seatEyeY: 1.18,
         seatYaw: Math.PI, // 面朝北(-Z)看向讲台与黑板
-        seatPitch: 0.03,
+        seatPitch: -0.08,
         standPos: { x: -1.18, z: 0.25, yaw: Math.PI },
       },
       {
         id: 'look_window',
-        label: '🪟 走到窗边向外看',
+        label: '🪟 开窗看校园', activeLabel: '关上教室窗',
         x: 3.62, z: -0.20, radius: 2.6,
-        focusPos: { x: 3.68, z: -0.20 },
+        focusPos: { x: 3.56, z: -1.25 },
         focusYaw: Math.PI * 0.5, // 面向东(+X)大铝窗与鹅黄窗帘外景
-        focusPitch: 0.02,
+        focusPitch: -0.06,
       },
       {
         id: 'flip_notebook',
@@ -93,7 +93,7 @@ export const INTERIORS = {
       { id: 'girls_dorm', label: '女生公寓入口', x: 22.5, z: 68.0, radius: 6.5, returnX: 20.8, returnZ: 68.0, returnYaw: -Math.PI * 0.5 },
     ],
     bounds: { minX: -2.02, maxX: 2.02, minZ: -3.05, maxZ: 3.45, ceilY: 2.95 },
-    spawn: { x: 0.0, z: 2.95, yaw: Math.PI, pitch: -0.05 }, // 从南门走进中间走道，面向床铺与阳台窗
+    spawn: { x: 0.0, z: 3.03, yaw: Math.PI, pitch: -0.12 }, // 从南门走进中间走道，面向床铺与阳台窗
     exitZone: { minX: -0.82, maxX: 0.82, minZ: 3.10, maxZ: 3.85, label: '寝室门口 · 返回宿舍楼外' },
     getFloorY() { return 0; },
     colliders: [
@@ -120,7 +120,7 @@ export const INTERIORS = {
         seatPos: { x: -0.96, y: 0.0, z: -0.25 },
         seatEyeY: 1.16,
         seatYaw: Math.PI * 0.42, // 面向东偏南(+X,+Z)望向对面床铺、储物柜与行李箱
-        seatPitch: -0.04,
+        seatPitch: -0.14,
         standPos: { x: -0.45, z: -0.25, yaw: Math.PI },
       },
       {
@@ -138,11 +138,11 @@ export const INTERIORS = {
       },
       {
         id: 'look_balcony',
-        label: '🪟 去洗漱阳台看窗外',
+        label: '🪟 阳台开窗看校园', activeLabel: '关上阳台窗',
         x: 0.0, z: -2.65, radius: 2.4,
-        focusPos: { x: 0.0, z: -2.75 },
+        focusPos: { x: -0.49, z: -1.88 },
         focusYaw: Math.PI, // 面朝北(-Z)看窗外与彩色漱口杯
-        focusPitch: 0.0,
+        focusPitch: -0.12,
       },
     ],
     photoRefs: [
@@ -163,7 +163,7 @@ export const INTERIORS = {
       { id: 'canteen_west', label: '一食堂入口', x: -25.2, z: -59.5, radius: 7.2, returnX: -25.2, returnZ: -56.5, returnYaw: 0.0 },
     ],
     bounds: { minX: -7.25, maxX: 7.25, minZ: -5.95, maxZ: 8.20, ceilY: 3.90 },
-    spawn: { x: 0.0, z: 7.45, yaw: Math.PI, pitch: -0.04 }, // 从南门步入中央主过道，直望满场宝蓝餐桌与北端打饭窗口
+    spawn: { x: 0.0, z: 7.56, yaw: Math.PI, pitch: -0.10 }, // 从南门步入中央主过道，直望满场宝蓝餐桌与北端打饭窗口
     exitZone: { minX: -1.80, maxX: 1.80, minZ: 7.75, maxZ: 8.80, label: '食堂大门 · 走出老食堂' },
     getFloorY() { return 0; },
     colliders: [
@@ -205,7 +205,7 @@ export const INTERIORS = {
         seatPos: { x: 3.55, y: 0.0, z: 0.92 },
         seatEyeY: 1.18,
         seatYaw: Math.PI, // 面朝桌面餐盘
-        seatPitch: -0.14,
+        seatPitch: -0.46,
         standPos: { x: 2.15, z: 0.35, yaw: Math.PI * 0.5 },
       },
       { id: 'canteen_return', label: '♻️ 到回收处归还餐盘', x: 5.60, z: 6.80, radius: 3.4 },
@@ -230,7 +230,7 @@ export const INTERIORS = {
     ],
     // 严格限制在北侧顾客区（z <= -0.02），绝不允许穿入 z > 0.05 的营业员区！
     bounds: { minX: -3.30, maxX: 3.30, minZ: -2.35, maxZ: 2.30, ceilY: 2.86 },
-    spawn: { x: 0.0, z: -1.85, yaw: 0.0, pitch: -0.04 }, // 从北侧敞开卷帘门走进，正面迎向木纹柜台、阿姨与三排货架
+    spawn: { x: 0.0, z: -1.98, yaw: 0.0, pitch: -0.18 }, // 从北侧敞开卷帘门走进，正面迎向木纹柜台、阿姨与三排货架
     exitZone: { minX: -1.65, maxX: 1.65, minZ: -2.60, maxZ: -2.02, label: '卷帘门口 · 拿着商品回校园' },
     getFloorY() { return 0; },
     colliders: [
@@ -262,7 +262,7 @@ export const INTERIORS = {
       { id: 'hall_east', label: '音乐厅大门', x: 10.6, z: 113.0, radius: 7.2, returnX: 12.2, returnZ: 113.0, returnYaw: Math.PI * 0.5 },
     ],
     bounds: { minX: -7.25, maxX: 7.25, minZ: -7.20, maxZ: 9.25, ceilY: 6.65 },
-    spawn: { x: 0.0, z: 6.95, yaw: Math.PI, pitch: -0.03 }, // 从中央阶梯过道一览米黄排椅、枣红大幕布与主舞台
+    spawn: { x: 0.0, z: 8.3, yaw: Math.PI, pitch: -0.07 }, // 从中央阶梯过道一览米黄排椅、枣红大幕布与主舞台
     exitZone: { minX: -1.35, maxX: 1.35, minZ: 8.65, maxZ: 9.65, label: '音乐厅正门 · 回到音乐厅花园' },
     // 精确地板高程：观众席平缓阶梯 + 台前 4 级登台台阶 + 抬高 0.84m 主舞台（彻底平滑零卡脚）
     getFloorY(x, z) {

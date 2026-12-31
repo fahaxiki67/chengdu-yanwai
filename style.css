@@ -8252,3 +8252,35 @@ body[data-theme="dark"] .cmp-sbs-imgbox { background: #1C2026; }
 @media (max-width: 720px) {
   .gap-board, .story-grid { grid-template-columns: 1fr; }
 }
+
+/* 84 preview · the indoor HUD owns the stage while outdoor simulation is paused */
+body.in-interior #stage #walkJoystick {bottom: 78px;}
+body.in-interior #stage #walkToast {
+  top: auto; bottom: 82px; z-index: 55; pointer-events:none;
+  width: max-content; max-width: min(460px, 68%); white-space: normal;
+  text-align:center; background:#142e29eb; border-radius:12px; line-height:1.5;
+}
+body.in-interior #stage #walkShopPanel {z-index:49;top:54px;max-height:calc(100% - 126px)}
+body.in-interior #shopMemoryCard,body.in-interior #walkDock,
+body.in-interior #globalMapBtn,body.in-interior #pinsLayer,
+body.in-interior #walkMinimapBox,body.in-interior #walkSprintChip {display:none !important}
+.interior-action-row { scrollbar-width: thin; scrollbar-color:#8b9e8a #f0eadf; }
+@media(max-width:720px){
+  .interior-action-row::-webkit-scrollbar {display:block;height:4px}
+  .interior-action-row::-webkit-scrollbar-thumb {background:#8b9e8a;border-radius:4px}
+  .interior-action-row {scrollbar-width:thin; max-width:100%;padding:5px;}
+  .interior-act-btn {min-height:36px;}
+  .interior-top-bar {gap:5px}
+  .interior-btn {min-height:32px}
+  body.in-interior #stage #walkToast {left:auto;right:10px;transform:none;bottom:76px;font-size:11px}
+}
+
+#roomTools,body.in-interior .campus-toolbar > :not(#roomTools) {display:none !important}
+body.in-interior #roomTools {display:flex !important;gap:6px;align-items:center;width:100%;min-height:36px}
+#roomTools button {flex:none;font-size:12px;padding:6px 10px;min-height:32px}
+#roomTools small {font-size:11px;color:var(--muted);display:none}
+#roomTools [aria-pressed="true"] {background:#26564a;color:white}
+@media(max-width:720px){
+  #roomTools small {display:block;margin-left:auto;line-height:1.3;max-width:8em;text-align:right}
+  #roomTools button {padding:6px 8px;}
+}
