@@ -1,10 +1,10 @@
 // 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=82';
-import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=82';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=83';
+import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=83';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './building-lod.js?v=82';
+import { installBuildingLOD } from './building-lod.js?v=83';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -12,31 +12,31 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=82';
-import { YanwaiParkourSystem } from './parkour.js?v=82';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=82';
-import { YanwaiCampusShopSystem } from './campus-shop.js?v=82';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=82';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=82';
+} from './people.js?v=83';
+import { YanwaiParkourSystem } from './parkour.js?v=83';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=83';
+import { YanwaiCampusShopSystem } from './campus-shop.js?v=83';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=83';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=83';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './surroundings.js?v=82';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=82';
-import { YanwaiMemoryRoutesController } from './memory-routes.js?v=82';
-import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=82';
-import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=82';
-import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=82';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=82';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=82';
-import { DIGIMON_PAIRS } from './digimon-cast.js?v=82';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=82';
+} from './surroundings.js?v=83';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=83';
+import { YanwaiMemoryRoutesController } from './memory-routes.js?v=83';
+import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=83';
+import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=83';
+import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=83';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=83';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=83';
+import { DIGIMON_PAIRS } from './digimon-cast.js?v=83';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=83';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=82';
+} from './photo-meta.js?v=83';
 
 export function mountCampus3D(ctx) {
   const {
@@ -9304,6 +9304,7 @@ function setWalk(on, spotKey = null, opts = {}) {
     walkJump.y = 0; walkJump.vy = 0; walkJump.count = 0; walkJump.flip = 0; walkJump.landSquash = 0;
     updateJumpDotsUI();
     walkAnim.move = 0; walkAnim.run = 0; walkAnim.air = 0;
+    if (!walkOn && campusAudio?.stopMovement) campusAudio.stopMovement();
     if (parkourSys) parkourSys.setVisible(false);
     clearTimeout(pkCollectNoticeTimer);
     clearTimeout(shopCoinTipTimer);
@@ -10444,7 +10445,8 @@ function animate(now) {
   if (!isCampusRenderNeeded()) {
     _loopRunning = false;
     lastNow = now;
-    campusAudio.update({ nowMs: now, weatherMode, simMin, isCampusActive: false });
+    campusAudio.stopMovement?.();
+    campusAudio.update({ nowMs: now, weatherMode, simMin, simDay, isOldEra, isCampusActive: false });
     return;
   }
   _loopRunning = true;
@@ -10452,12 +10454,23 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
   if (interiorCtrl && interiorCtrl.isActive()) {
     interiorCtrl.update(dt, { walkKeys, walkJoy });
+    const intSt = interiorCtrl.getState?.();
+    campusAudio.update({
+      nowMs: now, weatherMode, simMin, simDay, isOldEra,
+      camX: camera.position.x, camZ: camera.position.z, camYaw: walkYaw,
+      isCampusActive: true, interiorId: intSt?.id || null,
+    });
     if ($('#view-campus').classList.contains('active')) {
       renderer.render(interiorCtrl.getActiveScene(), camera);
     }
     return;
   }
-  campusAudio.update({ nowMs: now, weatherMode, simMin, camX: camera.position.x, camZ: camera.position.z, isCampusActive: true });
+  campusAudio.update({
+    nowMs: now, weatherMode, simMin, simDay, isOldEra,
+    camX: camera.position.x, camZ: camera.position.z,
+    camYaw: walkOn ? walkYaw : Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
+    isCampusActive: true, interiorId: null,
+  });
   const dtSim = paused ? 0 : dt * speedMult;
   animMs += dtSim * 1000;
   const indoor = indoorAt(simMin);
@@ -12033,6 +12046,18 @@ function animate(now) {
     const kAnim = 1 - Math.exp(-dt * 14);
     const isMovingNow = movedDist > 0.003;
     const inAirNow = walkJump.y > 0.05;
+    if (campusAudio && typeof campusAudio.syncMovement === 'function') {
+      const approxSpeed = dt > 0.0001 ? (movedDist / dt) : 0;
+      const onStairsNow = Math.abs(lift) > 0.04 && Math.abs(lift) < 0.36;
+      const routeProp = memoryRoutes?.getDebugState?.()?.prop || null;
+      campusAudio.syncMovement({
+        moving: isMovingNow && !inAirNow,
+        speed: approxSpeed,
+        dt,
+        onStairs: onStairsNow,
+        pullingSuitcase: routeProp === 'suitcase',
+      });
+    }
     walkAnim.move += (Number(isMovingNow) - walkAnim.move) * kAnim;
     walkAnim.air += (Number(inAirNow) - walkAnim.air) * (1 - Math.exp(-dt * 24));
     walkAnim.run += (Number(isMovingNow && isSprint2x && !inAirNow) - walkAnim.run) * kAnim;
@@ -12548,7 +12573,7 @@ let interiorLoadPromise = null;
 async function ensureInteriorController() {
   if (interiorCtrl) return interiorCtrl;
   if (!interiorLoadPromise) {
-    interiorLoadPromise = import('./campus-interiors.js?v=82').then(({ YanwaiInteriorController }) => {
+    interiorLoadPromise = import('./campus-interiors.js?v=83').then(({ YanwaiInteriorController }) => {
       interiorCtrl = new YanwaiInteriorController({
         renderer,
         camera,
@@ -13141,22 +13166,55 @@ window.__yanwaiDebug = {
     }, stepMs);
   }
 
+  let bgmVolScale = campusAudio?.getState?.()?.bgmVol ?? 0.8;
+  bgmMuted = Boolean(campusAudio?.getState?.()?.allMuted);
+  if (bgmMuted) {
+    bgmUserPaused = true;
+    bgmAudio.muted = true;
+  }
+
+  function scaledTrackVol(tr) {
+    return Math.max(0, Math.min(1, (tr?.vol ?? 0.18) * bgmVolScale));
+  }
+
+  if (campusAudio && typeof campusAudio.onBgmPrefChange === 'function') {
+    campusAudio.onBgmPrefChange(({ bgmVol, allMuted }) => {
+      bgmVolScale = Number.isFinite(bgmVol) ? bgmVol : 0.8;
+      const wantMute = Boolean(allMuted);
+      if (wantMute !== bgmMuted) {
+        bgmMuted = wantMute;
+        bgmAudio.muted = bgmMuted;
+        if (bgmMuted) {
+          bgmUserPaused = true;
+          if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+          if (bgmPlaying) { bgmAudio.pause(); bgmPlaying = false; }
+        }
+      }
+      if (bgmPlaying && !bgmMuted) {
+        bgmAudio.volume = scaledTrackVol(BGM_TRACKS[bgmIdx]);
+      }
+      updateBgmUI();
+    });
+  }
+
   function playTrack(idx, autoFade = true) {
+    if (bgmMuted) return;
     bgmIdx = (idx + BGM_TRACKS.length) % BGM_TRACKS.length;
     updateBgmUI();
     const tr = BGM_TRACKS[bgmIdx];
+    const targetVol = scaledTrackVol(tr);
     if (!bgmAudio.src.endsWith(tr.src.replace('./', ''))) {
       bgmAudio.src = tr.src;
     }
     bgmAudio.muted = bgmMuted;
-    bgmAudio.volume = autoFade ? 0.01 : tr.vol;
+    bgmAudio.volume = autoFade ? 0.01 : targetVol;
     const p = bgmAudio.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
         bgmPlaying = true;
         bgmAutoBlocked = false;
         updateBgmUI();
-        if (autoFade) fadeVolumeTo(tr.vol, 1500);
+        if (autoFade) fadeVolumeTo(targetVol, 1500);
       }).catch(() => {
         bgmPlaying = false;
         bgmAutoBlocked = true;
@@ -13166,7 +13224,7 @@ window.__yanwaiDebug = {
       bgmPlaying = true;
       bgmAutoBlocked = false;
       updateBgmUI();
-      if (autoFade) fadeVolumeTo(tr.vol, 1500);
+      if (autoFade) fadeVolumeTo(targetVol, 1500);
     }
   }
 
@@ -13194,9 +13252,10 @@ window.__yanwaiDebug = {
   if (btnMute) {
     btnMute.addEventListener('click', (e) => {
       e.stopPropagation();
-      bgmMuted = !bgmMuted;
+      const nextMute = !bgmMuted;
+      bgmMuted = nextMute;
       bgmAudio.muted = bgmMuted;
-      campusAudio.setMuted(bgmMuted);
+      campusAudio.setAllMuted ? campusAudio.setAllMuted(bgmMuted) : campusAudio.setMuted(bgmMuted);
       if (bgmMuted) {
         bgmUserPaused = true;
         if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
@@ -13222,9 +13281,9 @@ window.__yanwaiDebug = {
   window.__yanwaiBgmMuted = () => bgmMuted || bgmUserPaused || !bgmPlaying;
   window.__yanwaiSoundMuted = () => bgmMuted;
   function tryAutoStart(e) {
+    if (bgmMuted) return; // 红线：全部静音严格锁定，绝不因后续点击页面重新拉响！
     if (thunderAudioCtx && thunderAudioCtx.state === 'suspended') { try { thunderAudioCtx.resume(); } catch {} }
     campusAudio.unlock();
-    campusAudio.setMuted(bgmMuted);
     if (bgmUserPaused || bgmMuted || bgmPlaying) return;
     if (e && e.target && e.target.closest && e.target.closest('#bgmBar')) return;
     playTrack(bgmIdx, true);

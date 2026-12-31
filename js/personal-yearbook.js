@@ -8,12 +8,12 @@ import {
   suggestRangeForStage,
   buildPersonalYearbookData,
   buildSchoolbookShareParams,
-} from './yearbook-matcher.js?v=82';
+} from './yearbook-matcher.js?v=83';
 import {
   CARD_TEMPLATES,
   CARD_SIZES,
   renderPersonalMemoryCard,
-} from './yearbook-card.js?v=82';
+} from './yearbook-card.js?v=83';
 
 const STORAGE_KEY = 'yanwai_schoolbook_profile_v1';
 

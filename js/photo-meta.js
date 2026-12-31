@@ -373,7 +373,7 @@ export const CLASSIC_MEMORIES = [
 let metaMap = new Map();
 let metaReady = false;
 
-export async function loadPhotoMeta(url = 'photo-meta.json?v=82') {
+export async function loadPhotoMeta(url = 'photo-meta.json?v=83') {
   try {
     const res = await fetch(url);
     if (!res.ok) return false;

@@ -8,7 +8,7 @@ import {
   isValidCompareSource,
   resolveComparePairGrade,
   resolveCompareCamera,
-} from './compare-data.js?v=82';
+} from './compare-data.js?v=83';
 
 const MAX_3D_CACHE = 8;
 

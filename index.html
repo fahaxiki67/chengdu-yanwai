@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=82" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=82" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=82">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=83" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=83" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=83">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -94,10 +94,41 @@
           <button type="button" id="btnModeOverview" class="mode-btn" data-mode="overview" aria-pressed="false" title="高空全景俯瞰盐外，自由旋转平移缩放并点击建筑看老照片">校园全景</button>
         </nav>
       </div>
-      <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐控制">
+      <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐与校园声景控制">
         <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">▶ <span class="bgm-play-prefix">播放 · </span><span id="bgmTrackName">水边的阿狄丽娜</span></button>
-        <button id="bgmMute" type="button" class="bgm-mute" title="一键静音或恢复声音（同步静音雷声）" aria-label="静音开关">🔇 <span class="bgm-mute-txt">静音</span></button>
+        <button id="bgmMute" type="button" class="bgm-mute" title="一键全部静音或恢复声音（严格锁定防复响）" aria-label="全部静音开关">🔇 <span class="bgm-mute-txt">静音</span></button>
         <button id="bgmNext" type="button" class="bgm-next" title="切换下一首轻音乐" aria-label="切换下一首">⏭</button>
+        <button id="audioPanelToggle" type="button" class="bgm-next audio-panel-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="audioControlPanel" title="展开校园原声与三轨音量控制">🎚</button>
+        <div id="audioControlPanel" class="audio-panel" hidden role="dialog" aria-label="声音与校园空间声景设置">
+          <div class="audio-panel-head">
+            <strong>校园声音与声景设置</strong>
+            <button id="audioPanelClose" type="button" class="audio-panel-close" aria-label="关闭声音面板">✕</button>
+          </div>
+          <p class="audio-panel-notice">模拟校园声景（纯原创程序化合成，无真实盐外校铃）</p>
+          <div class="audio-panel-row">
+            <span>校园原声（14 区域环境音与动作音效）</span>
+            <button id="audioAmbientToggle" type="button" class="audio-switch" aria-pressed="false">关（默认）</button>
+          </div>
+          <label class="audio-slider-row">
+            <span>背景音乐音量</span>
+            <input id="audioBgmVol" type="range" min="0" max="100" value="80">
+            <em id="audioBgmVolTxt">80%</em>
+          </label>
+          <label class="audio-slider-row">
+            <span>环境声音量</span>
+            <input id="audioAmbientVol" type="range" min="0" max="100" value="72">
+            <em id="audioAmbientVolTxt">72%</em>
+          </label>
+          <label class="audio-slider-row">
+            <span>互动音效音量</span>
+            <input id="audioSfxVol" type="range" min="0" max="100" value="82">
+            <em id="audioSfxVolTxt">82%</em>
+          </label>
+          <div class="audio-panel-foot">
+            <span id="audioZoneStatus" class="audio-zone-status">当前区域：待进入校园</span>
+            <button id="audioAllMuteBtn" type="button" class="audio-allmute-btn" aria-pressed="false">🔇 全部静音</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="campus-frame">
@@ -682,6 +713,9 @@
       <p id="compareTip" class="compare-tip">正在加载 12 处校园重点地标今昔穿越对照台…</p>
     </div>
 
+    <!-- v83：一起补全盐外的记忆（实盘缺口清单 ＋ 经审核校友记忆故事区） -->
+    <div id="alumniStoriesSection" class="alumni-stories-section"></div>
+
     <div class="hist-subhead">
       <h3>老校与地标旧影精选</h3>
       <span>点击任意照片看大图</span>
@@ -854,7 +888,10 @@
   <div id="drawerGrid" class="drawer-grid"></div>
   <button id="drawerMore" class="btn-more">加载更多</button>
   <div class="drawer-foot">
-    <a class="drawer-submit" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">有这里的校园老照片？点此补图 / 投稿 →</a>
+    <div class="drawer-contrib-row">
+      <button id="drawerRememberBtn" type="button" class="drawer-remember-btn">📝 我记得这里</button>
+      <a class="drawer-submit" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">📷 补充这里的老照片 →</a>
+    </div>
   </div>
 </aside>
 
@@ -1091,7 +1128,7 @@
 </dialog>
 
 <footer class="site-footer">
-  <p class="footer-motto">校友公益留念 · 非学校官网 · 严禁商用 · 图文/3D 建模参考及音乐版权归校方与原作者所有 · <button id="footerContributeBtn" type="button" class="footer-btn-link">补图建校</button> · <button id="footerDisclaimerBtn" type="button" class="footer-btn-link">免责与联系站长</button></p>
+  <p class="footer-motto">校友公益留念 · 非学校官网 · 严禁商用 · 图文/3D 建模参考及音乐版权归校方与原作者所有 · <button id="footerContributeBtn" type="button" class="footer-btn-link">一起补全记忆</button> · <button id="footerCorrectionBtn" type="button" class="footer-btn-link">信息更正与撤下申请</button> · <button id="footerDisclaimerBtn" type="button" class="footer-btn-link">免责与联系站长</button></p>
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
@@ -1151,11 +1188,13 @@
         <button id="sheetSnapBtn" type="button" class="sheet-chip warm">📷 拍照 / 明信片</button>
         <button id="sheetResetBtn" type="button" class="sheet-chip">↩ 视角归位</button>
         <button id="sheetQualityBtn" type="button" class="sheet-chip">画质：自动</button>
+        <button id="sheetAmbientBtn" type="button" class="sheet-chip" title="模拟校园声景（纯原创程序化合成）">校园原声：关</button>
+        <button id="sheetAllMuteBtn" type="button" class="sheet-chip">🔇 全部静音：关</button>
       </div>
     </section>
   </div>
 </aside>
 
-<script type="module" src="app.js?v=82"></script>
+<script type="module" src="app.js?v=83"></script>
 </body>
 </html>

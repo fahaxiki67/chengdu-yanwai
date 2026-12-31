@@ -142,6 +142,18 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
     if (qSrc && sheetQ) {
       sheetQ.textContent = qSrc.textContent.trim() || '画质：自动';
     }
+    // 7) v83 校园空间声景与全部静音同步
+    const audioSt = window.__yanwaiAudio?.getState?.();
+    const sAmb = document.getElementById('sheetAmbientBtn');
+    const sMute = document.getElementById('sheetAllMuteBtn');
+    if (audioSt && sAmb) {
+      sAmb.textContent = audioSt.ambientEnabled ? '校园原声：开' : '校园原声：关';
+      sAmb.classList.toggle('active', Boolean(audioSt.ambientEnabled));
+    }
+    if (audioSt && sMute) {
+      sMute.textContent = audioSt.allMuted ? '🔇 全部静音：已锁定' : '🔇 全部静音：关';
+      sMute.classList.toggle('active', Boolean(audioSt.allMuted));
+    }
   }
 
   function open() {
@@ -278,6 +290,26 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
       await ensureReady();
       document.getElementById('qualityBtn')?.click();
       setTimeout(syncState, 50);
+    });
+  }
+
+  // v83 校园原声与全部静音抽屉按钮
+  const sheetAmb = document.getElementById('sheetAmbientBtn');
+  if (sheetAmb) {
+    sheetAmb.addEventListener('click', () => {
+      const cur = Boolean(window.__yanwaiAudio?.getState?.()?.ambientEnabled);
+      window.__yanwaiAudio?.setAmbientEnabled?.(!cur);
+      window.__yanwaiSyncAudioUI?.();
+      setTimeout(syncState, 40);
+    });
+  }
+  const sheetAllMute = document.getElementById('sheetAllMuteBtn');
+  if (sheetAllMute) {
+    sheetAllMute.addEventListener('click', () => {
+      const cur = Boolean(window.__yanwaiAudio?.getState?.()?.allMuted);
+      window.__yanwaiAudio?.setAllMuted?.(!cur);
+      window.__yanwaiSyncAudioUI?.();
+      setTimeout(syncState, 40);
     });
   }
 

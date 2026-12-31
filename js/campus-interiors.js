@@ -11,14 +11,14 @@ import {
   INTERIOR_LIST,
   getInteriorConfig,
   isInteriorPosBlocked,
-} from './interior-data.js?v=82';
-import { SHOP_ITEMS } from './campus-shop-data.js?v=82';
+} from './interior-data.js?v=83';
+import { SHOP_ITEMS } from './campus-shop-data.js?v=83';
 
 let gltfLoaderPromise = null;
 const interiorGlbBufferCache = new Map(); // 最多缓存 5 处轻量室内 GLB 原始二进制（总计约 135.6 KB），避免重复拉网，退出仍 100% 释放 WebGL 几何与材质
 function getInteriorGltfLoader() {
   if (!gltfLoaderPromise) {
-    const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=82', import.meta.url).href;
+    const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=83', import.meta.url).href;
     gltfLoaderPromise = import(loaderUrl).then((m) => new m.GLTFLoader());
   }
   return gltfLoaderPromise;
@@ -1198,6 +1198,8 @@ export class YanwaiInteriorController {
 
     // === 1. 老教室互动 ===
     if (actId === 'sit_seat') {
+      window.__yanwaiAudio?.playAction?.('chair');
+      window.__yanwaiAudio?.playAction?.('sit');
       const r = this._toggleSeat(act);
       toast(r.seated ? '💺 坐回靠过道的木课桌前，讲台和黑板就在正前方。' : '🧍 从课桌旁起身，回到教室过道。');
       return r;
@@ -1213,6 +1215,7 @@ export class YanwaiInteriorController {
       return { ok: true, action: actId };
     }
     if (actId === 'flip_notebook') {
+      window.__yanwaiAudio?.playAction?.('flip_book');
       this.openModal('📖 桌上的旧作业本与课堂回忆', `
         <div class="int-notebook-page">
           <div class="int-nb-head"><span>成都市盐道街中学外语学校 · 作业本（回忆示意）</span><span>第 12 页</span></div>
@@ -1254,17 +1257,20 @@ export class YanwaiInteriorController {
 
     // === 2. 学生寝室互动 ===
     if (actId === 'toggle_locker') {
+      window.__yanwaiAudio?.playAction?.('cabinet');
       this.roomState.dormLockerOpen = !this.roomState.dormLockerOpen;
       this._renderHUD();
       toast(this.roomState.dormLockerOpen ? '🚪 拉开了浅灰储物柜，里面整整齐齐叠着蓝白校服。' : '🚪 轻轻关上了储物柜门。');
       return { ok: true, lockerOpen: this.roomState.dormLockerOpen };
     }
     if (actId === 'sit_bed') {
+      window.__yanwaiAudio?.playAction?.('sit');
       const r = this._toggleSeat(act);
       toast(r.seated ? '🛏️ 在下铺床边坐下歇了口气，看看熟悉的铁艺架床和蓝窗帘。' : '🧍 从床边起身站回寝室走道。');
       return r;
     }
     if (actId === 'toggle_suitcase') {
+      window.__yanwaiAudio?.playAction?.('luggage');
       this.roomState.dormSuitcaseTaken = !this.roomState.dormSuitcaseTaken;
       this._applyRoomVisualStates();
       this._renderHUD();
@@ -1305,6 +1311,7 @@ export class YanwaiInteriorController {
       return { ok: true, step: this.roomState.canteenStep };
     }
     if (actId === 'canteen_tray') {
+      window.__yanwaiAudio?.playAction?.('tray');
       this.seatedId = null; this.seatedInfo = null;
       this.pos.set(-5.30, 0, -4.60);
       this.yaw = this.yawTarget = Math.PI * 0.65;
@@ -1344,6 +1351,7 @@ export class YanwaiInteriorController {
       return { ok: true, step: this.roomState.canteenStep };
     }
     if (actId === 'canteen_eat') {
+      window.__yanwaiAudio?.playAction?.('sit');
       if (this.roomState.canteenStep < 3) this.roomState.canteenStep = 3;
       const r = this._toggleSeat(act);
       if (r.seated) {
@@ -1359,6 +1367,7 @@ export class YanwaiInteriorController {
       return { ok: true, seated: r.seated, step: this.roomState.canteenStep };
     }
     if (actId === 'canteen_return') {
+      window.__yanwaiAudio?.playAction?.('tray');
       this.seatedId = null; this.seatedInfo = null;
       this.pos.set(5.55, 0, 6.75);
       this.yaw = this.yawTarget = Math.PI * 0.5; // 面向东(+X)餐具回收台
@@ -1413,6 +1422,7 @@ export class YanwaiInteriorController {
       return { ok: true, action: actId };
     }
     if (actId === 'shop_freezer') {
+      window.__yanwaiAudio?.playAction?.('freezer');
       this.pos.set(-1.62, 0, -1.10);
       this.yaw = this.yawTarget = -Math.PI * 0.5; // 面向西(-X)正视白色卧式玻璃冰柜与冰棍盒
       this.pitch = this.pitchTarget = -0.32;
@@ -1430,6 +1440,7 @@ export class YanwaiInteriorController {
         `);
         this.modalEl.querySelectorAll('[data-pick-pop]').forEach((b) => {
           b.addEventListener('click', () => {
+            window.__yanwaiAudio?.playAction?.('wrapper');
             const p = b.dataset.pickPop;
             this.roomState.shopPickedItem = p;
             this._applyRoomVisualStates();

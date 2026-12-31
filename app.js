@@ -1,7 +1,7 @@
 // 成都盐外 · 时光影集主入口（v78 轻量化按需加载版）
 // 纯相册/搜索/按年份/按地点/校史/同学回忆入口不提前下载 Three.js 与 3D 校园引擎。
-import { createAlumniWallController } from './js/alumni-wall.js?v=82';
-import { openContributeModal } from './js/contribute.js?v=82';
+import { createAlumniWallController } from './js/alumni-wall.js?v=83';
+import { openContributeModal } from './js/contribute.js?v=83';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
@@ -11,9 +11,9 @@ import {
   getPhotosForUnifiedLandmark,
   getPhoto3DTarget,
   formatPhotoEvidenceNote,
-} from './js/photo-meta.js?v=82';
-import { createCampusAudioSystem } from './js/campus-audio.js?v=82';
-import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=82';
+} from './js/photo-meta.js?v=83';
+import { createCampusAudioSystem } from './js/campus-audio.js?v=83';
+import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=83';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +48,7 @@ let schoolbookOriginSnapshot = null;
 async function ensurePersonalYearbook() {
   if (schoolbookCtrl) return schoolbookCtrl;
   if (schoolbookPromise) return schoolbookPromise;
-  schoolbookPromise = import('./js/personal-yearbook.js?v=82').then((mod) => {
+  schoolbookPromise = import('./js/personal-yearbook.js?v=83').then((mod) => {
     schoolbookCtrl = mod.createPersonalYearbookController({
       $, getPhotos: () => PHOTOS, showView, openGallery, openLightbox, openSiteContribute,
       commitRouteUrl, makeCleanRouteSearch, ensureCampusInitialized,
@@ -139,6 +139,7 @@ function ensureViewBuilt(name) {
   }
   if (name === 'history') {
     ensureCompareViewer();
+    ensureAlumniStories();
   }
   if (!PHOTOS.length) return;
   if (name === 'timeline' && !timelineBuilt) { timelineBuilt = true; buildTimeline(); }
@@ -146,10 +147,19 @@ function ensureViewBuilt(name) {
   else if (name === 'history' && !historyBuilt) { historyBuilt = true; buildHistoryGallery(); }
 }
 
+let alumniStoriesLoaded = false;
+function ensureAlumniStories() {
+  if (alumniStoriesLoaded) return;
+  alumniStoriesLoaded = true;
+  import('./js/alumni-stories.js?v=83').then(({ renderAlumniStoriesSection }) => {
+    renderAlumniStoriesSection({ openSiteContribute });
+  }).catch(() => { alumniStoriesLoaded = false; });
+}
+
 let compareViewerPromise = null;
 function ensureCompareViewer() {
   if (compareViewerPromise) return compareViewerPromise;
-  compareViewerPromise = import('./js/compare-viewer.js?v=82').then(({ initCompareViewer }) => initCompareViewer({
+  compareViewerPromise = import('./js/compare-viewer.js?v=83').then(({ initCompareViewer }) => initCompareViewer({
     getPhotos: () => PHOTOS,
     getActiveViewName,
     ensureCampusInitialized,
@@ -205,7 +215,13 @@ window.__yanwaiOpenCompare = async (opts = {}) => {
   if (drawerSubmit) {
     drawerSubmit.addEventListener('click', (e) => {
       e.preventDefault();
-      openSiteContribute({ preset: inferContributePreset($('#drawerTitle')?.textContent), tab: 'model' });
+      openSiteContribute({ place: $('#drawerTitle')?.textContent, preset: inferContributePreset($('#drawerTitle')?.textContent), template: 'old_photo', tab: 'model' });
+    });
+  }
+  const drawerRemember = $('#drawerRememberBtn');
+  if (drawerRemember) {
+    drawerRemember.addEventListener('click', () => {
+      openSiteContribute({ place: $('#drawerTitle')?.textContent, template: 'story', tab: 'model' });
     });
   }
   const histSubmit = $('#historyContributeLink');
@@ -1702,8 +1718,8 @@ window.addEventListener('popstate', () => {
 });
 
 Promise.all([
-  fetch('data.json?v=82').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-  loadPhotoMeta('photo-meta.json?v=82'),
+  fetch('data.json?v=83').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+  loadPhotoMeta('photo-meta.json?v=83'),
 ]).then(([data]) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   photosLoaded = true;
@@ -1744,7 +1760,7 @@ function showWebglFallbackUI(err) {
   card.querySelector('#fbRetry3d')?.addEventListener('click', () => location.reload());
   const routeParam = new URLSearchParams(location.search).get('route');
   if (routeParam) {
-    import('./js/memory-route-ui.js?v=82').then(({ renderRouteTextFallback }) => {
+    import('./js/memory-route-ui.js?v=83').then(({ renderRouteTextFallback }) => {
       renderRouteTextFallback(card, routeParam);
     }).catch(() => {});
   }
@@ -1768,6 +1784,91 @@ function showWebglFallbackUI(err) {
   if (dModal) dModal.addEventListener('click', (e) => { if (e.target === dModal) setDisclaimerOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dModal?.classList.contains('open')) setDisclaimerOpen(false); });
   if ($('#footerContributeBtn')) $('#footerContributeBtn').addEventListener('click', () => openSiteContribute({ tab: 'model' }));
+  if ($('#footerCorrectionBtn')) $('#footerCorrectionBtn').addEventListener('click', () => openSiteContribute({ correction: true, tab: 'model' }));
+
+  // v83：声音与校园空间声景控制浮层（独立开关、三轨音量、全部静音锁定）
+  {
+    const toggleBtn = $('#audioPanelToggle');
+    const panel = $('#audioControlPanel');
+    const closeBtn = $('#audioPanelClose');
+    const ambBtn = $('#audioAmbientToggle');
+    const bgmSlider = $('#audioBgmVol');
+    const ambSlider = $('#audioAmbientVol');
+    const sfxSlider = $('#audioSfxVol');
+    const bgmTxt = $('#audioBgmVolTxt');
+    const ambTxt = $('#audioAmbientVolTxt');
+    const sfxTxt = $('#audioSfxVolTxt');
+    const zoneEl = $('#audioZoneStatus');
+    const allMuteBtn = $('#audioAllMuteBtn');
+
+    function syncAudioPanelUI() {
+      const st = campusAudio.getState();
+      if (ambBtn) {
+        ambBtn.textContent = st.ambientEnabled ? '开' : '关（默认）';
+        ambBtn.classList.toggle('active', st.ambientEnabled);
+        ambBtn.setAttribute('aria-pressed', String(st.ambientEnabled));
+      }
+      if (bgmSlider) bgmSlider.value = String(Math.round(st.bgmVol * 100));
+      if (ambSlider) ambSlider.value = String(Math.round(st.ambientVol * 100));
+      if (sfxSlider) sfxSlider.value = String(Math.round(st.sfxVol * 100));
+      if (bgmTxt) bgmTxt.textContent = `${Math.round(st.bgmVol * 100)}%`;
+      if (ambTxt) ambTxt.textContent = `${Math.round(st.ambientVol * 100)}%`;
+      if (sfxTxt) sfxTxt.textContent = `${Math.round(st.sfxVol * 100)}%`;
+      if (allMuteBtn) {
+        allMuteBtn.classList.toggle('muted', st.allMuted);
+        allMuteBtn.setAttribute('aria-pressed', String(st.allMuted));
+        allMuteBtn.textContent = st.allMuted ? '🔇 已全部静音（已锁定）' : '🔇 全部静音';
+      }
+      if (zoneEl) {
+        zoneEl.textContent = st.indoorId
+          ? `室内声景：${st.currentZoneName}（室外低通衰减）`
+          : `当前区域：${st.currentZoneName || '校园'}`;
+      }
+      const bMute = $('#bgmMute');
+      if (bMute) {
+        bMute.classList.toggle('muted', st.allMuted);
+        bMute.innerHTML = st.allMuted ? '🔇 <span class="bgm-mute-txt">已静音</span>' : '🔇 <span class="bgm-mute-txt">静音</span>';
+      }
+    }
+    window.__yanwaiSyncAudioUI = syncAudioPanelUI;
+
+    if (toggleBtn && panel) {
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = panel.hidden;
+        panel.hidden = !willOpen;
+        toggleBtn.setAttribute('aria-expanded', String(willOpen));
+        if (willOpen) syncAudioPanelUI();
+      });
+      closeBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        panel.hidden = true;
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (!panel.hidden && !panel.contains(e.target) && e.target !== toggleBtn) {
+          panel.hidden = true;
+          toggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    ambBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = campusAudio.getState().ambientEnabled;
+      campusAudio.setAmbientEnabled(!cur);
+      syncAudioPanelUI();
+    });
+    bgmSlider?.addEventListener('input', () => { campusAudio.setBgmVolume(Number(bgmSlider.value) / 100); syncAudioPanelUI(); });
+    ambSlider?.addEventListener('input', () => { campusAudio.setAmbientVolume(Number(ambSlider.value) / 100); syncAudioPanelUI(); });
+    sfxSlider?.addEventListener('input', () => { campusAudio.setSfxVolume(Number(sfxSlider.value) / 100); syncAudioPanelUI(); });
+    allMuteBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = campusAudio.getState().allMuted;
+      campusAudio.setAllMuted(!cur);
+      syncAudioPanelUI();
+    });
+    syncAudioPanelUI();
+  }
 }
 
 
@@ -1827,7 +1928,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=82');
+      const mod = await import('./js/campus-3d.js?v=83');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

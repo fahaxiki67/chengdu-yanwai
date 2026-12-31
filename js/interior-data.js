@@ -9,7 +9,7 @@ export const INTERIORS = {
     name: '老教室',
     fullName: '中学部代表性老教室',
     badge: '中学部 · 真实照片参考＋回忆示意',
-    glbUrl: '../assets/models/yw_interior_classroom.glb?v=82',
+    glbUrl: '../assets/models/yw_interior_classroom.glb?v=83',
     note: '黑板、投影幕布、鹅黄窗帘、日光灯与浅木灰绿课桌依据 2014–2015 盐外真实课堂照还原；板报与桌面旧本为回忆示意（不含未授权个人姓名与成绩）。',
     // 室外入口与安全返回点（中学部教学楼北门正对十字喷水池）
     outdoorEntrances: [
@@ -85,7 +85,7 @@ export const INTERIORS = {
     name: '学生寝室',
     fullName: '代表性学生寄宿寝室',
     badge: '学生公寓 · 2002–2015 实拍综合回忆示意',
-    glbUrl: '../assets/models/yw_interior_dorm.glb?v=82',
+    glbUrl: '../assets/models/yw_interior_dorm.glb?v=83',
     note: '综合 2002–2003 与 2015 宿舍内景/洗漱区实拍制作代表性寄宿寝室（上下铺、浅灰储物柜、蓝窗帘与大理石洗漱台）；床下行李与部分陈设为回忆示意。',
     // 男生宿舍与女生宿舍大门均可进入，退出精准返回各自入口楼前
     outdoorEntrances: [
@@ -157,7 +157,7 @@ export const INTERIORS = {
     name: '老食堂',
     fullName: '一食堂 · 学生就餐大厅',
     badge: '一食堂 · 2016–2019 实拍还原＋就餐流程',
-    glbUrl: '../assets/models/yw_interior_canteen.glb?v=82',
+    glbUrl: '../assets/models/yw_interior_canteen.glb?v=83',
     note: '纯白方柱大厅、白色三叶吊扇、宝蓝包边圆凳餐桌与五格不锈钢餐盘依据 2016/2019 食堂实拍还原；窗口菜品为常规校园回忆示意，非盐外当年真实固定菜单与价格。',
     outdoorEntrances: [
       { id: 'canteen_west', label: '一食堂入口', x: -25.2, z: -59.5, radius: 7.2, returnX: -25.2, returnZ: -56.5, returnYaw: 0.0 },
@@ -222,7 +222,7 @@ export const INTERIORS = {
     name: '校园小卖部',
     fullName: '昔日校园小卖部室内',
     badge: '北走廊旁朝向男生宿舍 · 实景格局＋回忆示意',
-    glbUrl: '../assets/models/yw_interior_shop.glb?v=82',
+    glbUrl: '../assets/models/yw_interior_shop.glb?v=83',
     note: '延续已校准位置（x=-29.4, z=-50.6）、朝北面向男生宿舍、蓝白彩钢与红白条纹雨棚格局；室内货架、冰柜、零食包装与柜台陈设为同年代回忆示意，严禁越过柜台进入营业员区。',
     outdoorEntrances: [
       { id: 'old_shop', label: '昔日校园小卖部（朝北面向男宿）', x: -29.4, z: -55.0, radius: 7.4, returnX: -29.4, returnZ: -56.4, returnYaw: 0.0, era: 'old' },
@@ -256,7 +256,7 @@ export const INTERIORS = {
     name: '音乐厅',
     fullName: '成都盐外 · 球顶音乐厅',
     badge: '音乐厅 · 2014–2022 实拍还原',
-    glbUrl: '../assets/models/yw_interior_hall.glb?v=82',
+    glbUrl: '../assets/models/yw_interior_hall.glb?v=83',
     note: '米黄黑框排椅、二层弧形看台与红字横梁、浅米黄吸音板侧墙、白色错层方格吊顶、枣红大幕布与灰银弧形台口依据 2014/2020/2022 盐外音乐厅实拍还原。',
     outdoorEntrances: [
       { id: 'hall_east', label: '音乐厅大门', x: 10.6, z: 113.0, radius: 7.2, returnX: 12.2, returnZ: 113.0, returnYaw: Math.PI * 0.5 },
