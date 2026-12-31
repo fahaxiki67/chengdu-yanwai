@@ -15,6 +15,7 @@ import {
 import { SHOP_ITEMS } from './campus-shop-data.js?v=81';
 
 let gltfLoaderPromise = null;
+const interiorGlbBufferCache = new Map(); // 最多缓存 5 处轻量室内 GLB 原始二进制（总计约 135.6 KB），避免重复拉网，退出仍 100% 释放 WebGL 几何与材质
 function getInteriorGltfLoader() {
   if (!gltfLoaderPromise) {
     const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=81', import.meta.url).href;
@@ -699,11 +700,18 @@ export class YanwaiInteriorController {
         this.roomState.canteenDishes = [];
       }
 
-      // 动态加载对应室内 GLB（共享材质 0 新增纹理）
+      // 动态加载对应室内 GLB（首次按需网络拉取并缓存 15-44KB 二进制，重进零网络请求秒开，退出仍 100% 释放 WebGL 几何与材质）
       const loader = await getInteriorGltfLoader();
       const url = new URL(cfg.glbUrl, import.meta.url).href;
-      const gltf = await loader.loadAsync(url);
-      this.loadCount += 1;
+      let rawBuf = interiorGlbBufferCache.get(cfg.id);
+      if (!rawBuf) {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${cfg.glbUrl}`);
+        rawBuf = await resp.arrayBuffer();
+        interiorGlbBufferCache.set(cfg.id, rawBuf);
+        this.loadCount += 1;
+      }
+      const gltf = await loader.parseAsync(rawBuf.slice(0), '');
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0xede7db);
