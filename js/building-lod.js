@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dressFacades } from './campus-light.js?v=78';
+import { dressFacades } from './campus-light.js?v=79';
 
 // 成都盐外 3D 校园 · 双年代 / 四季兼容型轻量化近景 LOD 引擎
 // 0 新增纹理：全局共享单位立方体、圆柱和拱券截面 + 1 份不透明 PBR 材质 + 1 份玻璃反光材质
@@ -8,7 +8,7 @@ import { dressFacades } from './campus-light.js?v=78';
 export const LOD_BUILDING_REGISTRY = [
   {
     id: 'yw_middle',
-    url: '../assets/models/yw_middle.glb?v=78',
+    url: '../assets/models/yw_middle.glb?v=79',
     era: 'both',
     x: -0.5, y: 0.55, z: 54.0,
     w: 26.4, d: 10.0, cxOff: 0, czOff: 0,
@@ -16,7 +16,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_primary',
-    url: '../assets/models/yw_primary.glb?v=78',
+    url: '../assets/models/yw_primary.glb?v=79',
     era: 'both',
     x: -29.0, y: 0.55, z: 17.5,
     w: 26.0, d: 52.0, cxOff: -6.0, czOff: -4.0,
@@ -24,7 +24,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_girls_dorm',
-    url: '../assets/models/yw_girls_dorm.glb?v=78',
+    url: '../assets/models/yw_girls_dorm.glb?v=79',
     era: 'both',
     x: 32.0, y: 0.55, z: 83.5,
     w: 24.0, d: 25.0, cxOff: 2.0, czOff: -8.0,
@@ -32,7 +32,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_admin',
-    url: '../assets/models/yw_admin.glb?v=78',
+    url: '../assets/models/yw_admin.glb?v=79',
     era: 'both',
     x: 36.0, y: 0.55, z: 42.0,
     w: 22.8, d: 25.4, cxOff: 0, czOff: 0,
@@ -40,7 +40,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_hall',
-    url: '../assets/models/yw_hall.glb?v=78',
+    url: '../assets/models/yw_hall.glb?v=79',
     era: 'both',
     x: 1.6, y: 0.55, z: 113.0,
     w: 16.5, d: 22.5, cxOff: 0, czOff: 0,
@@ -48,7 +48,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_gate_old',
-    url: '../assets/models/yw_gate_old.glb?v=78',
+    url: '../assets/models/yw_gate_old.glb?v=79',
     era: 'old',
     x: 20.0, y: 0.55, z: 126.0,
     rotY: 0.22,
@@ -57,7 +57,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_gate_new',
-    url: '../assets/models/yw_gate_new.glb?v=78',
+    url: '../assets/models/yw_gate_new.glb?v=79',
     era: 'new',
     x: 20.0, y: 0.55, z: 126.0,
     rotY: 0.22,
@@ -66,7 +66,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_intl',
-    url: '../assets/models/yw_intl.glb?v=78',
+    url: '../assets/models/yw_intl.glb?v=79',
     era: 'both',
     x: 31.0, y: 0.55, z: 2.0,
     w: 15.0, d: 34.5, cxOff: 0, czOff: 0,
@@ -74,7 +74,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_lab_big',
-    url: '../assets/models/yw_lab_big.glb?v=78',
+    url: '../assets/models/yw_lab_big.glb?v=79',
     era: 'both',
     x: -44.2, y: 0.55, z: 32.8,
     w: 14.4, d: 18.5, cxOff: 0, czOff: 0,
@@ -82,7 +82,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_lab_small',
-    url: '../assets/models/yw_lab_small.glb?v=78',
+    url: '../assets/models/yw_lab_small.glb?v=79',
     era: 'both',
     x: -45.0, y: 0.55, z: 18.2,
     w: 9.8, d: 9.0, cxOff: 0.4, czOff: 0,
@@ -90,7 +90,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_west_svc',
-    url: '../assets/models/yw_west_svc.glb?v=78',
+    url: '../assets/models/yw_west_svc.glb?v=79',
     era: 'both',
     x: -46.0, y: 0.55, z: -23.0,
     w: 11.0, d: 26.5, cxOff: 0, czOff: 0,
@@ -98,7 +98,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_boys_dorm',
-    url: '../assets/models/yw_boys_dorm.glb?v=78',
+    url: '../assets/models/yw_boys_dorm.glb?v=79',
     era: 'both',
     x: -41.5, y: 0.55, z: -72.0,
     w: 22.0, d: 39.0, cxOff: 0, czOff: 0,
@@ -106,7 +106,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_canteen',
-    url: '../assets/models/yw_canteen.glb?v=78',
+    url: '../assets/models/yw_canteen.glb?v=79',
     era: 'both',
     x: -17.5, y: 0.55, z: -72.0,
     w: 16.5, d: 34.0, cxOff: 0.5, czOff: 0,
@@ -114,7 +114,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_sunken_lib',
-    url: '../assets/models/yw_sunken_lib.glb?v=78',
+    url: '../assets/models/yw_sunken_lib.glb?v=79',
     era: 'new',
     x: -31.0, y: 0.55, z: -24.0,
     w: 19.0, d: 30.0, cxOff: 0.2, czOff: 0.4,
@@ -122,7 +122,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_kinder_old',
-    url: '../assets/models/yw_kinder_old.glb?v=78',
+    url: '../assets/models/yw_kinder_old.glb?v=79',
     era: 'old',
     x: 6.0, y: 0.55, z: -69.0,
     w: 23.0, d: 16.0, cxOff: 0, czOff: 1.0,
@@ -130,7 +130,7 @@ export const LOD_BUILDING_REGISTRY = [
   },
   {
     id: 'yw_fuxiao_new',
-    url: '../assets/models/yw_fuxiao_new.glb?v=78',
+    url: '../assets/models/yw_fuxiao_new.glb?v=79',
     era: 'new',
     x: 4.2, y: 0.55, z: -67.8,
     w: 30.0, d: 13.0, cxOff: 1.3, czOff: 0,
@@ -141,7 +141,7 @@ export const LOD_BUILDING_REGISTRY = [
     ],
   },
   {
-    id: 'yw_corr_pool_old', url: '../assets/models/yw_corr_pool_old.glb?v=78',
+    id: 'yw_corr_pool_old', url: '../assets/models/yw_corr_pool_old.glb?v=79',
     era: 'old', x: -31, y: 0.55, z: -24, heightBias: 2, nearM: 24, farM: 30,
     subBoxes: [
       { cxOff: -8.5, czOff: -3.95, w: 3.5, d: 39.5 },
@@ -150,17 +150,17 @@ export const LOD_BUILDING_REGISTRY = [
     ],
   },
   {
-    id: 'yw_corr_blue_new', url: '../assets/models/yw_corr_blue_new.glb?v=78',
+    id: 'yw_corr_blue_new', url: '../assets/models/yw_corr_blue_new.glb?v=79',
     era: 'new', x: -23.8, y: 0.55, z: 13.8, heightBias: 2, nearM: 18, farM: 23,
     cxOff: 1, w: 2.4, d: 45.4,
   },
   {
-    id: 'yw_corr_lab_bridge', url: '../assets/models/yw_corr_lab_bridge.glb?v=78',
+    id: 'yw_corr_lab_bridge', url: '../assets/models/yw_corr_lab_bridge.glb?v=79',
     era: 'both', x: -36.2, y: 0.55, z: 32.8, heightBias: 2, nearM: 15, farM: 19,
     cxOff: -0.55, w: 6.3, d: 3.8,
   },
   {
-    id: 'yw_corr_lab_tunnel', url: '../assets/models/yw_corr_lab_tunnel.glb?v=78',
+    id: 'yw_corr_lab_tunnel', url: '../assets/models/yw_corr_lab_tunnel.glb?v=79',
     era: 'both', x: -41.2, y: 0.55, z: 24.4, heightBias: 2, nearM: 15, farM: 19,
     subBoxes: [
       { cxOff: -2.81, czOff: -1.3, w: 6.58, d: 1.24 },
@@ -168,7 +168,7 @@ export const LOD_BUILDING_REGISTRY = [
     ],
   },
   {
-    id: 'yw_corr_girls_pond', url: '../assets/models/yw_corr_girls_pond.glb?v=78',
+    id: 'yw_corr_girls_pond', url: '../assets/models/yw_corr_girls_pond.glb?v=79',
     era: 'both', x: 34.6, y: 0.55, z: 61.4, heightBias: 2, nearM: 19, farM: 24,
     cxOff: -2.7, czOff: 3.5, w: 9.2, d: 2.55,
   },
@@ -218,7 +218,7 @@ export function installBuildingLOD({
   let gltfLoaderPromise = null;
   function getLoader() {
     if (!gltfLoaderPromise) {
-      const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=78', import.meta.url).href;
+      const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=79', import.meta.url).href;
       gltfLoaderPromise = import(loaderUrl).then((m) => new m.GLTFLoader());
     }
     return gltfLoaderPromise;

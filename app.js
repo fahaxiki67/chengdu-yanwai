@@ -1,7 +1,7 @@
 // 成都盐外 · 时光影集主入口（v78 轻量化按需加载版）
 // 纯相册/搜索/按年份/按地点/校史/同学回忆入口不提前下载 Three.js 与 3D 校园引擎。
-import { createAlumniWallController } from './js/alumni-wall.js?v=78';
-import { openContributeModal } from './js/contribute.js?v=78';
+import { createAlumniWallController } from './js/alumni-wall.js?v=79';
+import { openContributeModal } from './js/contribute.js?v=79';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
@@ -11,9 +11,9 @@ import {
   getPhotosForUnifiedLandmark,
   getPhoto3DTarget,
   formatPhotoEvidenceNote,
-} from './js/photo-meta.js?v=78';
-import { createCampusAudioSystem } from './js/campus-audio.js?v=78';
-import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=78';
+} from './js/photo-meta.js?v=79';
+import { createCampusAudioSystem } from './js/campus-audio.js?v=79';
+import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=79';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,12 +34,33 @@ let lastView = 'campus';
 let resizeCampus3D = () => {};
 let timelineBuilt = false, placesBuilt = false, historyBuilt = false, alumniBuilt = false;
 
-/* 统一路由、滚动快照与历史栈管理（v77） */
-const viewScrollPos = { campus: 0, timeline: 0, places: 0, history: 0, alumni: 0, gallery: 0 };
+/* 统一路由、滚动快照与历史栈管理（v77 + v79 个人回忆册） */
+const viewScrollPos = { campus: 0, timeline: 0, places: 0, history: 0, alumni: 0, gallery: 0, schoolbook: 0 };
 const timelineExpandedState = new Map(); // year -> { open: bool, month: string | null }
 let currentViewName = 'campus';
 let isHandlingPopstate = false;
 let suppressNextPopCount = 0;
+let schoolbookCtrl = null;
+let schoolbookPromise = null;
+let schoolbookReturnSnapshot = null;
+let schoolbookOriginSnapshot = null;
+
+async function ensurePersonalYearbook() {
+  if (schoolbookCtrl) return schoolbookCtrl;
+  if (schoolbookPromise) return schoolbookPromise;
+  schoolbookPromise = import('./js/personal-yearbook.js?v=79').then((mod) => {
+    schoolbookCtrl = mod.createPersonalYearbookController({
+      $, getPhotos: () => PHOTOS, showView, openGallery, openLightbox, openSiteContribute,
+      commitRouteUrl, makeCleanRouteSearch, ensureCampusInitialized,
+      getPhotosForLandmark: photosForLandmark,
+      getRouteReturnSnapshot: () => schoolbookOriginSnapshot,
+      setSchoolbookReturnSnapshot: (snap) => { schoolbookReturnSnapshot = snap; },
+    });
+    window.__yanwaiSchoolbook = schoolbookCtrl;
+    return schoolbookCtrl;
+  });
+  return schoolbookPromise;
+}
 
 function getActiveViewName() {
   const el = document.querySelector('.view.active');
@@ -343,6 +364,12 @@ function navigateBackFromGallery() {
     });
     return;
   }
+  if (bt && bt.type === 'schoolbook') {
+    ensurePersonalYearbook().then((ctrl) => {
+      ctrl.openSchoolbook(bt.profile || {}, { restoreScrollY: bt.scrollY || 0, fromPopstate: false });
+    });
+    return;
+  }
   if (bt && bt.type === 'view') {
     showView(bt.view || 'campus', bt.source || null, typeof bt.scrollY === 'number' ? { scrollY: bt.scrollY } : {});
     return;
@@ -471,9 +498,11 @@ function showBook(opts = {}) {
   }
   if (!book.open) {
     bookReturnView = getActiveViewName() === 'gallery' ? lastView : getActiveViewName();
+    schoolbookOriginSnapshot = { view: bookReturnView, scrollY: viewScrollPos[bookReturnView] || 0 };
     book.showModal();
   }
   book.scrollTop = 0;
+  ensurePersonalYearbook();
   if (!opts.skipHistory && !isHandlingPopstate && bookYear?.value) {
     commitRouteUrl(
       makeCleanRouteSearch({ year: bookYear.value, page: bookPage }),
@@ -1044,7 +1073,17 @@ if ($('#lbGo3d')) {
 }
 if ($('#returnToPhotoBtn')) {
   $('#returnToPhotoBtn').addEventListener('click', () => {
-    $('#returnToPhotoBtn').hidden = true;
+    const retBtn = $('#returnToPhotoBtn');
+    retBtn.hidden = true;
+    retBtn.textContent = '← 返回原照片';
+    if (schoolbookReturnSnapshot) {
+      const snap = schoolbookReturnSnapshot;
+      schoolbookReturnSnapshot = null;
+      ensurePersonalYearbook().then((ctrl) => {
+        ctrl.openSchoolbook(snap.profile, { restoreScrollY: snap.scrollY || 0, fromPopstate: false, replaceHistory: false });
+      });
+      return;
+    }
     if (lastLbSnapshot) {
       const snap = lastLbSnapshot;
       lastLbSnapshot = null;
@@ -1440,7 +1479,7 @@ $('#searchForm').addEventListener('submit', (e) => {
 {
   const earlyQ = new URLSearchParams(location.search);
   const v = earlyQ.get('view');
-  if (v && ['campus', 'timeline', 'places', 'history', 'alumni'].includes(v)) {
+  if (v && ['campus', 'timeline', 'places', 'history', 'alumni', 'schoolbook'].includes(v)) {
     showView(v, null, { skipHistory: true });
   } else if (earlyQ.get('album')) {
     showView('alumni', null, { skipHistory: true });
@@ -1460,6 +1499,18 @@ function applyPhotoDeepLinks(fromPopstate = false) {
 
   if (book?.open && !(yrParam && !isYearAll)) {
     book.close();
+  }
+
+  if (viewParam === 'schoolbook') {
+    const profile = {
+      stage: q.get('stage') || 'middle',
+      from: q.get('from') || '2013-09',
+      to: q.get('to') || '2016-06',
+    };
+    ensurePersonalYearbook().then((ctrl) => {
+      ctrl.openSchoolbook(profile, { fromPopstate: true, restoreScrollY: fromPopstate ? (viewScrollPos.schoolbook || 0) : 0 });
+    });
+    return;
   }
 
   if (viewParam === 'favorites') {
@@ -1564,7 +1615,7 @@ window.addEventListener('popstate', () => {
         return;
       }
     }
-    if (q.get('view') === 'favorites' || q.get('event') || q.get('place') || q.get('q') || q.get('photo') || (q.get('year') && q.get('all') === '1')) {
+    if (q.get('view') === 'schoolbook' || q.get('view') === 'favorites' || q.get('event') || q.get('place') || q.get('q') || q.get('photo') || (q.get('year') && q.get('all') === '1')) {
       applyPhotoDeepLinks(true);
     } else if (q.get('year') && !q.get('view') && !q.get('album') && !q.get('moment')) {
       if (getActiveViewName() === 'gallery') showView('campus', null, { skipHistory: true });
@@ -1590,8 +1641,8 @@ window.addEventListener('popstate', () => {
 });
 
 Promise.all([
-  fetch('data.json?v=78').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-  loadPhotoMeta('photo-meta.json?v=78'),
+  fetch('data.json?v=79').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+  loadPhotoMeta('photo-meta.json?v=79'),
 ]).then(([data]) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   photosLoaded = true;
@@ -1684,7 +1735,7 @@ function shouldSkipInitial3D() {
     return false;
   }
   const v = q.get('view');
-  if (v && ['timeline', 'places', 'history', 'alumni', 'favorites'].includes(v)) return true;
+  if (v && ['timeline', 'places', 'history', 'alumni', 'favorites', 'schoolbook'].includes(v)) return true;
   if (q.get('year') || q.get('event') || q.get('photo') || q.get('place') || q.get('q') || q.get('album')) return true;
   return false;
 }
@@ -1705,7 +1756,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=78');
+      const mod = await import('./js/campus-3d.js?v=79');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

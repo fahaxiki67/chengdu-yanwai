@@ -2,7 +2,7 @@
 // 不扣跑酷金币、不改动购物记录；复用雕塑人物与低面数 3D 冰棍（0 新增 WebGL 纹理），
 // 调整双端安全落点，实现「老同学停步回头等你挥手 → 并肩举冰棍合影明信片」完整体验。
 import * as T from 'three';
-import { makePerson, poseGuide } from './people.js?v=78';
+import { makePerson, poseGuide } from './people.js?v=79';
 
 export const POPSICLE_CHOICES = {
   yw_pudding: {

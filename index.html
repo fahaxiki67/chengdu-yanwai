@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=78" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=78" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=79" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=79" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=79">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -76,7 +76,7 @@
         <div class="memory-links" role="group" aria-label="校园回忆">
           <button type="button" id="openBook" aria-haspopup="dialog" disabled>
             <svg class="memory-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h20v24H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm-3 20q0-2 3-2h20M9 4v18"/><path d="M13 10h10m-10 4h7"/></svg>
-            <span><strong>回到那年</strong><small>按年份翻老照片</small></span><i aria-hidden="true">›</i>
+            <span><strong>回到那年</strong><small>按年份 · 我的盐外</small></span><i aria-hidden="true">›</i>
           </button>
           <button type="button" class="scene-link" data-quick-scene="friday_home">
             <svg class="memory-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="9" width="18" height="18" rx="3"/><path d="M13 9V3h6v6M11 27v2m10-2v2m-8-15v8m6-8v8"/></svg>
@@ -848,6 +848,11 @@
       <button id="galleryRelatedMore" class="btn-more" hidden>加载更多相关推荐</button>
     </div>
   </section>
+
+  <!-- 我的盐外 · 个人专属校园回忆册（v79 按需加载，零提前下载 3D） -->
+  <section id="view-schoolbook" class="view" aria-label="我的盐外个人校园回忆册">
+    <div id="schoolbookRoot" class="schoolbook-root"></div>
+  </section>
 </main>
 
 <!-- 建筑照片抽屉 -->
@@ -980,32 +985,121 @@
   </div>
 </div>
 
+<!-- 个人专属校园回忆册 · 高清纪念卡生成弹窗（v79） -->
+<div id="schoolbookCardModal" class="card-modal sb-card-modal" aria-hidden="true" role="dialog" aria-label="生成我的盐外个人纪念卡">
+  <div class="card-dialog sb-card-dialog">
+    <div class="card-dialog-head">
+      <div>
+        <h3>生成我的盐外纪念卡</h3>
+        <p>高清 PNG · 暖纸毕业册质感 · 默认使用校园建筑实拍，方便发同学群与朋友圈</p>
+      </div>
+      <button id="sbCardCloseBtn" type="button" class="btn-icon" aria-label="关闭">✕</button>
+    </div>
+    <div class="card-dialog-body">
+      <div class="card-preview-col">
+        <img id="sbCardPreviewImg" class="card-preview-img" alt="成都盐外个人纪念卡高清预览">
+        <p id="sbCardPreviewMeta" class="card-save-hint">高清 PNG · 电脑可点击下载，手机直接长按上方图片保存</p>
+      </div>
+      <div class="card-form-col">
+        <div class="card-field">
+          <span>选择纪念卡模板</span>
+          <div id="sbCardTemplates" class="sb-card-tpl-list"></div>
+        </div>
+        <div class="card-field">
+          <span>图片规格</span>
+          <div id="sbCardSizes" class="sb-card-size-row"></div>
+        </div>
+        <label class="card-field">
+          <span>自定义一句寄语（选填，留空使用默认文案）</span>
+          <input id="sbCardNoteInput" type="text" maxlength="36" placeholder="如：那年梧桐道下的风，一直记得。">
+        </label>
+        <div class="card-actions sb-card-actions">
+          <button id="sbCardRegenBtn" type="button" class="btn-soft">↻ 重新生成</button>
+          <button id="sbCardOpenRawBtn" type="button" class="btn-soft">🖼 打开原图长按存</button>
+          <button id="sbCardDownloadBtn" type="button" class="btn-primary-card">⬇ 下载高清 PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <dialog id="yearbook" aria-labelledby="yearbookTitle">
   <div class="book-heading">
     <h2 id="yearbookTitle">那年，你在盐外吗？</h2>
     <button id="bookClose" type="button" aria-label="合上影集" autofocus>×</button>
   </div>
-  <div class="book-tools">
-    <select id="bookYear" aria-label="选择相册年份"></select>
-    <button id="bookAll" type="button"></button>
-    <button id="bookTurn" type="button">换一组 ↻</button>
+  <div id="bookModeTabs" class="book-mode-tabs" role="tablist" aria-label="回忆方式切换">
+    <button type="button" data-booktab="year" role="tab" aria-selected="true" class="active">按年份翻照片</button>
+    <button type="button" data-booktab="personal" role="tab" aria-selected="false">我的在校时光</button>
   </div>
-  <div id="bookPhotos" aria-live="polite"></div>
-  <div class="book-share">
-    <button id="copyYear" type="button">复制这一页，发给老同学</button>
-    <input id="bookLink" aria-label="长按复制这一页的网址" readonly hidden>
+
+  <div id="bookYearPane" class="book-pane">
+    <div class="book-tools">
+      <select id="bookYear" aria-label="选择相册年份"></select>
+      <button id="bookAll" type="button"></button>
+      <button id="bookTurn" type="button">换一组 ↻</button>
+    </div>
+    <div id="bookPhotos" aria-live="polite"></div>
+    <div class="book-share">
+      <button id="copyYear" type="button">复制这一页，发给老同学</button>
+      <input id="bookLink" aria-label="长按复制这一页的网址" readonly hidden>
+    </div>
+    <h3>再走一遍放学路</h3>
+    <div class="book-scenes">
+      <button type="button" data-memory="friday_home">
+        <span>周五 17:00</span><strong>拖着箱子，直奔校门</strong><span>→</span>
+      </button>
+      <button type="button" data-memory="sunday_back">
+        <span>周日 16:45</span><strong>还是那条路，这次往回走</strong><span>→</span>
+      </button>
+      <button type="button" data-memory="old_pool">
+        <span>夏天 15:40</span><strong>图书馆这里，以前是泳池</strong><span>→</span>
+      </button>
+    </div>
   </div>
-  <h3>再走一遍放学路</h3>
-  <div class="book-scenes">
-    <button type="button" data-memory="friday_home">
-      <span>周五 17:00</span><strong>拖着箱子，直奔校门</strong><span>→</span>
-    </button>
-    <button type="button" data-memory="sunday_back">
-      <span>周日 16:45</span><strong>还是那条路，这次往回走</strong><span>→</span>
-    </button>
-    <button type="button" data-memory="old_pool">
-      <span>夏天 15:40</span><strong>图书馆这里，以前是泳池</strong><span>→</span>
-    </button>
+
+  <div id="bookPersonalPane" class="book-pane book-personal-pane" hidden>
+    <div class="sb-intro-box">
+      <p>从第一次走进机场路土桥段 76 号，到最后一次背着书包离开。选下你在盐外的那几年，一起翻翻留在这里的时光。</p>
+      <small>免注册登录 · 不收集姓名与联系方式 · 支持 2002 年建校至今全部校友</small>
+    </div>
+    <div class="sb-form-block">
+      <label class="sb-form-lbl">在校学段</label>
+      <div id="sbStageGrid" class="sb-stage-grid" role="group" aria-label="选择在校学段"></div>
+    </div>
+    <div class="sb-form-block">
+      <div class="sb-mode-switch" role="group" aria-label="按入学或毕业年份推算">
+        <button type="button" data-sbmode="enroll" class="active">按入学年份</button>
+        <button type="button" data-sbmode="graduate">按毕业届别</button>
+      </div>
+      <div class="sb-anchor-row">
+        <span id="sbAnchorPrefix">我是</span>
+        <select id="sbAnchorYear" aria-label="选择入学年份或毕业届别"></select>
+        <span id="sbAnchorSuffix">年入学的</span>
+      </div>
+    </div>
+    <div class="sb-form-block">
+      <label class="sb-form-lbl">起止时间（支持手动微调年月，兼容转学与插班）</label>
+      <div class="sb-range-row">
+        <div class="sb-ym-pair">
+          <span>入学</span>
+          <select id="sbFromYear" aria-label="入学年份"></select>
+          <select id="sbFromMonth" aria-label="入学月份"></select>
+        </div>
+        <span class="sb-range-dash">至</span>
+        <div class="sb-ym-pair">
+          <span>毕业</span>
+          <select id="sbToYear" aria-label="毕业年份"></select>
+          <select id="sbToMonth" aria-label="毕业月份"></select>
+        </div>
+      </div>
+    </div>
+    <div id="sbSpanPreview" class="sb-span-preview" aria-live="polite"></div>
+    <div id="sbSpanError" class="sb-span-error" role="alert" hidden></div>
+    <div class="sb-form-actions">
+      <button id="sbGenerateBtn" type="button" class="sb-gen-btn">翻开我的盐外回忆册 →</button>
+      <button id="sbClearBtn" type="button" class="btn-soft" hidden>清除本机记录</button>
+    </div>
   </div>
 </dialog>
 
@@ -1075,6 +1169,6 @@
   </div>
 </aside>
 
-<script type="module" src="app.js?v=78"></script>
+<script type="module" src="app.js?v=79"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 // 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=78';
-import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=78';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=79';
+import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=79';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './building-lod.js?v=78';
+import { installBuildingLOD } from './building-lod.js?v=79';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -12,28 +12,28 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=78';
-import { YanwaiParkourSystem } from './parkour.js?v=78';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=78';
-import { YanwaiCampusShopSystem } from './campus-shop.js?v=78';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=78';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=78';
+} from './people.js?v=79';
+import { YanwaiParkourSystem } from './parkour.js?v=79';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=79';
+import { YanwaiCampusShopSystem } from './campus-shop.js?v=79';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=79';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=79';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './surroundings.js?v=78';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=78';
-import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=78';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=78';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=78';
-import { DIGIMON_PAIRS } from './digimon-cast.js?v=78';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=78';
+} from './surroundings.js?v=79';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=79';
+import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=79';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=79';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=79';
+import { DIGIMON_PAIRS } from './digimon-cast.js?v=79';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=79';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=78';
+} from './photo-meta.js?v=79';
 
 export function mountCampus3D(ctx) {
   const {
