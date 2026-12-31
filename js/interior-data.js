@@ -11,9 +11,10 @@ export const INTERIORS = {
     badge: '中学部 · 真实照片参考＋回忆示意',
     glbUrl: '../assets/models/yw_interior_classroom.glb?v=83',
     note: '黑板、投影幕布、鹅黄窗帘、日光灯与浅木灰绿课桌依据 2014–2015 盐外真实课堂照还原；板报与桌面旧本为回忆示意（不含未授权个人姓名与成绩）。',
-    // 室外入口与安全返回点（中学部教学楼北门正对十字喷水池）
+    // 室外入口与安全返回点（中学部教学楼北门正对十字喷水池 + 东侧门）
     outdoorEntrances: [
-      { id: 'middle_north', label: '中学部教学楼北门', x: -0.5, z: 45.0, radius: 6.2, returnX: -0.5, returnZ: 42.8, returnYaw: Math.PI },
+      { id: 'middle_north', label: '中学部教学楼北门', x: -0.5, z: 45.0, radius: 6.4, returnX: -0.5, returnZ: 42.8, returnYaw: Math.PI },
+      { id: 'middle_east', label: '中学部教学楼东侧门', x: 14.5, z: 53.6, radius: 5.5, returnX: 15.4, returnZ: 53.6, returnYaw: Math.PI * 0.5 },
     ],
     // 室内空间边界（留墙内安全缓冲，人物与镜头绝不穿墙/穿天花板）
     bounds: { minX: -4.22, maxX: 4.18, minZ: -4.85, maxZ: 4.78, ceilY: 3.35 },
@@ -89,8 +90,9 @@ export const INTERIORS = {
     note: '综合 2002–2003 与 2015 宿舍内景/洗漱区实拍制作代表性寄宿寝室（上下铺、浅灰储物柜、蓝窗帘与大理石洗漱台）；床下行李与部分陈设为回忆示意。',
     // 男生宿舍与女生宿舍大门均可进入，退出精准返回各自入口楼前
     outdoorEntrances: [
-      { id: 'boys_dorm', label: '男生公寓入口', x: -27.2, z: -60.5, radius: 6.8, returnX: -26.2, returnZ: -58.2, returnYaw: 0.0 },
-      { id: 'girls_dorm', label: '女生公寓入口', x: 22.5, z: 68.0, radius: 6.5, returnX: 20.8, returnZ: 68.0, returnYaw: -Math.PI * 0.5 },
+      { id: 'boys_dorm', label: '男生公寓入口', x: -28.0, z: -60.5, radius: 7.4, returnX: -26.2, returnZ: -58.2, returnYaw: 0.0 },
+      { id: 'girls_dorm', label: '女生公寓西翼入口', x: 22.5, z: 68.0, radius: 6.5, returnX: 20.8, returnZ: 68.0, returnYaw: -Math.PI * 0.5 },
+      { id: 'girls_dorm_north', label: '女生公寓大门', x: 34.45, z: 75.8, radius: 6.8, returnX: 34.45, returnZ: 74.0, returnYaw: Math.PI },
     ],
     bounds: { minX: -2.02, maxX: 2.02, minZ: -3.05, maxZ: 3.45, ceilY: 2.95 },
     spawn: { x: 0.0, z: 3.03, yaw: Math.PI, pitch: -0.12 }, // 从南门走进中间走道，面向床铺与阳台窗
@@ -160,7 +162,8 @@ export const INTERIORS = {
     glbUrl: '../assets/models/yw_interior_canteen.glb?v=83',
     note: '纯白方柱大厅、白色三叶吊扇、宝蓝包边圆凳餐桌与五格不锈钢餐盘依据 2016/2019 食堂实拍还原；窗口菜品为常规校园回忆示意，非盐外当年真实固定菜单与价格。',
     outdoorEntrances: [
-      { id: 'canteen_west', label: '一食堂入口', x: -25.2, z: -59.5, radius: 7.2, returnX: -25.2, returnZ: -56.5, returnYaw: 0.0 },
+      { id: 'canteen_west', label: '一食堂西门入口', x: -25.2, z: -61.5, radius: 7.2, returnX: -25.2, returnZ: -56.5, returnYaw: 0.0 },
+      { id: 'canteen_south', label: '一食堂南门入口', x: -17.5, z: -55.8, radius: 6.5, returnX: -17.5, returnZ: -53.8, returnYaw: 0.0 },
     ],
     bounds: { minX: -7.25, maxX: 7.25, minZ: -5.95, maxZ: 8.20, ceilY: 3.90 },
     spawn: { x: 0.0, z: 7.56, yaw: Math.PI, pitch: -0.10 }, // 从南门步入中央主过道，直望满场宝蓝餐桌与北端打饭窗口

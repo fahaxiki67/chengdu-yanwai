@@ -6,14 +6,15 @@
 // 4. 完整打通五处建筑必做互动与 v80 路线联动（周五取箱、周日放箱/晚自习、夏天冰棍、中午食堂、毕业老教室/音乐厅）。
 
 import * as THREE from 'three';
-import { makePerson, poseWalk } from './people.js?v=84';
-import { fitCabinets, buildOutlook } from './window-view.js?v=84';
+import {buildWing} from './school-wing.js?v=85';
+import { makePerson, poseWalk } from './people.js?v=85';
+import { fitCabinets, buildOutlook } from './window-view.js?v=85';
 import {
   INTERIORS,
   INTERIOR_LIST,
   getInteriorConfig,
   isInteriorPosBlocked,
-} from './interior-data.js?v=84';
+} from './interior-data.js?v=85';
 import { SHOP_ITEMS } from './campus-shop-data.js?v=83';
 
 let gltfLoaderPromise = null;
@@ -31,7 +32,7 @@ function clamp(v, lo, hi) {
 }
 
 function angleLerp(cur, target, alpha) {
-  const diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  const diff = Math.atan2(Math.sin(target-cur), Math.cos(target-cur));
   return cur + diff * clamp(alpha, 0, 1);
 }
 
@@ -206,9 +207,10 @@ export class YanwaiInteriorController {
     this.hudEl = hud;
     const toolbar = document.createElement('div');
     toolbar.id='roomTools';
-    toolbar.innerHTML = '<button class="btn-pill" id="roomReset">回到门口</button><button class="btn-pill" id="roomFov" aria-pressed="true">开阔视野</button><button class="btn-pill" id="roomPhoto">拍照</button><small>左右滑动选项</small>';
+    toolbar.innerHTML = '<button class="btn-pill" id="wingLink" hidden>去走廊</button><button class="btn-pill" id="roomReset">回到门口</button><button class="btn-pill" id="roomFov" aria-pressed="true">开阔视野</button><button class="btn-pill" id="roomPhoto">拍照</button><small>左右滑动选项</small>';
     document.querySelector('.campus-toolbar').appendChild(toolbar);
-    toolbar.querySelector('#roomPhoto').onclick=()=>this.ctx.openPostcard({});
+    toolbar.querySelector('#wingLink').onclick=()=>this._placeWing(this.wing.zone==='room'?'upper':'room');
+    toolbar.querySelector('#roomPhoto').onclick=()=>{this._stopWalk();this.ctx.openPostcard({});};
     this.wide=true;
     toolbar.querySelector('#roomFov').onclick=(e)=>{
       this.wide=!this.wide;
@@ -220,7 +222,8 @@ export class YanwaiInteriorController {
       const s=this.activeCfg.spawn;
       this.closeModal();
       document.getElementById('walkShopPanel').hidden=true;
-      this._focus(s.x,s.z,s.yaw,s.pitch);
+      if(this.wing) this._placeWing(this.wing.zone==='room'?'room':'lower');
+      else this._focus(s.x,s.z,s.yaw,s.pitch);
       this.hudEl.querySelector('#interiorActionRow').scrollLeft=0;
     };
 
@@ -273,6 +276,7 @@ export class YanwaiInteriorController {
     canvas.addEventListener('pointerdown', (e) => {
       if (!this.isActive()) return;
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      this._stopWalk();
       this._dragStart = [e.clientX,e.clientY];
       this._dragActive = true;
       this._dragPid = e.pointerId;
@@ -291,7 +295,7 @@ export class YanwaiInteriorController {
     }, { passive: true });
     const endDrag = (e) => {
       if (this._dragActive && e.pointerId === this._dragPid) {
-        if (e.type === 'pointerup' && this.dynamicRefs.outlook && Math.hypot(e.clientX-this._dragStart[0], e.clientY-this._dragStart[1])<5) {
+        if (e.type === 'pointerup' && this.wing?.zone==='room' && this.dynamicRefs.outlook && Math.hypot(e.clientX-this._dragStart[0], e.clientY-this._dragStart[1])<5) {
           const r = canvas.getBoundingClientRect();
           const ray = new THREE.Raycaster();
           ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1, y:1-2*(e.clientY-r.top)/r.height}, this.ctx.camera);
@@ -597,6 +601,7 @@ export class YanwaiInteriorController {
     const id = this.activeId;
     const refs = this.dynamicRefs;
     if (!id || !refs) return;
+    this.wing?.setNight(id==='classroom'?this.roomState.classroomNight:this.roomState.dormLightOff);
     refs.outlook?.light(id === 'classroom' ? this.roomState.classroomNight : this.roomState.dormLightOff);
 
     if (id === 'classroom') {
@@ -761,6 +766,7 @@ export class YanwaiInteriorController {
       if (cfg.id === 'classroom' || cfg.id === 'dorm') {
         const outlook = buildOutlook(root, scene, fac, cfg.id === 'classroom');
         this.dynamicRefs.outlook = outlook;
+        this.wing=buildWing(cfg,root,scene,this.disposables);
         this.disposables.materials.push(...outlook.plain);
       }
       this.avatarGroup = this._buildInteriorAvatar(fac);
@@ -781,6 +787,7 @@ export class YanwaiInteriorController {
       this.pos.set(sp.x, cfg.getFloorY(sp.x, sp.z), sp.z);
       this.yaw = this.yawTarget = sp.yaw;
       this.pitch = this.pitchTarget = sp.pitch || -0.04;
+      if(this.wing) this.wing.place(this, opts.fromRoute || opts.directRoom ? 'room' : 'lower');
       this.thirdPerson = Boolean(opts.thirdPerson);
       if (this.avatarGroup) this.avatarGroup.visible = this.thirdPerson;
 
@@ -794,7 +801,7 @@ export class YanwaiInteriorController {
       this._renderHUD();
 
       if (this.ctx.showToast) {
-        this.ctx.showToast(`🚪 已进入「${cfg.fullName}」，可拖动环视，用摇杆或方向键行走。`, 3400);
+        this.ctx.showToast(this.wing?.zone==='lower'?'沿走廊向前，左侧上楼。点下方按钮可自动带路。':`🚪 已进入「${cfg.fullName}」，可拖动环视，用摇杆或方向键行走。`, 3400);
       }
       return { ok: true, id: cfg.id, name: cfg.fullName };
     } catch (err) {
@@ -814,6 +821,9 @@ export class YanwaiInteriorController {
 
   _disposeActiveScene() {
     this.closeModal();
+    this.wing?.dispose();
+    this.wing=null;
+    this._dragActive=false;
     if (this.scene) {
       this.scene.traverse((obj) => {
         if (obj.isMesh || obj.isInstancedMesh) {
@@ -910,6 +920,7 @@ export class YanwaiInteriorController {
   _tryMove(dx, dz) {
     if (!this.activeCfg || this.seatedId) return false;
     const cfg = this.activeCfg;
+    if (this.wing) return this.wing.move(this.pos,dx,dz);
     const pad = 0.28;
     let moved = false;
     const nx = this.pos.x + dx;
@@ -937,6 +948,23 @@ export class YanwaiInteriorController {
   _clampCamInsideRoom(camPos) {
     const b = this.activeCfg?.bounds;
     if (!b) return camPos;
+    if(this.wing) {
+      // Pull the shoulder camera toward the player if a turn would put it through a partition.
+      const dx=camPos.x-this.pos.x,dz=camPos.z-this.pos.z;
+      const n=Math.ceil(Math.hypot(dx,dz)/.085);
+      let prev=this.pos.y;
+      for(let k=1;k<=n;k++){
+        const h=this.wing.surface(this.pos.x+dx*k/n,this.pos.z+dz*k/n,prev,.18);
+        if(h==null || Math.abs(h-prev)>.28 || Math.abs(h-this.pos.y)>.68) {
+          camPos.x=this.pos.x+dx*(k-1)/n;
+          camPos.z=this.pos.z+dz*(k-1)/n;
+          break;
+        }
+        prev=h;
+      }
+      camPos.y=clamp(camPos.y,prev+.72,prev+2.78);
+      return camPos;
+    }
     const margin = 0.22;
     camPos.x = clamp(camPos.x, b.minX + margin, b.maxX - margin);
     camPos.z = clamp(camPos.z, b.minZ + margin, b.maxZ - margin);
@@ -965,7 +993,7 @@ export class YanwaiInteriorController {
       this.pitch = this.pitch + (this.pitchTarget - this.pitch) * k;
     }
 
-    const fy = this.seatedInfo ? (this.seatedInfo.seatPos.y ?? cfg.getFloorY(this.pos.x, this.pos.z)) : cfg.getFloorY(this.pos.x, this.pos.z);
+    const fy = this.seatedInfo ? (this.seatedInfo.seatPos.y ?? cfg.getFloorY(this.pos.x, this.pos.z)) : (this.wing ? this.pos.y : cfg.getFloorY(this.pos.x, this.pos.z));
     this.pos.y = fy;
 
     if (this.avatarGroup) {
@@ -1006,6 +1034,7 @@ export class YanwaiInteriorController {
     } else {
       cam.position.lerp(targetCam, 1 - Math.exp(-dt * 12));
     }
+    if(this.wing && this.thirdPerson) this._clampCamInsideRoom(cam.position);
     cam.lookAt(targetLook);
   }
 
@@ -1015,8 +1044,9 @@ export class YanwaiInteriorController {
     const cfg = this.activeCfg;
 
     // 读取键盘(WASD/方向键)与左下虚拟摇杆
-    const keys = inputs.walkKeys || {};
-    const joy = inputs.walkJoy || { active: false, x: 0, y: 0 };
+    const blocked=!this.modalEl.hidden || document.querySelector('#cardModal.open,#lightbox.open');
+    const keys = blocked ? {} : inputs.walkKeys || {};
+    const joy = (!blocked && inputs.walkJoy) || { active: false, x: 0, y: 0 };
     const fKey = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
     const rKey = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     const inF = joy.active && Math.abs(joy.y) > 0.08 ? joy.y : fKey;
@@ -1024,6 +1054,7 @@ export class YanwaiInteriorController {
 
     let moving = false;
     if (!this.seatedId && Math.hypot(inF, inR) > 0.08) {
+      this._stopWalk();
       const speed = (keys.ShiftLeft || keys.ShiftRight) ? 3.8 : 2.65;
       const sinY = Math.sin(this.yaw);
       const cosY = Math.cos(this.yaw);
@@ -1031,6 +1062,13 @@ export class YanwaiInteriorController {
       const dx = (sinY * inF - cosY * inR) * speed * safeDt;
       const dz = (cosY * inF + sinY * inR) * speed * safeDt;
       moving = this._tryMove(dx, dz);
+    } else if(!blocked && this.wing?.path) moving=this.wing.step(this,safeDt);
+    if(this.wing){
+      const area=this.wing.area(this.pos);
+      if(area!==this.wing.zone){
+        this.wing.zone=area;
+        this._renderHUD();
+      }
     }
 
     // 室内角色轻步行摆臂动画
@@ -1066,10 +1104,26 @@ export class YanwaiInteriorController {
     // 走出室内出口感应（进入 1.2s 后才允许自动走出口离开，避免出生在门附近立刻误触发退出）
     if (!this.exitTriggered && !this.seatedId && performance.now() - this.enteredAt > 1200 && moving) {
       const inZone = (z) => z && this.pos.x >= z.minX && this.pos.x <= z.maxX && this.pos.z >= z.minZ && this.pos.z <= z.maxZ;
-      if (inZone(cfg.exitZone) || inZone(cfg.exitZone2)) {
+      const leaving=this.wing ? this.wing.zone==='lower' && this.wing.local(this.pos.x,this.pos.z).v>13.27 && Math.abs(this.wing.local(this.pos.x,this.pos.z).u)<1.03 : inZone(cfg.exitZone) || inZone(cfg.exitZone2);
+      if (leaving) {
         this.exit();
       }
     }
+  }
+
+  _placeWing(where) {
+    if(!this.wing) return;
+    this.closeModal();
+    this.wing.place(this,where);
+    this._syncCamera(0,true);
+    this._renderHUD();
+    document.getElementById('interiorActionRow').scrollLeft=0;
+  }
+
+  _stopWalk(){
+    if(!this.wing?.path) return;
+    this.wing.path=null;
+    this._renderHUD();
   }
 
   _renderHUD() {
@@ -1082,8 +1136,14 @@ export class YanwaiInteriorController {
     const statusChip = this.hudEl.querySelector('#interiorStatusChip');
     const actionRow = this.hudEl.querySelector('#interiorActionRow');
 
-    if (nameEl) nameEl.textContent = cfg.fullName;
-    if (subEl) subEl.textContent = cfg.badge;
+    const w=this.wing;
+    const corridor=w && w.zone!=='room';
+    const link=document.getElementById('wingLink');
+    link.hidden=!w;
+    if(w) link.textContent=corridor?'直达'+w.target:'去走廊';
+    document.getElementById('roomReset').textContent=corridor?'回一楼':'回到门口';
+    if (nameEl) nameEl.textContent = corridor?w.name+' · '+({lower:'一楼',upper:'二楼',flight1:'楼梯',flight2:'楼梯',landing:'转角平台'})[w.zone]:cfg.fullName;
+    if (subEl) subEl.textContent = corridor?'楼层布局为回忆示意':cfg.badge;
     if (viewBtn) viewBtn.textContent = this.thirdPerson ? '👁 第一人称' : '👁 第三人称';
 
     // 状态提示条（如食堂当前步骤 / 教室灯光 / 寝室行李箱）
@@ -1109,6 +1169,15 @@ export class YanwaiInteriorController {
         ? '✨ 演出灯光模式 · 舞台追光已点亮'
         : (this.seatedId ? '💺 坐在米黄排椅观众席望向舞台' : '🎭 可走下过道就座、登上舞台或看艺术节与毕业典礼历史照');
     }
+    if(corridor){
+      statusText=w.path?'带路中 · 拖动画面或操作摇杆可停下':({
+        lower:'沿走廊向前，尽头左侧上楼',
+        flight1:'一楼与平台之间 · 沿扶手行走',
+        landing:'转角平台 · 沿另一侧楼梯继续',
+        flight2:'平台与二楼之间 · 沿扶手行走',
+        upper:'二楼 · 找红色门牌，走进'+w.target
+      })[w.zone];
+    }
     if (statusChip) {
       statusChip.hidden = !statusText;
       statusChip.textContent = statusText;
@@ -1117,6 +1186,24 @@ export class YanwaiInteriorController {
     if (actionRow) {
       const scroll = actionRow.scrollLeft;
       actionRow.innerHTML = '';
+      if(corridor || w?.path){
+        const add=(id,label,fn,active=false)=>{
+          const b=document.createElement('button');
+          b.type='button'; b.className='interior-act-btn'+(active?' is-active':'');
+          b.dataset.wing=id; b.textContent=label;
+          b.onclick=e=>{ e.stopPropagation();fn(); };
+          actionRow.appendChild(b);
+        };
+        if(w.path) add('pause','停下看看',()=>this._stopWalk(),true);
+        else {
+          add('up',w.zone==='upper'?'带我进'+w.target:'带我上楼去'+w.target,()=>{w.guide(this,true);this._renderHUD();},true);
+          if(w.zone!=='lower') add('down','带我下楼',()=>{w.guide(this,false);this._renderHUD();});
+          if(w.zone==='lower') add('stairs','到楼梯口',()=>this._placeWing('stairs'));
+        }
+        add('direct','直达'+w.target,()=>this._placeWing('room'));
+        actionRow.scrollLeft=0;
+        return;
+      }
       for (const act of cfg.interactions) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1146,6 +1233,7 @@ export class YanwaiInteriorController {
 
   openModal(title, htmlContent) {
     if (!this.modalEl) return;
+    this._stopWalk();
     const t = this.modalEl.querySelector('#interiorModalTitle');
     const b = this.modalEl.querySelector('#interiorModalBody');
     if (t) t.textContent = title;
@@ -1162,8 +1250,8 @@ export class YanwaiInteriorController {
     if (!cfg) return;
     this.openModal(`${cfg.fullName} · 制作依据说明`, `
       <p class="int-modal-p">${cfg.note}</p>
-      ${this.dynamicRefs.outlook?'<p class="int-modal-p">窗外为校园回忆示意，非实际楼层视线。点窗户或下方开窗按钮可推拉窗扇，固定护栏保留。</p>':''}
-      <div class="int-modal-tip">操作提示：电脑用 <b>WASD / 方向键</b> 行走、鼠标拖拽环视；手机用左下<b>虚拟摇杆</b>移动、单指拖拽环视；点上方「离开室内」或走到门口即可回到对应建筑外。</div>
+      ${this.dynamicRefs.outlook?'<p class="int-modal-p">走廊、楼梯与窗景均为回忆示意，只有红色门牌的房间可进入。点窗户或下方开窗按钮可推拉窗扇，固定护栏保留。</p>':''}
+      <div class="int-modal-tip">操作提示：电脑用 <b>WASD / 方向键</b> 行走、鼠标拖拽环视；手机用左下<b>虚拟摇杆</b>移动、单指拖拽环视；点「离开室内」返回校园。教室和寝室从二楼房门通往走廊，可下楼从一楼出口离开。</div>
       <div class="int-modal-btns">
         <button type="button" class="int-mbtn primary" id="intOpenRefPhotosBtn">📷 查看本建筑真实参考老照片</button>
       </div>
@@ -1236,6 +1324,7 @@ export class YanwaiInteriorController {
     if (!cfg) return { ok: false, reason: 'not_active' };
     const act = cfg.interactions.find((a) => a.id === actId);
     if (!act) return { ok: false, reason: 'unknown_action' };
+    if(this.wing && this.wing.zone!=='room') this._placeWing('room');
     const toast = (m) => { if (this.ctx.showToast) this.ctx.showToast(m, 3000); };
 
     // === 1. 老教室互动 ===
@@ -1554,13 +1643,14 @@ export class YanwaiInteriorController {
     }
     const cam = this.ctx.camera;
     const b = this.activeCfg.bounds;
-    const camInside = cam
+    const camInside = this.wing && cam ? this.wing.surface(cam.position.x,cam.position.z,this.pos.y,.06)!=null || !!this.seatedId : cam
       ? (cam.position.x >= b.minX && cam.position.x <= b.maxX && cam.position.z >= b.minZ && cam.position.z <= b.maxZ && cam.position.y >= this.pos.y && cam.position.y <= b.ceilY)
       : true;
     return {
       active: true,
       id: this.activeId,
       name: this.activeCfg.fullName,
+      zone: this.wing?.zone, guiding: Boolean(this.wing?.path),
       pos: { x: Number(this.pos.x.toFixed(2)), y: Number(this.pos.y.toFixed(2)), z: Number(this.pos.z.toFixed(2)) },
       yaw: Number(this.yaw.toFixed(3)),
       pitch: Number(this.pitch.toFixed(3)),
@@ -1581,6 +1671,10 @@ export class YanwaiInteriorController {
     if (!this.activeCfg) return false;
     this.seatedId = null; this.seatedInfo = null;
     this.pos.set(x, this.activeCfg.getFloorY(x, z), z);
+    if (this.wing) {
+      this.wing.path = null;
+      this.wing.zone = this.wing.area(this.pos);
+    }
     if (yaw !== undefined) this.yaw = this.yawTarget = yaw;
     this.pitch = this.pitchTarget = pitch;
     this._syncCamera(0, true);
@@ -1591,6 +1685,7 @@ export class YanwaiInteriorController {
     if (!this.activeCfg) return null;
     const before = { x: this.pos.x, y: this.pos.y, z: this.pos.z };
     const moved = this._tryMove(dx, dz);
+    if(this.wing) this.wing.zone=this.wing.area(this.pos);
     this._syncCamera(0, true);
     return {
       moved,

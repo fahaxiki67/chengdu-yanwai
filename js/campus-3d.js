@@ -1,7 +1,7 @@
 // 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=83';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=85';
 import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=83';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { installBuildingLOD } from './building-lod.js?v=83';
@@ -10,9 +10,10 @@ import {
   makeFootShadow,
   poseWalk,
   poseGuide,
+  poseStaffIdle,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=84';
+} from './people.js?v=85';
 import { YanwaiParkourSystem } from './parkour.js?v=83';
 import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=83';
 import { YanwaiCampusShopSystem } from './campus-shop.js?v=83';
@@ -26,10 +27,10 @@ import {
 import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=83';
 import { YanwaiMemoryRoutesController } from './memory-routes.js?v=83';
 import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=83';
-import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=84';
+import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=85';
 import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=83';
 import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=83';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=83';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=85';
 import { DIGIMON_PAIRS } from './digimon-cast.js?v=83';
 import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=83';
 import {
@@ -5354,8 +5355,8 @@ const buildingDoors = [];
     else campus.add(dg);
     buildingDoors.push({ x, z, name, msg, era });
   };
-  addRealisticDoor({ x: -0.5,  y: 1.18, z: 48.94, rotY: Math.PI,     w: 4.4, h: 2.75, name: '中学部教学楼', msg: '🚪 中学部教学楼 · 从「更多 → 走进建筑室内」可进入老教室。' });
-  addRealisticDoor({ x: 12.76, y: 1.31, z: 53.6,  rotY: Math.PI / 2, w: 4.2, h: 2.75, name: '中学部东侧门', msg: '🚪 中学部东侧门 · 从「更多 → 走进建筑室内」可进入老教室。' });
+  addRealisticDoor({ x: -0.5,  y: 1.18, z: 48.94, rotY: Math.PI,     w: 4.4, h: 2.75, name: '中学部教学楼', msg: '🚪 中学部教学楼 · 点下方「走进 老教室」或右上「更多 → 走进建筑室内」即可进入。' });
+  addRealisticDoor({ x: 12.76, y: 1.31, z: 53.6,  rotY: Math.PI / 2, w: 4.2, h: 2.75, name: '中学部东侧门', msg: '🚪 中学部东侧门 · 点下方「走进 老教室」或右上「更多 → 走进建筑室内」即可进入。' });
   addRealisticDoor({ x: 26.44, y: 1.35, z: 42.0,  rotY: -Math.PI/2,  w: 4.8, h: 2.85, name: '行政楼',       msg: '🚪 已到行政楼大门厅！目前仅开放室外校园漫步，室内展厅与图书馆书架暂未开放（点下方可看实拍老照片～）' });
   addRealisticDoor({ x: 26.05, y: 0.62, z: 12.0,  rotY: -Math.PI/2,  w: 3.8, h: 2.55, name: '国际部南楼',   msg: '🚪 已到国际部大门口！目前仅支持室外漫步，教室室内暂未开放（点下方可看国际部实拍老照片～）' });
   addRealisticDoor({ x: 26.05, y: 0.62, z: -1.5,  rotY: -Math.PI/2,  w: 3.4, h: 2.55, name: '国际部北楼',   msg: '🚪 已到国际部北楼门口！目前仅支持室外漫步，点下方可看国际部实拍老照片～' });
@@ -5366,12 +5367,12 @@ const buildingDoors = [];
   addRealisticDoor({ x: -39.86,y: 0.62, z: 32.8,  rotY: Math.PI/2,   w: 3.0, h: 2.65, name: '大实验楼',     msg: '🚪 已到工字形大实验楼连廊入口！室内理化生实验室暂未开放，点下方可看老照片～' });
   addRealisticDoor({ x: -44.2, y: 0.90, z: 41.54, rotY: 0,           w: 3.0, h: 2.60, name: '实验楼南门',   msg: '🚪 已到实验楼南大门口！室内暂未开放，点下方可看相关老照片～' });
   addRealisticDoor({ x: -41.45,y: 0.62, z: -23.5, rotY: Math.PI/2,   w: 2.4, h: 2.30, name: '配套用房',     msg: '🚪 已到西侧配套用房门口！目前仅支持室外校园漫步～' });
-  addRealisticDoor({ x: 34.45, y: 1.31, z: 78.90, rotY: Math.PI,     w: 3.6, h: 2.68, name: '女生公寓', msg: '🚪 女生公寓 · 从「更多 → 走进建筑室内」可进入学生寝室。' });
-  addRealisticDoor({ x: -33.24,y: 0.62, z: -61.5, rotY: Math.PI/2,   w: 3.2, h: 2.60, name: '男生公寓', msg: '🚪 男生公寓 · 从「更多 → 走进建筑室内」可进入学生寝室。' });
-  addRealisticDoor({ x: -17.5, y: 0.62, z: -57.18,rotY: 0,           w: 4.2, h: 2.75, name: '一食堂南门', msg: '🚪 一食堂南门 · 从「更多 → 走进建筑室内」可进入老食堂。', style: 'canteen' });
-  addRealisticDoor({ x: -23.16,y: 0.62, z: -66.0, rotY: -Math.PI/2,  w: 3.8, h: 2.72, name: '一食堂西门', msg: '🚪 一食堂西门 · 从「更多 → 走进建筑室内」可进入老食堂。', style: 'canteen' });
+  addRealisticDoor({ x: 34.45, y: 1.31, z: 78.90, rotY: Math.PI,     w: 3.6, h: 2.68, name: '女生公寓', msg: '🚪 女生公寓 · 点下方「走进 学生寝室」或右上「更多 → 走进建筑室内」即可进入。' });
+  addRealisticDoor({ x: -33.24,y: 0.62, z: -61.5, rotY: Math.PI/2,   w: 3.2, h: 2.60, name: '男生公寓', msg: '🚪 男生公寓 · 点下方「走进 学生寝室」或右上「更多 → 走进建筑室内」即可进入。' });
+  addRealisticDoor({ x: -17.5, y: 0.62, z: -57.18,rotY: 0,           w: 4.2, h: 2.75, name: '一食堂南门', msg: '🚪 一食堂南门 · 点下方「走进 老食堂」或右上「更多 → 走进建筑室内」即可进入。', style: 'canteen' });
+  addRealisticDoor({ x: -23.16,y: 0.62, z: -66.0, rotY: -Math.PI/2,  w: 3.8, h: 2.72, name: '一食堂西门', msg: '🚪 一食堂西门 · 点下方「走进 老食堂」或右上「更多 → 走进建筑室内」即可进入。', style: 'canteen' });
   addRealisticDoor({ x: -23.15,y: 0.62, z: -83.2, rotY: -Math.PI/2,  w: 3.2, h: 2.55, name: '二食堂',       msg: '🚪 已到二食堂门口！目前暂不支持进室内打菜，点下方可看食堂实拍老照片～', style: 'canteen' });
-  addRealisticDoor({ x: 8.18,  y: 1.03, z: 113.4, rotY: Math.PI/2,   w: 3.6, h: 2.72, name: '音乐厅', msg: '🚪 音乐厅 · 从「更多 → 走进建筑室内」可进入音乐厅。' });
+  addRealisticDoor({ x: 8.18,  y: 1.03, z: 113.4, rotY: Math.PI/2,   w: 3.6, h: 2.72, name: '音乐厅', msg: '🚪 音乐厅 · 点下方「走进 音乐厅」或右上「更多 → 走进建筑室内」即可进入。' });
   addRealisticDoor({ x: 6.0,   y: 1.03, z: -63.70,rotY: 0,           w: 4.4, h: 2.75, name: '原美乐幼儿园', msg: '🚪 已到原美乐幼儿园大门口！室内教室暂未开放，可以绕到楼后去逛逛幼儿园彩色游乐场和滑滑梯～', era: 'old' });
   addRealisticDoor({ x: 4.2,   y: 0.62, z: -62.32,rotY: 0,           w: 3.6, h: 2.65, name: '盐外附小',     msg: '🚪 已到盐外附小主楼大门口！目前仅支持室外漫步，点下方可看小学部实拍老照片～', era: 'new' });
   addRealisticDoor({ x: -34.0, y: 0.62, z: -45.36,rotY: Math.PI,     w: 2.8, h: 2.40, name: '后勤服务部',   msg: '已到后勤服务部（校园小卖部）门口！可点下方「校园小卖部」直接用跑酷金币买零食和文具～', era: 'new' });
@@ -8967,6 +8968,7 @@ function ensureParkourSystem() {
   const openNpcDialog = (npc, isAuto = false) => {
     if (!npc || !npcModal) return;
     activeNpcObj = npc;
+    npcModal.dataset.npcId = npc.id;
     npcCurrentAutoId = isAuto ? npc.id : null;
     const wasMet = metNpcs.has(npc.id);
     if (!wasMet) {
@@ -11881,8 +11883,22 @@ function animate(now) {
         w.g.userData.staffScarf.visible=false;
         if(dtSim && ds<2) w.phase+=ds*4.2;
         const move=dtSim && ds<2 ? Math.min(1,ds/Math.max(.001,dt)) : 0;
-        poseWalk(current,w.phase,move,0,0,0,animMs*.001,staff.profile.slim);
-        current.head.rotation.y+=.095*Math.sin(animMs*.0012+w.phase*.12);
+        const staffSec = animMs * 0.001 + i * 0.73;
+        if (move > 0.06) {
+          poseWalk(current,w.phase,move,0,0,0,staffSec,staff.profile.slim);
+          current.head.rotation.y+=.085*Math.sin(staffSec*1.2+w.phase*.12);
+        } else {
+          const dStaffPlayer = walkOn ? Math.hypot(walkPos.x - gx, walkPos.z - gz) : 99;
+          if (!walkOn || dStaffPlayer > 7.2) staff.greetAt = null;
+          if (walkOn && dStaffPlayer < 5.6 && staff.greetAt == null) staff.greetAt = staffSec;
+          const wantStaffWave = (staff.greetAt != null && staffSec - staff.greetAt < 1.8) ? 1 : 0;
+          staff.waveAmt = (staff.waveAmt || 0) + (wantStaffWave - (staff.waveAmt || 0)) * Math.min(1, dt * 5.0);
+          poseStaffIdle(current, staffSec, {
+            style: staff.profile.style,
+            near: walkOn && dStaffPlayer < 6.8,
+            wave: staff.waveAmt,
+          });
+        }
         continue;
       }
       w.g.userData.staffScarf.visible=season==='winter';
@@ -11946,10 +11962,16 @@ function animate(now) {
         npc.mesh.rotation.y = npc.curYaw;
         if (!walkOn || dPlayer > 7.5) npc.greetAt=null;
         if (dPlayer < 6.6 && npc.greetAt == null) npc.greetAt = npcSec;
-        const wantWave = npc.greetAt != null && npcSec-npc.greetAt < 1.6 ? 1 : 0;
+        const wantWave = npc.greetAt != null && npcSec-npc.greetAt < 1.8 ? 1 : 0;
         npc.waveAmt += (wantWave - npc.waveAmt) * Math.min(1, dt * 5.0);
         if (npc.activeNear) {
-          poseGuide(npc.activeNear, npcSec + nr.phase * 0.5, npc.waveAmt, npc.sculptProfile);
+          const npcModalEl = $('#walkNpcModal');
+          const isTalking = Boolean(npcModalEl && !npcModalEl.hidden && npcModalEl.dataset.npcId === npc.id);
+          poseGuide(npc.activeNear, npcSec + nr.phase * 0.5, npc.waveAmt, {
+            ...npc.sculptProfile,
+            near: walkOn && dPlayer < 7.2,
+            talking: isTalking,
+          });
         }
       }
     }
@@ -12633,7 +12655,7 @@ let interiorLoadPromise = null;
 async function ensureInteriorController() {
   if (interiorCtrl) return interiorCtrl;
   if (!interiorLoadPromise) {
-    interiorLoadPromise = import('./campus-interiors.js?v=84').then(({ YanwaiInteriorController }) => {
+    interiorLoadPromise = import('./campus-interiors.js?v=85').then(({ YanwaiInteriorController }) => {
       interiorCtrl = new YanwaiInteriorController({
         renderer,
         camera,
@@ -12718,14 +12740,14 @@ function openInteriorPickerModal() {
         <div class="card-dialog-head">
           <div>
             <h3>🚪 走进建筑室内</h3>
-            <p>五处真实三维内部空间（按需加载，支持室内走动与物件互动，退出回到对应楼前）</p>
+            <p>教学楼与宿舍可从一楼走到二楼，也可直达房间。楼层与走廊为回忆示意。</p>
           </div>
           <button id="interiorPickerClose" type="button" class="btn-icon" aria-label="关闭">✕</button>
         </div>
         <div class="interior-picker-list">
           ${INTERIOR_LIST.map((it) => `
             <button type="button" class="interior-pick-card" data-int-id="${it.id}">
-              <strong>${it.fullName}</strong>
+              <strong>${it.fullName}${['classroom','dorm'].includes(it.id)?' · 走廊与楼梯':''}</strong>
               <span class="interior-pick-badge">${it.badge}</span>
               <p>${it.note}</p>
             </button>
