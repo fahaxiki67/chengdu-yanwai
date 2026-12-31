@@ -151,11 +151,22 @@ function syncResponsiveHeaderAndSearch(activeViewName) {
   const headerTools = $('#headerTools');
   const tlSlot = $('#timelineSearchSlot');
   const plSlot = $('#placesSearchSlot');
+  let mobileSearchDrawer = $('#mobileSearchDrawer');
+  if (!mobileSearchDrawer && $('.site-header')) {
+    mobileSearchDrawer = document.createElement('div');
+    mobileSearchDrawer.id = 'mobileSearchDrawer';
+    $('.site-header').appendChild(mobileSearchDrawer);
+  }
   if (searchForm && headerTools && tlSlot && plSlot) {
     if (isCompact) {
-      const targetSlot = activeViewName === 'places' ? plSlot : tlSlot;
-      if (searchForm.parentElement !== targetSlot) targetSlot.appendChild(searchForm);
+      if (document.body.classList.contains('mobile-search-open') && mobileSearchDrawer) {
+        if (searchForm.parentElement !== mobileSearchDrawer) mobileSearchDrawer.appendChild(searchForm);
+      } else {
+        const targetSlot = activeViewName === 'places' ? plSlot : (activeViewName === 'timeline' ? tlSlot : (mobileSearchDrawer || tlSlot));
+        if (searchForm.parentElement !== targetSlot) targetSlot.appendChild(searchForm);
+      }
     } else if (searchForm.parentElement !== headerTools) {
+      document.body.classList.remove('mobile-search-open');
       headerTools.insertBefore(searchForm, headerTools.firstChild);
     }
   }
@@ -205,6 +216,28 @@ function showView(name, restoreTo = null) {
     }, true);
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHeaderMore(); });
   }
+  const mSearchBtn = $('#mobileSearchBtn');
+  if (mSearchBtn) {
+    mSearchBtn.addEventListener('click', () => {
+      const open = !document.body.classList.contains('mobile-search-open');
+      document.body.classList.toggle('mobile-search-open', open);
+      mSearchBtn.setAttribute('aria-expanded', String(open));
+      syncResponsiveHeaderAndSearch(lastView);
+      if (open) {
+        const inp = $('#searchInput');
+        if (inp) setTimeout(() => inp.focus(), 30);
+      }
+      if (typeof window.__syncStageHeight === 'function') requestAnimationFrame(window.__syncStageHeight);
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('mobile-search-open')) {
+        document.body.classList.remove('mobile-search-open');
+        mSearchBtn.setAttribute('aria-expanded', 'false');
+        syncResponsiveHeaderAndSearch(lastView);
+        mSearchBtn.focus();
+      }
+    });
+  }
   syncResponsiveHeaderAndSearch(lastView);
   window.addEventListener('resize', () => syncResponsiveHeaderAndSearch(lastView));
 }
@@ -220,7 +253,7 @@ $('#galleryBack').addEventListener('click', () => {
 const themeBtn = $('#themeBtn');
 function setTheme(t) {
   document.body.dataset.theme = t;
-  themeBtn.textContent = t === 'light' ? '暗房' : '暖纸';
+  themeBtn.textContent = t === 'light' ? '深色模式' : '浅色暖纸';
   localStorage.setItem('yanwai-theme', t);
   if (typeof window.__yanwaiRedrawMinimap === 'function') window.__yanwaiRedrawMinimap();
 }
@@ -7075,8 +7108,29 @@ function setSpeed(v, autoResume = false) {
   }
   if (autoResume && paused && v > 1) {
     paused = false;
-    $('#pauseBtn').textContent = '暂停';
+    $('#pauseBtn').textContent = '暂停时间';
   }
+}
+if ($('#gateToggleBtn')) {
+  $('#gateToggleBtn').addEventListener('click', () => {
+    setGateMode(isGateArch ? 'old' : 'arch');
+  });
+}
+if ($('#campusExpandBtn')) {
+  const expBtn = $('#campusExpandBtn');
+  const setWide = (on) => {
+    document.body.classList.toggle('campus-wide', on);
+    expBtn.setAttribute('aria-pressed', String(on));
+    expBtn.textContent = on ? '退出宽景' : '宽景';
+    if (typeof window.__syncStageHeight === 'function') requestAnimationFrame(window.__syncStageHeight);
+    else requestAnimationFrame(resize);
+  };
+  expBtn.addEventListener('click', () => setWide(!document.body.classList.contains('campus-wide')));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('campus-wide') && !document.querySelector('dialog[open]') && !$('#lightbox')?.classList.contains('open')) {
+      setWide(false);
+    }
+  });
 }
 document.querySelectorAll('.speed-group button').forEach((b) => {
   b.addEventListener('click', () => setSpeed(Number(b.dataset.speed) || 1, true));
@@ -10057,12 +10111,12 @@ function syncCampusModeUI() {
   const pBtn = $('#tourPauseBtn');
   if (pBtn) {
     pBtn.hidden = (mode !== 'tour');
-    pBtn.textContent = tourPaused ? '继续' : '暂停';
+    pBtn.textContent = tourPaused ? '继续导览' : '暂停导览';
     pBtn.classList.toggle('active', tourPaused);
   }
   const dpBtn = $('#tourDeckPause');
   if (dpBtn) {
-    dpBtn.textContent = tourPaused ? '继续' : '暂停';
+    dpBtn.textContent = tourPaused ? '继续导览' : '暂停导览';
     dpBtn.classList.toggle('active', tourPaused);
   }
   const sBtn = $('#tourSkipWalkBtn');
@@ -10347,12 +10401,34 @@ function spawnDanmu(text, isMine = false, isNight = false, forceTop = false) {
   danmuLayer.appendChild(el);
 }
 
-$('#danmuToggle').addEventListener('click', (e) => {
-  danmuEnabled = !danmuEnabled;
-  e.target.classList.toggle('active', danmuEnabled);
-  e.target.textContent = danmuEnabled ? '弹幕 开' : '弹幕 关';
+function syncDanmuUI() {
+  const dt = $('#danmuToggle');
+  if (dt) {
+    dt.classList.toggle('active', danmuEnabled);
+    dt.textContent = danmuEnabled ? '弹幕 开' : '弹幕 关';
+  }
+  const dTop = $('#danmuTopToggle');
+  if (dTop) {
+    dTop.classList.toggle('active', danmuEnabled);
+    dTop.setAttribute('aria-pressed', String(danmuEnabled));
+    dTop.textContent = danmuEnabled ? '弹幕 开' : '弹幕 关';
+  }
   if (!danmuEnabled && danmuLayer) danmuLayer.innerHTML = '';
-});
+}
+function setDanmuEnabled(on, persist = true) {
+  danmuEnabled = Boolean(on);
+  if (persist) { try { localStorage.setItem('yanwai-danmu', danmuEnabled ? '1' : '0'); } catch {} }
+  syncDanmuUI();
+}
+{
+  const savedDm = localStorage.getItem('yanwai-danmu');
+  if (savedDm === '0') danmuEnabled = false;
+  syncDanmuUI();
+}
+$('#danmuToggle').addEventListener('click', () => setDanmuEnabled(!danmuEnabled, true));
+if ($('#danmuTopToggle')) {
+  $('#danmuTopToggle').addEventListener('click', () => setDanmuEnabled(!danmuEnabled, true));
+}
 
 {
   const nInp = $('#danmuNick');
@@ -10446,7 +10522,7 @@ const SCHOOL_HISTORY = [
   }
 }
 
-$('#pauseBtn').addEventListener('click', (e) => { paused = !paused; e.target.textContent = paused ? '继续' : '暂停'; });
+$('#pauseBtn').addEventListener('click', (e) => { paused = !paused; e.target.textContent = paused ? '继续时间' : '暂停时间'; });
 $('#pinsBtn').addEventListener('click', (e) => {
   pinsVisible = !pinsVisible;
   e.target.classList.toggle('active', pinsVisible);
@@ -12856,7 +12932,33 @@ controls.addEventListener('start', () => {
     const sp = Number(q.get('speed'));
     if ([1, 2, 5].includes(sp)) setSpeed(sp, false);
   }
-  if (q.get('pause') === '1') { paused = true; $('#pauseBtn').textContent = '继续'; }
+  if (q.get('pause') === '1') { paused = true; $('#pauseBtn').textContent = '继续时间'; }
+  if (q.get('gate') === 'arch' || q.get('gate') === 'old') { setGateMode(q.get('gate')); }
+  // v69 ResizeObserver 动态计算 3D 画布高度（适配 1920/1440/1366/1280/1093 短屏及手机端，确保首屏导览条 0 截断！）
+  const syncStageHeight = () => {
+    const stageEl = $('#stage');
+    const viewCampus = $('#view-campus');
+    if (!stageEl || !viewCampus || !viewCampus.classList.contains('active')) return;
+    const top = Math.max(0, stageEl.getBoundingClientRect().top);
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const isDesktop = window.innerWidth >= 861;
+    const reserve = isDesktop ? (vh <= 650 ? 6 : 12) : 14;
+    const minH = isDesktop ? (vh <= 640 ? 340 : 400) : 330;
+    const maxH = document.body.classList.contains('campus-wide') ? 920 : (isDesktop ? 820 : 620);
+    const h = Math.round(Math.max(minH, Math.min(maxH, vh - top - reserve)));
+    document.documentElement.style.setProperty('--stage-h', `${h}px`);
+    resize();
+  };
+  window.__syncStageHeight = syncStageHeight;
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => requestAnimationFrame(syncStageHeight));
+    ['.site-header', '.campus-head', '.campus-toolbar'].forEach((sel) => {
+      const el = $(sel);
+      if (el) ro.observe(el);
+    });
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(syncStageHeight));
+  requestAnimationFrame(syncStageHeight);
   if (q.get('walk') === '1') { setWalk(true, q.get('spot') || 'avenue'); }
   if (q.get('cam')) {
     const v = q.get('cam').split(',').map(Number);

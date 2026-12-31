@@ -37,28 +37,31 @@
       </div>
       <div class="header-right-bar">
         <div id="mobileMusicSlot" class="mobile-music-slot"></div>
+        <button id="mobileSearchBtn" type="button" class="btn-soft mobile-search-btn" aria-expanded="false" aria-controls="searchForm" title="搜索盐外老照片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
         <div id="headerMoreWrap" class="header-more-wrap">
-          <button id="headerMoreBtn" type="button" class="btn-soft header-more-btn" aria-haspopup="true" aria-expanded="false" title="收藏、补图投稿、暗房与免责说明">⋯ 更多</button>
+          <button id="headerMoreBtn" type="button" class="btn-soft header-more-btn" aria-haspopup="true" aria-expanded="false" title="深色模式、领明信片、补图投稿与免责说明">⋯ 更多</button>
           <div id="headerTools" class="header-tools">
             <form id="searchForm" class="search-box" role="search">
-              <input id="searchInput" type="search" placeholder="搜照片，如 2019 运动会" aria-label="搜索照片标题、分类或年份">
+              <input id="searchInput" type="search" placeholder="搜照片，如 2019 运动会 / 枕木" aria-label="搜索照片标题、分类、地点或年份">
               <button type="submit" class="btn-soft">搜索</button>
             </form>
             <button id="favNavBtn" type="button" class="btn-soft" title="查看我的收藏"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.4C-1 7 6 0 12 6.5 18 0 25 7 20.4 12.4Z"/></svg>收藏</button>
-            <button id="submitPhotoBtn" type="button" class="btn-soft btn-submit" title="补拍 3D 校园实景或投稿盐外老照片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>补图/投稿</button>
-            <button id="themeBtn" type="button" class="btn-soft" title="切换暖纸 / 暗房">暗房</button>
-            <button id="headerAboutBtn" type="button" class="btn-soft js-open-disclaimer" title="查看免责声明与联系站长"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v6m0-10v.5"/></svg>免责说明</button>
+            <div class="header-more-panel">
+              <button id="postcardNavBtn" type="button" class="btn-soft tab-postcard" title="填届别写寄语，一键生成 3:4 盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8L22 6"/></svg>领明信片</button>
+              <button id="submitPhotoBtn" type="button" class="btn-soft btn-submit" title="补拍 3D 校园实景或投稿盐外老照片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>补图投稿</button>
+              <button id="themeBtn" type="button" class="btn-soft" title="切换暖纸 / 深色模式">深色模式</button>
+              <button id="headerAboutBtn" type="button" class="btn-soft js-open-disclaimer" title="查看免责声明与联系站长"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v6m0-10v.5"/></svg>免责说明</button>
+            </div>
           </div>
         </div>
       </div>
     </div>
     <nav id="mainNav" class="main-tabs" aria-label="主视图">
       <button data-view="campus" class="active"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>3D 校园</button>
-      <button data-view="timeline"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.3-6M2 3v5h5M12 7v5l3 2"/></svg>时光轴</button>
-      <button data-view="places"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg>逛地方</button>
+      <button data-view="timeline"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.3-6M2 3v5h5M12 7v5l3 2"/></svg>按年份</button>
+      <button data-view="places"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg>按地点</button>
       <button data-view="history"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"/></svg>校史今昔</button>
       <button data-view="alumni"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 20a8 6 0 0 1 16 0M18 5a4 4 0 0 1 0 7M19 15q3 1 3 5"/></svg>同学回忆</button>
-      <button id="postcardNavBtn" type="button" class="tab-postcard" title="填届别写寄语，一键生成 3:4 盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8L22 6"/></svg>领明信片</button>
     </nav>
   </div>
 </header>
@@ -101,9 +104,10 @@
       <div class="campus-toolbar">
         <div class="tb-row1" id="tbRow1">
           <div class="pill-group era-group" role="group" aria-label="年代切换">
-            <button id="eraOld" type="button" class="active" title="点击切换至昔日盐外 2011–2020">昔日<span class="era-long">盐外 2011–2020</span></button>
-            <button id="eraNew" type="button" title="点击切换至今日盐外 2021–2026">今日<span class="era-long">盐外 2021–2026</span></button>
+            <button id="eraOld" type="button" class="active" title="昔日盐外为多时期记忆综合呈现（可另切红瓦老门/牌坊校门）">昔日<span class="era-long">盐外</span></button>
+            <button id="eraNew" type="button" title="今日盐外 2021–2026">今日<span class="era-long">盐外</span></button>
           </div>
+          <button id="gateToggleBtn" type="button" class="btn-pill gate-toggle-btn" aria-pressed="false" title="独立切换早期红瓦老校门 / 牌坊校门（可与老泳池共存）">红瓦老校门</button>
           <div id="weatherPicker" class="weather-picker">
             <button id="weatherTriggerBtn" type="button" class="wx-trigger" aria-haspopup="true" aria-expanded="false" title="点击展开切换四季风景与天气">
               <span id="weatherTriggerLabel">☀ 盛夏</span><span class="wx-caret" aria-hidden="true">▾</span>
@@ -139,7 +143,7 @@
               <button type="button" data-day="7">周日 · 下午家长送娃返校</button>
             </div>
           </div>
-          <button id="pauseBtn" aria-label="暂停或继续校园时钟" title="暂停或继续校园时钟" type="button" class="btn-pill">暂停</button>
+          <button id="pauseBtn" aria-label="暂停或继续校园时钟" title="暂停或继续校园时钟" type="button" class="btn-pill">暂停时间</button>
           <div class="pill-group speed-group" role="group" aria-label="播放倍速">
             <button type="button" data-speed="1" class="active" title="正常速度">1×</button>
             <button type="button" data-speed="2" title="2 倍速观察">2×</button>
@@ -147,8 +151,10 @@
           </div>
           <button id="speedCycleBtn" type="button" class="btn-pill speed-cycle-btn" title="点击循环切换 1× / 2× / 5× 倍速">1×</button>
           <button id="pinsBtn" type="button" class="btn-pill active">标签</button>
+          <button id="danmuTopToggle" type="button" class="btn-pill active" aria-pressed="true" title="首屏快捷开关校友弹幕">弹幕</button>
           <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg>拍照</button>
           <button id="btnReset" type="button" class="btn-pill btn-reset" title="回到默认全景">归位</button>
+          <button id="campusExpandBtn" type="button" class="btn-pill campus-expand-btn" aria-pressed="false" title="宽景/纯净展示 3D 校园（Esc 退出）">宽景</button>
         </div>
         <div id="periodBar" class="tb-row2" role="group" aria-label="一天八段作息"></div>
       </div>
@@ -540,7 +546,7 @@
           <button id="stationPhotos" type="button" title="翻看这一站的校园实拍" disabled>实拍</button>
           <div class="tour-actions">
             <button id="tourDeckPrev" type="button" aria-label="上一站" title="上一站">‹</button>
-            <button id="tourDeckPause" aria-label="暂停或继续导览镜头" title="暂停或继续导览镜头" type="button">暂停</button>
+            <button id="tourDeckPause" aria-label="暂停或继续自动导览" title="暂停或继续自动导览" type="button">暂停导览</button>
             <button id="tourDeckNext" type="button" aria-label="下一站" title="下一站">›</button>
             <button id="tourDeckSkip" type="button">漫游 →</button>
           </div>

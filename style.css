@@ -5808,6 +5808,130 @@ body[data-theme=dark] .memory-links .scene-link:last-child .memory-icon { color:
   background:#f8e4c9; white-space:nowrap; border:1px solid #ebcfaf;
 }
 #campusModeGroup #schoolDayBtn:is(:hover,[aria-pressed=true]) {background:#994327;color:white;border-color:#994327}
+
+/* ===== v69 首页导航单行收束、大画布动态高度、短屏防截断与首屏弹幕/搜索控制 ===== */
+.mobile-search-btn { display: none; }
+.header-more-panel { display: inline-flex; align-items: center; gap: 4px; }
+.tb-row2 { display: none !important; } /* 八段作息统一收纳在 #periodTriggerBtn 可展开面板，释放 38px 纵向空间 */
+#periodPicker { display: inline-flex !important; }
+.speed-group { display: none !important; } /* 倍速合并为紧凑 #speedCycleBtn，减少桌面按钮数量 */
+.speed-cycle-btn { display: inline-flex !important; }
+.gate-toggle-btn { font-size: 12px; white-space: nowrap; }
+.gate-toggle-btn[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); border-color: var(--ink); }
+.campus-expand-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* 消除画布下方与 #tourDeck 重复的导览控制按钮，底栏专注地标介绍与弹幕 */
+.campus-footerbar .tour-bar.is-tour #tourPrev,
+.campus-footerbar .tour-bar.is-tour #tourNext,
+.campus-footerbar .tour-bar.is-tour #tourPauseBtn,
+.campus-footerbar .tour-bar.is-tour #tourSkipWalkBtn,
+.campus-footerbar .tour-bar.is-tour .tour-progress { display: none !important; }
+
+/* 电脑端宽屏（≥1120px）：品牌 + 5 个主导航 + 搜索/收藏/更多 合并为清爽单行！ */
+@media (min-width: 1120px) {
+  .site-header { border-bottom: 1px solid var(--border); }
+  .header-inner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 6px 16px; min-height: 52px;
+  }
+  .brand-row { display: contents; }
+  .campus-emblem { width: 42px; height: 34px; order: 1; }
+  .brand-text { flex: 0 0 auto; order: 2; }
+  .brand-text h1 { font-size: 20px; line-height: 1.15; }
+  .brand-sub { display: none; }
+  .main-tabs { order: 3; margin: 0 auto; gap: 4px; flex: 0 1 auto; }
+  .main-tabs button { height: 36px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+  .header-right-bar { order: 4; display: flex; align-items: center; gap: 6px; position: relative; }
+  .header-more-btn { display: inline-flex !important; height: 32px; padding: 0 10px; font-size: 13px; }
+  .header-tools { display: flex !important; align-items: center; gap: 6px; position: static; background: none; border: 0; box-shadow: none; padding: 0; }
+  .header-tools .search-box input { width: 168px; height: 30px; font-size: 13px; }
+  .header-more-panel {
+    display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(20, 35, 28, .16); padding: 6px; min-width: 148px;
+    flex-direction: column; align-items: stretch; gap: 4px;
+  }
+  #headerMoreWrap.open .header-more-panel { display: flex; }
+  .header-more-panel .btn-soft { justify-content: flex-start; padding: 7px 10px; border-radius: 7px; font-size: 13px; }
+  .header-more-wrap { display: flex; align-items: center; gap: 6px; }
+  .header-more-btn { order: 2; }
+  .header-tools { order: 1; }
+}
+@media (min-width: 861px) and (max-width: 1119px) {
+  .header-inner { padding: 6px 12px 0; }
+  .campus-emblem { width: 42px; height: 34px; }
+  .brand-text h1 { font-size: 19px; }
+  .brand-sub { display: none; }
+  .main-tabs { margin-top: 2px; gap: 6px; }
+  .main-tabs button { height: 32px; font-size: 13px; padding: 0 8px; }
+  .header-more-btn { display: inline-flex !important; height: 30px; padding: 0 8px; font-size: 12px; }
+  .header-more-panel {
+    display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(20, 35, 28, .16); padding: 6px; min-width: 144px;
+    flex-direction: column; align-items: stretch; gap: 4px;
+  }
+  #headerMoreWrap.open .header-more-panel { display: flex; }
+  .header-more-wrap { display: flex; align-items: center; gap: 5px; position: relative; }
+  .header-more-btn { order: 2; }
+  .header-tools { order: 1; }
+}
+
+/* 压缩桌面端 .page-main、.campus-head 与 .campus-toolbar 纵向占高，给 3D 画布多留 ≥85px！ */
+@media (min-width: 861px) {
+  .page-main { padding-top: 8px; }
+  .campus-head { margin-bottom: 6px; gap: 8px; min-height: 40px; }
+  .campus-head-left { gap: 10px; }
+  .memory-links { gap: 6px; }
+  .memory-links button, .memory-links #openBook { min-height: 38px; padding: 4px 11px; gap: 6px; border-radius: 9px; }
+  .memory-links strong { font-size: 13.5px; line-height: 1.2; }
+  .memory-links #openBook strong { font-size: 15.5px; letter-spacing: .06em; }
+  .memory-links small { font-size: 10px; line-height: 1.2; }
+  .memory-icon { width: 20px; height: 20px; }
+  .memory-links i { font-size: 18px; }
+  .campus-toolbar { padding: 5px 10px; gap: 0; }
+  .tb-row1 { gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tb-row1::-webkit-scrollbar { display: none; }
+  .tb-row1 .pill-group button, .tb-row1 .btn-pill, .tb-row1 .wx-trigger, .tb-row1 .clock-pill {
+    font-size: 12px; height: 29px; padding-inline: 8px;
+  }
+  #gl { height: var(--stage-h, clamp(420px, calc(100dvh - 186px), 760px)); min-height: 360px; }
+  body.campus-wide .page-main { max-width: min(1760px, 98vw); }
+  body.campus-wide #gl { height: var(--stage-h, calc(100dvh - 178px)); max-height: 920px; }
+}
+
+/* 短窗口专享（如 1093×614 / 1280×680）：压紧头部高度并动态撑满可视区，确保 #tourDeck 100% 在首屏内！ */
+@media (max-height: 680px) and (min-width: 861px) {
+  .page-main { padding-top: 4px; }
+  .header-inner { padding-block: 4px 0; min-height: 44px; }
+  .campus-head { margin-bottom: 4px; min-height: 34px; }
+  .memory-links small { display: none; }
+  .memory-links button, .memory-links #openBook { min-height: 32px; padding: 3px 10px; }
+  .campus-toolbar { padding: 4px 8px; }
+  .tour-deck:not([hidden]) { padding: 4px 10px 6px; }
+}
+
+/* 手机/窄屏（≤860px）：常驻顶部搜索图标、第一屏弹幕开关可见、5 格均衡导航 */
+@media (max-width: 860px) {
+  .mobile-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; }
+  .header-more-panel { display: contents; }
+  .main-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .main-tabs button { font-size: 11.5px; gap: 2px; padding: 0 2px; }
+  .main-tabs button .line-icon { width: 13px; height: 13px; }
+  #mobileSearchDrawer {
+    display: none; padding: 6px 10px 8px; background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  body.mobile-search-open #mobileSearchDrawer { display: block; }
+  body.mobile-search-open #mobileSearchDrawer .search-box { display: flex; width: 100%; }
+  body.mobile-search-open #mobileSearchDrawer .search-box input { flex: 1; width: auto; }
+  .campus-expand-btn { display: none !important; }
+  .gate-toggle-btn { font-size: 11px; padding-inline: 4px !important; }
+  #gl { height: var(--stage-h, clamp(340px, calc(100dvh - 285px), 620px)); }
+}
+@media (max-width: 420px) {
+  .main-tabs button .line-icon { display: none; }
+  .main-tabs button { font-size: 11.5px; }
+}
 @media(min-width:861px) and (max-width:1250px){
   #campusModeGroup #schoolDayBtn {padding:0 6px;font-size:12px}
   #campusModeGroup .mode-btn {padding-inline:6px;font-size:12px}
