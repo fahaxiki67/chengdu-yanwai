@@ -183,6 +183,7 @@ export function installBuildingLOD({
   unitColumnGeo,
   isMobile = false,
   isOldEraFn = () => true,
+  isGateArchFn = null,
   onRegisterMesh = null,
   onUnregisterMesh = null,
 }) {
@@ -194,7 +195,10 @@ export function installBuildingLOD({
   const rootBoth = new THREE.Group(); rootBoth.name = 'yanwaiLodBoth'; campus.add(rootBoth);
   const rootOld = new THREE.Group(); rootOld.name = 'yanwaiLodOld'; eraOld.add(rootOld);
   const rootNew = new THREE.Group(); rootNew.name = 'yanwaiLodNew'; eraNew.add(rootNew);
-  const getEraRoot = (era) => (era === 'old' ? rootOld : (era === 'new' ? rootNew : rootBoth));
+  const getEraRoot = (era, id = '') => {
+    if (id === 'yw_gate_old' || id === 'yw_gate_new') return rootBoth;
+    return era === 'old' ? rootOld : (era === 'new' ? rootNew : rootBoth);
+  };
 
   // 全局共享材质（0 新增纹理）
   const sharedOpaqueMat = new THREE.MeshStandardMaterial({
@@ -258,7 +262,9 @@ export function installBuildingLOD({
     for (const ex of entry.nearExtras) ex.visible = false;
   }
 
-  function isEraVisible(era) {
+  function isEraVisible(era, id = '') {
+    if (id === 'yw_gate_old') return isGateArchFn ? !isGateArchFn() : Boolean(isOldEraFn());
+    if (id === 'yw_gate_new') return isGateArchFn ? Boolean(isGateArchFn()) : !Boolean(isOldEraFn());
     if (era === 'both') return true;
     const oldNow = Boolean(isOldEraFn());
     return era === 'old' ? oldNow : !oldNow;
@@ -397,7 +403,7 @@ export function installBuildingLOD({
         p.dispose?.();
       }
 
-      getEraRoot(entry.cfg.era).add(grp);
+      getEraRoot(entry.cfg.era, entry.id).add(grp);
       entry.group = grp;
       entry.meshes = created;
       entry.lastUsed = ++useSeq;
@@ -418,7 +424,7 @@ export function installBuildingLOD({
     const candidates = [];
 
     for (const entry of entries.values()) {
-      if (!isEraVisible(entry.cfg.era)) {
+      if (!isEraVisible(entry.cfg.era, entry.id)) {
         entry.state.distance = Infinity;
         if (entry.group) setEntryVisible(entry, false);
         continue;
