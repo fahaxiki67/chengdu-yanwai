@@ -83,35 +83,29 @@ export function createPersonalYearbookController(deps) {
   let currentBookData = null;
   let lastSavedScrollY = 0;
   let cardState = { templateId: 'gate', sizeId: '3x4', customNote: '', lastRender: null };
-  let selectorBound = false;
+  let syncControlsFromProfile;
   let cardModalBound = false;
   let activeYearIdx = 0;
 
   /* ---------- 1. 升级「回到那年」弹窗内的「我的在校时光」选择器 ---------- */
   function bindSelectorUI() {
-    if (selectorBound) return;
+    if (syncControlsFromProfile) return;
     const tabsWrap = $('#bookModeTabs');
     const yearPane = $('#bookYearPane');
     const personalPane = $('#bookPersonalPane');
     if (!tabsWrap || !yearPane || !personalPane) return;
-    selectorBound = true;
 
     const setModalTab = (tab) => {
       const isPersonal = tab === 'personal';
       yearPane.hidden = isPersonal;
       personalPane.hidden = !isPersonal;
+      $('#yearbook').scrollTop = 0;
       tabsWrap.querySelectorAll('button[data-booktab]').forEach((b) => {
         const active = b.dataset.booktab === tab;
         b.classList.toggle('active', active);
         b.setAttribute('aria-selected', String(active));
       });
     };
-
-    tabsWrap.addEventListener('click', (e) => {
-      const btn = e.target?.closest?.('button[data-booktab]');
-      if (!btn) return;
-      setModalTab(btn.dataset.booktab);
-    });
 
     // 渲染学段选项
     const stageGrid = $('#sbStageGrid');
@@ -126,6 +120,15 @@ export function createPersonalYearbookController(deps) {
 
     const modeBtns = personalPane.querySelectorAll('button[data-sbmode]');
     const anchorSel = $('#sbAnchorYear');
+    const adjustRange = $('#sbAdjustRange');
+    const setRangeExpanded = (expanded) => {
+      adjustRange.setAttribute('aria-expanded', String(expanded));
+    };
+    adjustRange.addEventListener('click', () => {
+      const expand = adjustRange.getAttribute('aria-expanded') !== 'true';
+      setRangeExpanded(expand);
+      if (expand) $('#sbDates').scrollIntoView({ block: 'nearest' });
+    });
     const fromYearSel = $('#sbFromYear');
     const fromMonthSel = $('#sbFromMonth');
     const toYearSel = $('#sbToYear');
@@ -137,10 +140,13 @@ export function createPersonalYearbookController(deps) {
     const anchorPrefix = $('#sbAnchorPrefix');
     const anchorSuffix = $('#sbAnchorSuffix');
 
-    const syncControlsFromProfile = () => {
+    syncControlsFromProfile = () => {
       const [fy, fm] = currentProfile.from.split('-').map(Number);
       const [ty, tm] = currentProfile.to.split('-').map(Number);
-      populateYearOptions(anchorSel, 2002, 2028, currentProfile.anchorYear || fy);
+      const custom = currentProfile.stage === 'custom';
+      personalPane.classList.toggle('is-custom', custom);
+      if (custom) setRangeExpanded(true);
+      populateYearOptions(anchorSel, 2002, currentProfile.mode === 'graduate' ? 2028 : 2026, currentProfile.anchorYear || fy);
       populateYearOptions(fromYearSel, 2002, 2026, fy);
       populateMonthOptions(fromMonthSel, fm);
       populateYearOptions(toYearSel, 2002, 2028, ty);
@@ -148,10 +154,12 @@ export function createPersonalYearbookController(deps) {
       if (stageGrid) {
         stageGrid.querySelectorAll('.sb-stage-chip').forEach((b) => {
           b.classList.toggle('active', b.dataset.stage === currentProfile.stage);
+          b.setAttribute('aria-pressed', String(b.dataset.stage === currentProfile.stage));
         });
       }
       modeBtns.forEach((b) => {
         b.classList.toggle('active', b.dataset.sbmode === currentProfile.mode);
+        b.setAttribute('aria-pressed', String(b.dataset.sbmode === currentProfile.mode));
       });
       if (anchorPrefix && anchorSuffix) {
         if (currentProfile.mode === 'graduate') {
@@ -176,6 +184,7 @@ export function createPersonalYearbookController(deps) {
         if (errEl) { errEl.textContent = span.error; errEl.hidden = false; }
         if (previewEl) previewEl.hidden = true;
         if (genBtn) genBtn.disabled = true;
+        setRangeExpanded(true);
         return;
       }
       if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
@@ -203,6 +212,7 @@ export function createPersonalYearbookController(deps) {
       stageGrid.addEventListener('click', (e) => {
         const btn = e.target?.closest?.('.sb-stage-chip');
         if (!btn) return;
+        if (currentProfile.stage === 'custom') setRangeExpanded(false);
         currentProfile.stage = btn.dataset.stage;
         if (currentProfile.stage !== 'custom') {
           applyStageOrAnchorSuggestion();
@@ -228,6 +238,8 @@ export function createPersonalYearbookController(deps) {
     [fromYearSel, fromMonthSel, toYearSel, toMonthSel].forEach((sel) => {
       sel?.addEventListener('change', () => {
         readCustomRangeFromInputs();
+        currentProfile.anchorYear = Number(currentProfile.mode === 'graduate' ? toYearSel.value : fromYearSel.value);
+        anchorSel.value = String(currentProfile.anchorYear);
         updateSpanPreview();
       });
     });
@@ -247,6 +259,7 @@ export function createPersonalYearbookController(deps) {
 
     clearBtn?.addEventListener('click', () => {
       clearSavedProfile();
+      setRangeExpanded(false);
       currentProfile = { stage: 'middle', mode: 'enroll', anchorYear: 2013, from: '2013-09', to: '2016-06' };
       syncControlsFromProfile();
       if (clearBtn) clearBtn.hidden = true;
@@ -267,10 +280,11 @@ export function createPersonalYearbookController(deps) {
     currentProfile = {
       stage: data.span.stage,
       mode: profile.mode || 'enroll',
-      anchorYear: data.span.startYear,
+      anchorYear: profile.mode === 'graduate' ? data.span.endYear : data.span.startYear,
       from: data.span.fromStr,
       to: data.span.toStr,
     };
+    syncControlsFromProfile?.();
     currentBookData = data;
     activeYearIdx = 0;
 

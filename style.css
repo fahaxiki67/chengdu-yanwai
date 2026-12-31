@@ -1,13 +1,13 @@
 @font-face {
   font-family: "YanwaiSerif";
-  src: url("./fonts/yanwai-serif-sb.woff?v=65") format("woff");
+  src: url("./fonts/yanwai-serif-sb.woff?v=83") format("woff");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "YanwaiWenKai";
-  src: url("./fonts/yanwai-wenkai.woff?v=65") format("woff");
+  src: url("./fonts/yanwai-wenkai.woff?v=83") format("woff");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -4585,7 +4585,7 @@ body[data-theme="dark"] .footer-btn-link { color: #9ED3BE; }
     width: auto; padding: 2px 4px; gap: 2px; border-radius: 999px;
   }
   .mobile-music-slot .bgm-btn {
-    padding: 3px 6px; font-size: 10.8px; max-width: 78px;
+    padding: 3px 6px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .mobile-music-slot .bgm-play-prefix,
@@ -5581,8 +5581,7 @@ body[data-theme="dark"] :is(.btn-submit,.btn-snap,.period-btn.active .pr-name) {
   .brand-sub span { display: none; }
   .header-right-bar .btn-soft.header-more-btn { padding-inline: 7px; height: 30px; }
   .mobile-music-slot #bgmBar { gap: 0; padding-inline: 2px; }
-  .mobile-music-slot :is(#bgmToggle,#bgmMute,#bgmNext) { padding: 0; width: 27px; height: 26px; font-size: 12px; }
-  .mobile-music-slot #bgmTrackName { display: none; }
+
   .main-tabs { gap: 2px 4px; margin-top: 6px; }
   .main-tabs button, .main-tabs button.tab-postcard { height: 31px; font-size: 12.5px; padding: 0; gap: 5px; border-radius: 7px; }
   .main-tabs button.active { box-shadow: none; background: var(--accent); color: white; }
@@ -5697,7 +5696,7 @@ body:has(#yearbook[open]) { overflow: hidden; }
   #tourShort { display: block; }
   #stationPhotos { font-size: 11px; padding: 0 6px; }
 }
-@media (max-width: 380px) {
+@media (max-width: 410px) {
   #tourCounter { display: none; }
   #tourShort { font-size: 11.5px; }
 }
@@ -5818,7 +5817,7 @@ body[data-theme=dark] .memory-links .scene-link:last-child .memory-icon { color:
 .speed-cycle-btn { display: inline-flex !important; }
 .gate-toggle-btn { font-size: 12px; white-space: nowrap; }
 .gate-toggle-btn[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); border-color: var(--ink); }
-.campus-expand-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#campusExpandBtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 /* 消除画布下方与 #tourDeck 重复的导览控制按钮，底栏专注地标介绍与弹幕 */
 .campus-footerbar .tour-bar.is-tour #tourPrev,
 .campus-footerbar .tour-bar.is-tour #tourNext,
@@ -5924,7 +5923,7 @@ body[data-theme=dark] .memory-links .scene-link:last-child .memory-icon { color:
   body.mobile-search-open #mobileSearchDrawer { display: block; }
   body.mobile-search-open #mobileSearchDrawer .search-box { display: flex; width: 100%; }
   body.mobile-search-open #mobileSearchDrawer .search-box input { flex: 1; width: auto; }
-  .campus-expand-btn { display: none !important; }
+
   .gate-toggle-btn { font-size: 11px; padding-inline: 4px !important; }
   #gl { height: var(--stage-h, clamp(340px, calc(100dvh - 285px), 620px)); }
 }
@@ -6201,7 +6200,7 @@ body[data-theme="dark"] #loading.campus-loading-overlay {
   background: var(--accent); color: #fffaf1; border-color: var(--accent);
 }
 
-/* 手机端（≤860px）：将多排场景工具栏压缩为 1 排 4 格（昔日 / 今日 / 弹幕 / 场景设置），画布高度直升 ≥580px */
+/* 手机端（≤860px）：将多排场景工具栏压缩为 1 排（昔日 / 今日 / 弹幕 / 场景设置 / 宽景） */
 @media (max-width: 860px) {
   .site-header .header-inner { padding-block: 4px 0 !important; gap: 4px !important; }
   .brand-row { min-height: 36px !important; }
@@ -6221,8 +6220,8 @@ body[data-theme="dark"] #loading.campus-loading-overlay {
 
   .tb-row1 {
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 5px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(76px, 1.2fr) 36px !important;
+    gap: 4px !important;
     align-items: center !important;
   }
   .tb-row1 .era-group {
@@ -6235,8 +6234,8 @@ body[data-theme="dark"] #loading.campus-loading-overlay {
   .tb-row1 #mobileSceneSettingsBtn {
     display: inline-flex !important;
     align-items: center; justify-content: center;
-    height: 30px !important; font-size: 12px !important;
-    padding-inline: 4px !important;
+    height: 34px !important; font-size: 12px !important;
+    padding-inline: 2px !important;
   }
   .mobile-scene-settings-btn {
     background: var(--surface-2) !important;
@@ -6259,8 +6258,7 @@ body[data-theme="dark"] #loading.campus-loading-overlay {
   .tb-row1 #speedCycleBtn,
   .tb-row1 #pinsBtn,
   .tb-row1 #snap3dBtn,
-  .tb-row1 #btnReset,
-  .tb-row1 #campusExpandBtn {
+  .tb-row1 #btnReset {
     display: none !important;
   }
   #gl { height: var(--stage-h, clamp(380px, calc(100dvh - 255px), 700px)) !important; }
@@ -8308,4 +8306,136 @@ body.in-interior #roomTools {display:flex !important;gap:6px;align-items:center;
   body.in-interior #roomTools{gap:4px}
   #roomTools button{font-size:11.5px;padding:6px 7px}
   #roomTools #wingLink{font-weight:650}
+}
+
+/* 手机页眉保留静音，播放和切歌与声音设置共用面板。 */
+#mobilePlayback, #sbAdjustRange, #sbClearBtn[hidden],
+#campusExpandBtn svg, #campusExpandBtn[aria-pressed="false"] path:last-child,
+#campusExpandBtn[aria-pressed="true"] path:first-child { display: none; }
+#audioPanelToggle { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 860px) {
+  .brand-text h1 { font-size: clamp(14px, 4.15vw, 18px); }
+  .header-right-bar { gap: 4px; }
+  .header-right-bar .btn-soft.header-more-btn, #mobileSearchBtn { height: 36px; }
+  #mobileSearchBtn { width: 36px; }
+  .mobile-music-slot #bgmBar { position: static; padding: 0; }
+  .brand-row { position: relative; }
+  .mobile-music-slot :is(#bgmMute, #audioPanelToggle) {
+    width: 34px; height: 34px; padding: 0; font-size: 14px;
+  }
+  #audioPanelToggle[aria-expanded="true"] { background: var(--accent); color: #fff; }
+  .mobile-music-slot .audio-panel, .header-more-wrap .header-tools {
+    max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .mobile-music-slot .audio-panel { white-space: normal; }
+  #mobilePlayback { display: flex; gap: 6px; }
+  #mobilePlayback #bgmToggle { flex: 1; min-width: 0; font-size: 13px; }
+  #mobilePlayback button, #audioPanelClose, #audioAmbientToggle, #audioAllMuteBtn {
+    min-height: 36px; min-width: 36px;
+  }
+  #mobilePlayback #bgmNext { font-size: 16px; background: var(--surface-2); }
+  #audioAmbientToggle { flex-shrink: 0; white-space: nowrap; }
+  .audio-panel-head strong, .sb-mode-switch button.active, .sb-span-preview strong,
+  #bookPersonalPane:not(.is-custom) #sbAdjustRange { color: var(--ink); }
+  .audio-slider-row { grid-template-columns: 80px minmax(0, 1fr) 34px; min-height: 32px; }
+  .audio-slider-row input { min-width: 0; }
+  #searchForm input, #yearbook select { font-size: 16px; }
+  #searchForm input { min-width: 0; }
+
+  /* 宽景可在原位退出，切到相册等视图时不隐藏站点导航。 */
+  .tb-row1 #campusExpandBtn { display: inline-flex; height: 36px; align-items: center; }
+  #campusExpandBtn span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #campusExpandBtn svg { display: block; width: 18px; height: 18px; }
+  body.campus-wide:has(#view-campus.active) .site-header,
+  body.campus-wide #view-campus .campus-head { display: none; }
+  #gl { min-height: 240px; }
+  #globalMapBtn, #stationPhotos, .tour-actions button { min-height: 34px; }
+  #tourDeckPrev, #tourDeckNext { width: 32px; }
+  .station-picker { min-height: 34px; }
+
+  /* 在校时光默认按学段推算，转学、插班可手动调整。 */
+  #yearbook { --edge: 13px; max-height: 94dvh; }
+  .book-heading, .book-mode-tabs { margin-bottom: 10px; }
+  .book-mode-tabs button { padding-inline: 3px; min-height: 38px; }
+  .book-personal-pane { gap: 10px; }
+  .sb-intro-box { padding: 8px 10px; }
+  .sb-intro-box p { display: none; }
+  .sb-form-block { gap: 5px; }
+  .sb-stage-grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+  .sb-stage-chip { padding: 6px 2px; align-items: center; justify-content: center; }
+  .sb-stage-chip[data-stage="custom"] { grid-column: 1/-1; flex-direction: row; gap: 8px; min-height: 38px; }
+  .sb-mode-switch { max-width: none; gap: 5px; }
+  .sb-mode-switch button, .sb-anchor-row select, .sb-ym-pair select { min-height: 38px; }
+  .sb-anchor-row { justify-content: center; }
+  .sb-ym-pair select { padding: 4px; }
+  #bookPersonalPane:not(.is-custom) #sbAdjustRange {
+    display: block; min-height: 36px; border: none; background: transparent;
+    font-size: 13px; font-weight: 600;
+  }
+  #sbAdjustRange::after { content: ' ▾'; }
+  #sbAdjustRange[aria-expanded="true"]::after { content: ' ▴'; }
+  #sbAdjustRange[aria-expanded="false"] + #sbDates, .is-custom .sb-automatic,
+  .sb-range-dash { display: none; }
+  .sb-range-row { justify-content: center; }
+  #sbDates { scroll-margin-top: 10px; }
+  #sbSpanError { color: var(--rust); }
+}
+@media (max-width: 860px), (max-height: 900px) {
+  #yearbook { scroll-padding-bottom: 76px; }
+  .sb-form-actions {
+    position: sticky; bottom: calc(-1 * var(--edge)); padding: 9px 0 var(--edge);
+    margin-bottom: calc(-1 * var(--edge)); background: var(--surface);
+    border-top: 1px solid var(--border); flex-wrap: nowrap; gap: 6px;
+  }
+  #sbGenerateBtn { min-width: 0; min-height: 46px; padding: 8px 4px; font-size: 14px; }
+  #sbClearBtn { padding: 6px; min-height: 42px; font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .brand-row { gap: 3px; }
+  .campus-emblem { width: 31px; }
+  .header-right-bar .btn-soft.header-more-btn { font-size: 0; width: 36px; justify-content: center; }
+  .header-more-btn::before { content: '⋯'; font-size: 18px; }
+  .sb-stage-chip strong { font-size: 12px; }
+  .tour-deck:not([hidden]) { padding-inline: 4px; }
+  #tourDeckPrev, #tourDeckNext { width: 29px; }
+}
+@media (max-width: 860px) and (max-height: 640px) {
+  .book-personal-pane { gap: 6px; }
+  .book-heading, .book-mode-tabs { margin-bottom: 6px; }
+  .sb-stage-chip { padding-block: 3px; }
+}
+@media (max-width: 355px) {
+  .campus-emblem { display: none; }
+  #sbGenerateBtn { font-size: 12px; }
+  .sb-intro-box { padding: 4px 6px; }
+  #tourDeckPause, #tourDeckSkip { padding-inline: 3px; }
+}
+
+/* 手机横屏将标题和导航、快捷场景和浏览模式分别并排放置。 */
+@media (min-width: 560px) and (max-width: 860px) and (max-height: 500px) {
+  .header-inner { display: flex; align-items: center; }
+  .brand-row { flex: none; gap: 4px; }
+  .brand-text h1 { font-size: 14px; }
+  .brand-sub, .main-tabs button .line-icon, .memory-links .memory-icon { display: none; }
+  .main-tabs { margin: 0; gap: 2px; min-width: 0; }
+  .campus-head-left { grid-template-columns: 1fr 1fr; align-items: center; }
+  .memory-links { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .memory-links span { align-items: center; }
+  .header-right-bar .btn-soft.header-more-btn { font-size: 0; width: 36px; justify-content: center; }
+  .header-more-btn::before { content: '⋯'; font-size: 18px; }
+  .mobile-music-slot .audio-panel { left: 0; right: auto; }
+  #gl { min-height: 170px; }
+}
+@media (min-width: 560px) and (max-width: 640px) and (max-height: 500px) {
+  .campus-emblem, .memory-links small { display: none; }
+  .header-inner { padding-inline: 5px; }
+  .memory-links button, .memory-links #openBook { padding-inline: 1px !important; }
+}
+@media (min-width: 861px) and (max-height: 500px) {
+  #gl { min-height: 200px; }
+  .tb-row1 .pt-prefix, .tb-row1 .clock-dot, .tb-row1 #clockStatus { display: none; }
+  .tb-row1 .btn-pill, .tb-row1 .wx-trigger, .tb-row1 .clock-pill { padding-inline: 5px; }
+  body.campus-wide:has(#view-campus.active) .site-header,
+  body.campus-wide #view-campus .campus-head { display: none; }
+  .audio-panel { max-height: calc(100dvh - 130px); overflow-y: auto; }
 }

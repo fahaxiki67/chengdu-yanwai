@@ -48,7 +48,7 @@ let schoolbookOriginSnapshot = null;
 async function ensurePersonalYearbook() {
   if (schoolbookCtrl) return schoolbookCtrl;
   if (schoolbookPromise) return schoolbookPromise;
-  schoolbookPromise = import('./js/personal-yearbook.js?v=83').then((mod) => {
+  schoolbookPromise = import('./js/personal-yearbook.js?v=86').then((mod) => {
     schoolbookCtrl = mod.createPersonalYearbookController({
       $, getPhotos: () => PHOTOS, showView, openGallery, openLightbox, openSiteContribute,
       commitRouteUrl, makeCleanRouteSearch, ensureCampusInitialized,
@@ -249,9 +249,13 @@ function syncResponsiveHeaderAndSearch(activeViewName) {
       if (bgmBar.parentElement !== mobileMusicSlot) {
         bgmBar.classList.add('in-mobile-header');
         mobileMusicSlot.appendChild(bgmBar);
+        // 复用原按钮，保留播放状态和事件。静音开关留在页眉。
+        $('#mobilePlayback').append($('#bgmToggle'), $('#bgmNext'));
       }
     } else if (bgmBar.parentElement !== campusHead) {
       bgmBar.classList.remove('in-mobile-header');
+      $('#bgmMute').before($('#bgmToggle'));
+      $('#audioPanelToggle').before($('#bgmNext'));
       campusHead.appendChild(bgmBar);
     }
   }
@@ -275,6 +279,7 @@ function syncResponsiveHeaderAndSearch(activeViewName) {
       }
     } else if (searchForm.parentElement !== headerTools) {
       document.body.classList.remove('mobile-search-open');
+      $('#mobileSearchBtn').setAttribute('aria-expanded', 'false');
       headerTools.insertBefore(searchForm, headerTools.firstChild);
     }
   }
@@ -593,6 +598,13 @@ function initYearbook() {
   $('#openBook').disabled = false;
 }
 
+// 首次展开时回忆册模块可能仍在下载，保留用户的第一次点选。
+$('#bookModeTabs').addEventListener('click', async (event) => {
+  const tab = event.target.closest('button[data-booktab]');
+  if (!tab) return;
+  await ensurePersonalYearbook();
+  if (book.open) window.__yanwaiSetBookModalTab(tab.dataset.booktab);
+});
 $('#openBook').addEventListener('click', () => {
   if (!yearPhotos.length) pickBookYear();
   showBook();
@@ -1845,8 +1857,14 @@ function showWebglFallbackUI(err) {
         panel.hidden = true;
         toggleBtn.setAttribute('aria-expanded', 'false');
       });
-      document.addEventListener('click', (e) => {
-        if (!panel.hidden && !panel.contains(e.target) && e.target !== toggleBtn) {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !panel.hidden) {
+          closeBtn.click();
+          toggleBtn.focus();
+        }
+      });
+      document.addEventListener('pointerdown', (e) => {
+        if (!panel.hidden && !panel.contains(e.target) && !toggleBtn.contains(e.target)) {
           panel.hidden = true;
           toggleBtn.setAttribute('aria-expanded', 'false');
         }
@@ -1928,7 +1946,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=85');
+      const mod = await import('./js/campus-3d.js?v=86');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

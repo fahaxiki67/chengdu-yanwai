@@ -6616,7 +6616,8 @@ if ($('#campusExpandBtn')) {
   const setWide = (on) => {
     document.body.classList.toggle('campus-wide', on);
     expBtn.setAttribute('aria-pressed', String(on));
-    expBtn.textContent = on ? '退出宽景' : '宽景';
+    expBtn.querySelector('span').textContent = on ? '退出宽景' : '宽景';
+    if (window.innerWidth <= 860 || window.innerHeight <= 500) window.scrollTo(0, 0);
     if (typeof window.__syncStageHeight === 'function') requestAnimationFrame(window.__syncStageHeight);
     else requestAnimationFrame(resize);
   };
@@ -12900,7 +12901,9 @@ controls.addEventListener('start', () => {
     const vh = window.innerHeight || document.documentElement.clientHeight;
     const isDesktop = window.innerWidth >= 861;
     const reserve = isDesktop ? (vh <= 650 ? 6 : 12) : 10;
-    const minH = isDesktop ? (vh <= 640 ? 340 : 400) : 360;
+    const shortLandscape = vh <= 500 && window.innerWidth >= 560;
+    const normalMin = isDesktop ? (vh <= 640 ? 340 : 400) : 240;
+    const minH = shortLandscape ? (isDesktop ? 200 : 170) : normalMin;
     const maxH = document.body.classList.contains('campus-wide') ? 920 : (isDesktop ? 820 : 700);
     const h = Math.round(Math.max(minH, Math.min(maxH, vh - top - reserve)));
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
