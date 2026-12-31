@@ -11,14 +11,14 @@ import {
   INTERIOR_LIST,
   getInteriorConfig,
   isInteriorPosBlocked,
-} from './interior-data.js?v=81';
-import { SHOP_ITEMS } from './campus-shop-data.js?v=81';
+} from './interior-data.js?v=82';
+import { SHOP_ITEMS } from './campus-shop-data.js?v=82';
 
 let gltfLoaderPromise = null;
 const interiorGlbBufferCache = new Map(); // 最多缓存 5 处轻量室内 GLB 原始二进制（总计约 135.6 KB），避免重复拉网，退出仍 100% 释放 WebGL 几何与材质
 function getInteriorGltfLoader() {
   if (!gltfLoaderPromise) {
-    const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=81', import.meta.url).href;
+    const loaderUrl = new URL('../lib/addons/loaders/GLTFLoader.js?v=82', import.meta.url).href;
     gltfLoaderPromise = import(loaderUrl).then((m) => new m.GLTFLoader());
   }
   return gltfLoaderPromise;

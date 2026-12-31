@@ -279,6 +279,7 @@ export class YanwaiMemoryMoments {
     const toggleBtn = this._el('momentToggleBtn');
     const photoHoldBtn = this._el('momentPhotoHoldBtn');
     const photoToggleBtn = this._el('momentPhotoToggleBtn');
+    const compareBtn = this._el('momentCompareBtn');
     const walkBtn = this._el('momentWalkBtn');
     const cardBtn = this._el('momentCardBtn');
     const shareBtn = this._el('momentShareBtn');
@@ -346,6 +347,15 @@ export class YanwaiMemoryMoments {
       photoToggleBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.togglePhotoPinned();
+      });
+    }
+
+    if (compareBtn) {
+      compareBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof window.__yanwaiOpenCompare === 'function') {
+          window.__yanwaiOpenCompare({ id: 'pool-library', left: 'old3d', right: 'new3d', split: 50 });
+        }
       });
     }
 
@@ -645,6 +655,8 @@ export class YanwaiMemoryMoments {
     const toggleBtn = this._el('momentToggleBtn');
     const photoHoldBtn = this._el('momentPhotoHoldBtn');
     const photoToggleBtn = this._el('momentPhotoToggleBtn');
+    const compareBtn = this._el('momentCompareBtn');
+    if (compareBtn) compareBtn.hidden = !isPool;
 
     if (titleEl) {
       titleEl.textContent = isPool

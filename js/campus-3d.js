@@ -1,10 +1,10 @@
 // 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=81';
-import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=81';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=82';
+import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=82';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './building-lod.js?v=81';
+import { installBuildingLOD } from './building-lod.js?v=82';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -12,31 +12,31 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=81';
-import { YanwaiParkourSystem } from './parkour.js?v=81';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=81';
-import { YanwaiCampusShopSystem } from './campus-shop.js?v=81';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=81';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=81';
+} from './people.js?v=82';
+import { YanwaiParkourSystem } from './parkour.js?v=82';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=82';
+import { YanwaiCampusShopSystem } from './campus-shop.js?v=82';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=82';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=82';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './surroundings.js?v=81';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=81';
-import { YanwaiMemoryRoutesController } from './memory-routes.js?v=81';
-import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=81';
-import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=81';
-import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=81';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=81';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=81';
-import { DIGIMON_PAIRS } from './digimon-cast.js?v=81';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=81';
+} from './surroundings.js?v=82';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=82';
+import { YanwaiMemoryRoutesController } from './memory-routes.js?v=82';
+import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=82';
+import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=82';
+import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=82';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=82';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=82';
+import { DIGIMON_PAIRS } from './digimon-cast.js?v=82';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=82';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=81';
+} from './photo-meta.js?v=82';
 
 export function mountCampus3D(ctx) {
   const {
@@ -12548,7 +12548,7 @@ let interiorLoadPromise = null;
 async function ensureInteriorController() {
   if (interiorCtrl) return interiorCtrl;
   if (!interiorLoadPromise) {
-    interiorLoadPromise = import('./campus-interiors.js?v=81').then(({ YanwaiInteriorController }) => {
+    interiorLoadPromise = import('./campus-interiors.js?v=82').then(({ YanwaiInteriorController }) => {
       interiorCtrl = new YanwaiInteriorController({
         renderer,
         camera,
@@ -13241,86 +13241,158 @@ window.__yanwaiDebug = {
   updateBgmUI();
 }
 
-/* ---------- [16] 穿越二十余载 · 今昔对照滑块（纯宽度裁切 + 固定全宽内图，100% 兼容 iOS Safari / 微信） ---------- */
+/* ---------- [16] v82 单渲染器固定机位静态帧捕获接口（复用唯一 WebGLRenderer，零新建渲染器、零新增纹理、退出 100% 还原状态） ---------- */
 {
-  const PAIRS = [
-    {
-      before: 'photos/landmarks/lm_010.webp',
-      after:  'photos/landmarks/lm_002.webp',
-      left:   '2002 · 红瓦门房老校门',
-      right:  '2019 · 三开间牌坊与樱花夹道',
-      tip:    '左右拖动中间滑块对比新旧校门；左图为早期校刊旧照，欢迎校友投稿更清晰的早期无水印老校门原图。',
-    },
-    {
-      before: 'photos/landmarks/lm_021.webp',
-      after:  'photos/landmarks/lm_027.webp',
-      left:   '2015 · 行政楼老图书馆书架',
-      right:  '2022 · 下沉式新图书馆内景',
-      tip:    '左右拖动中间滑块对比两代图书馆阅览空间变迁。',
-    },
-    {
-      before: 'photos/landmarks/compare_pool_3d_old.webp',
-      after:  'photos/landmarks/compare_lib_3d_new.webp',
-      left:   '昔日盐外 · 露天六泳道老泳池（3D同机位）',
-      right:  '今日盐外 · 下沉式图书馆（3D同机位）',
-      tip:    '因暂缺下沉图书馆外观正立面实拍，本组暂以双年代 3D 同机位渲染对照呈现，欢迎校友投稿新馆外景实拍补全。',
-    },
-    {
-      before: 'photos/landmarks/lm_054.webp',
-      after:  'photos/landmarks/lm_060.webp',
-      left:   '2015 · 静谧梧桐林荫大道',
-      right:  '2022 · 毕业生跃起的林荫道',
-      tip:    '同一条林荫大道，绿荫依旧，一届又一届少年在这里奔跑毕业。',
-    },
-  ];
-  const stage = $('#compareStage'), range = $('#compareRange');
-  const wrapB = $('#compareBeforeWrap'), divider = $('#compareDivider');
-  const imgB = $('#compareBefore'), imgA = $('#compareAfter');
-  const lblL = $('#compareLabelLeft'), lblR = $('#compareLabelRight'), tipEl = $('#compareTip');
-  if (stage && range && wrapB && divider && imgB) {
-    let splitPct = 50;
-    const syncWidth = () => {
-      const w = stage.clientWidth;
-      if (w > 20) imgB.style.width = `${w}px`;
-    };
-    const applySplit = (val) => {
-      splitPct = Math.max(4, Math.min(96, Number(val) || 50));
-      syncWidth();
-      wrapB.style.width = `${splitPct}%`;
-      divider.style.left = `${splitPct}%`;
-      range.value = String(Math.round(splitPct));
-    };
-    window.__yanwaiSyncCompare = () => applySplit(splitPct);
-    if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => syncWidth()).observe(stage);
-    }
-    window.addEventListener('resize', syncWidth);
-    range.addEventListener('input', () => applySplit(range.value));
-    range.addEventListener('change', () => applySplit(range.value));
-    const updateFromClientX = (clientX) => {
-      const rect = stage.getBoundingClientRect();
-      if (rect.width <= 0) return;
-      applySplit(((clientX - rect.left) / rect.width) * 100);
-    };
-    let dragging = false;
-    stage.addEventListener('pointerdown', (e) => { dragging = true; updateFromClientX(e.clientX); });
-    window.addEventListener('pointermove', (e) => { if (dragging) updateFromClientX(e.clientX); });
-    window.addEventListener('pointerup', () => { dragging = false; });
+  const _cmpSavedPos = new THREE.Vector3();
+  const _cmpSavedTgt = new THREE.Vector3();
+  const _cmpTargetPos = new THREE.Vector3();
+  const _cmpTargetTgt = new THREE.Vector3();
+  const _cmpPrevSize = new THREE.Vector2();
 
-    document.querySelectorAll('#compareTabs button').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pair = PAIRS[Number(btn.dataset.pair) || 0];
-        document.querySelectorAll('#compareTabs button').forEach((b) => b.classList.toggle('active', b === btn));
-        imgB.src = pair.before;
-        if (imgA) imgA.src = pair.after;
-        if (lblL) lblL.textContent = pair.left;
-        if (lblR) lblR.textContent = pair.right;
-        if (tipEl && pair.tip) tipEl.textContent = pair.tip;
-        applySplit(50);
-      });
-    });
-    applySplit(50);
+  function captureCompareFrame(spec = {}) {
+    if (!renderer || !scene || !camera) return null;
+    // 1. 快照当前全部 3D 与界面状态，保证拍摄后 100% 无损恢复
+    const prevOldEra = isOldEra;
+    const prevGateArch = isGateArch;
+    const prevWeather = weatherMode;
+    const prevWeatherManual = weatherManual;
+    const prevSimMin = simMin;
+    const prevPaused = paused;
+    const prevTourOn = tourOn;
+    const prevWalkOn = walkOn;
+    const prevFov = camera.fov;
+    const prevAspect = camera.aspect;
+    _cmpSavedPos.copy(camera.position);
+    _cmpSavedTgt.copy(controls.target);
+    renderer.getSize(_cmpPrevSize);
+    const prevPR = renderer.getPixelRatio();
+
+    const prevPkVis = parkourSys ? parkourSys.group.visible : false;
+    const prevDanmuVis = danmuLayer ? danmuLayer.style.visibility : '';
+    const savedNpcVis = [];
+    const savedBadgeVis = [];
+    const savedRingVis = [];
+
+    let dataUrl = null;
+    try {
+      // 2. 临时清理挡镜干扰（跑酷、弹幕、向导大叹号与金环）
+      if (parkourSys) parkourSys.group.visible = false;
+      if (danmuLayer) danmuLayer.style.visibility = 'hidden';
+      for (let i = 0; i < WALK_NPCS.length; i++) {
+        const n = WALK_NPCS[i];
+        if (n.badgeSprite) {
+          savedBadgeVis.push([n.badgeSprite, n.badgeSprite.visible]);
+          n.badgeSprite.visible = false;
+        }
+        if (npcRings[i]?.ring) {
+          savedRingVis.push([npcRings[i].ring, npcRings[i].ring.visible]);
+          npcRings[i].ring.visible = false;
+        }
+        if (n.mesh && n.mesh.visible) {
+          savedNpcVis.push([n.mesh, n.mesh.visible]);
+          n.mesh.visible = false;
+        }
+      }
+
+      // 3. 切换目标年代、校门（完整保留校门与年代解耦）、晴朗天气与明朗日光
+      const wantOld = spec.era !== 'new';
+      const wantGate = spec.gate || (wantOld ? 'old' : 'arch');
+      setEra(wantOld, { gate: wantGate });
+      setWeather(spec.weather || 'sunny', false);
+      const targetMin = Number.isFinite(spec.simMin) ? spec.simMin : 615;
+      simMin = targetMin;
+
+      // 同步清朗白天光照与天穹参数，确保无论当前处于夜晚还是雷雨都能稳定捕获明朗同机位帧
+      const m = targetMin;
+      const sky = skyAt(m);
+      const dusk = clamp01((m - 1100) / 65);
+      const sunK = clamp01((m - 435) / (1170 - 435));
+      const ang = Math.PI * (0.14 + sunK * 0.72);
+      const sunRelX = Math.cos(ang) * 180;
+      const sunRelY = Math.max(24, Math.sin(ang) * 165);
+      const sunRelZ = 95;
+      scene.background.copy(sky.color);
+      scene.fog.near = 95;
+      scene.fog.far = 520;
+      scene.fog.color.copy(sky.color);
+      sunLight.position.set(sunRelX, sunRelY, sunRelZ);
+      sunLight.color.setHex(0xFFF4DC);
+      sunLight.intensity = Math.max(1.35, sky.sun * 1.85);
+      sunLight.shadow.intensity = 0.72;
+      hemiLight.color.setHex(0xD8EBFF);
+      hemiLight.groundColor.setHex(0xC1B69A);
+      skyUniforms.uZenith.value.setHex(0x4888D0);
+      skyUniforms.uHorizon.value.setHex(0xD8E9F7);
+      skyUniforms.uGround.value.copy(skyUniforms.uHorizon.value).multiplyScalar(0.86);
+      skyUniforms.uSunDir.value.set(sunRelX, sunRelY, sunRelZ).normalize();
+      skyUniforms.uSunCol.value.setHex(0xFFF4DA);
+      skyUniforms.uSunPower.value = 0.94;
+      skyUniforms.uCloudAlpha.value = 0.42;
+      skyUniforms.uCloudTint.value.setHex(0xFFFFFF);
+
+      // 4. 固定 3:2 稳定画幅渲染（updateStyle=false 不触碰画布 DOM 尺寸，0 拉伸变形、0 新建渲染器）
+      const capW = 960;
+      const capH = 640;
+      campus.updateMatrixWorld(true);
+      _cmpTargetPos.fromArray(spec.pos || [-10.4, 19.8, -5.2]).applyMatrix4(campus.matrixWorld);
+      _cmpTargetTgt.fromArray(spec.tgt || [-33.6, 1.4, -20.8]).applyMatrix4(campus.matrixWorld);
+      renderer.setPixelRatio(1);
+      renderer.setSize(capW, capH, false);
+      camera.aspect = capW / capH;
+      camera.fov = Number(spec.fov) || 46;
+      camera.position.copy(_cmpTargetPos);
+      camera.lookAt(_cmpTargetTgt);
+      camera.updateProjectionMatrix();
+      skyDome.position.copy(camera.position);
+      nightSkyGroup.position.copy(camera.position);
+
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+      try {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      } catch (_) {
+        dataUrl = null;
+      }
+    } finally {
+      // 5. 100% 无损恢复全部校园状态、相机与画布尺寸
+      if (parkourSys) parkourSys.group.visible = prevPkVis;
+      if (danmuLayer) danmuLayer.style.visibility = prevDanmuVis;
+      for (const [obj, vis] of savedBadgeVis) obj.visible = vis;
+      for (const [obj, vis] of savedRingVis) obj.visible = vis;
+      for (const [obj, vis] of savedNpcVis) obj.visible = vis;
+
+      setEra(prevOldEra, { gate: prevGateArch ? 'arch' : 'old' });
+      setWeather(prevWeather, prevWeatherManual);
+      simMin = prevSimMin;
+      paused = prevPaused;
+      tourOn = prevTourOn;
+      walkOn = prevWalkOn;
+      updateClockUI(simMin);
+
+      renderer.setPixelRatio(prevPR);
+      if (_cmpPrevSize.x > 0 && _cmpPrevSize.y > 0) {
+        renderer.setSize(_cmpPrevSize.x, _cmpPrevSize.y, false);
+      }
+      camera.fov = prevFov;
+      camera.aspect = prevAspect;
+      camera.position.copy(_cmpSavedPos);
+      controls.target.copy(_cmpSavedTgt);
+      camera.updateProjectionMatrix();
+      controls.update();
+      skyDome.position.copy(camera.position);
+      nightSkyGroup.position.copy(camera.position);
+      renderer.shadowMap.needsUpdate = true;
+      if ($('#view-campus')?.classList.contains('active')) {
+        renderer.render(scene, camera);
+      }
+    }
+    return dataUrl;
   }
+
+  window.__yanwaiCompare3D = {
+    captureFrame: (spec) => captureCompareFrame(spec),
+    getRendererCount: () => window.__yanwaiRendererCount || 1,
+  };
 }
 
 /* ---------- [17] 成都盐外校友纪念明信片生成器（900×1200 3:4 暖纸竖版，支持实时 3D 拍照与双年代/天气标签） ---------- */

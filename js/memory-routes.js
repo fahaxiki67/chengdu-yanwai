@@ -3,8 +3,8 @@
 // 基于真实路径与 pathLift 连续行走（零穿模/零悬空/零倒走）、完整保存与恢复进入前校园状态。
 
 import * as THREE from 'three';
-import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=81';
-import { createMemoryRouteUI } from './memory-route-ui.js?v=81';
+import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=82';
+import { createMemoryRouteUI } from './memory-route-ui.js?v=82';
 
 function angleLerp(cur, target, alpha) {
   let diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;

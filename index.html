@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=81" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=81" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=81">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=82" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=82" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=82">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -476,6 +476,7 @@
             <button id="momentToggleBtn" type="button" class="moment-btn primary">周日下午，再看一眼</button>
             <button id="momentPhotoHoldBtn" type="button" class="moment-btn hold" hidden title="按住看当年的泳池实拍，松开回到 3D（键盘也可按住 O 键）">按住看旧照</button>
             <button id="momentPhotoToggleBtn" type="button" class="moment-btn" hidden title="单击固定查看当年的泳池老照片">看当年的照片</button>
+            <button id="momentCompareBtn" type="button" class="moment-btn" hidden title="打开同机位左右拖动今昔对照与纪念图导出">今昔滑杆对照</button>
             <button id="momentWalkBtn" type="button" class="moment-btn" title="立刻落到现场自己走一走">走过去</button>
             <button id="momentCardBtn" type="button" class="moment-btn" title="拍一张同机位今昔双图或当前明信片">拍明信片</button>
             <button id="momentShareBtn" type="button" class="moment-btn" title="复制纯公开场景链接发给老同学">发给同学</button>
@@ -673,28 +674,12 @@
       <div class="hist-stat"><strong>2022 年</strong><span>转设公办划归双流区</span></div>
     </div>
 
-    <!-- 穿越二十余载：昔日盐外 ↔ 今日盐外 左右拖动今昔对比 -->
+    <!-- 穿越二十余载：v82 真实照片与 3D 校园 12 处重点地标四源同机位今昔穿越对照（按需加载） -->
     <div class="compare-section" id="thenNowSection">
       <div class="hist-subhead">
-        <h3>穿越二十余载 · 今昔对照</h3>
-        <div class="compare-tabs" id="compareTabs" role="tablist">
-          <button type="button" data-pair="0" class="active">老校门 ↔ 樱花新校门</button>
-          <button type="button" data-pair="1">旧图书馆 ↔ 下沉新馆内景</button>
-          <button type="button" data-pair="2">老泳池 ↔ 下沉馆（3D 同机位）</button>
-          <button type="button" data-pair="3">2015 林荫道 ↔ 2022 林荫道</button>
-        </div>
+        <h3>真实照片与 3D 校园 · 今昔穿越对照</h3>
       </div>
-      <div class="compare-stage" id="compareStage">
-        <img id="compareAfter" class="compare-img" src="photos/landmarks/lm_002.webp" alt="今日盐外">
-        <div id="compareBeforeWrap" class="compare-before-wrap" style="width:50%;">
-          <img id="compareBefore" class="compare-img compare-img-before" src="photos/landmarks/lm_010.webp" alt="昔日盐外">
-        </div>
-        <div id="compareDivider" class="compare-divider" style="left:50%;" aria-hidden="true"><span class="compare-knob">‹ ›</span></div>
-        <span id="compareLabelLeft" class="compare-tag left">2002 · 红瓦门房老校门</span>
-        <span id="compareLabelRight" class="compare-tag right">2019 · 三开间牌坊与樱花夹道</span>
-        <input id="compareRange" class="compare-range" type="range" min="4" max="96" value="50" aria-label="左右拖动对比昔日盐外与今日盐外">
-      </div>
-      <p id="compareTip" class="compare-tip">左右拖动中间滑块，一眼跨越昔日盐外与今日盐外；欢迎校友通过右上角「📷 补图 / 投稿」补充更多无水印旧照与下沉图书馆外景实拍。</p>
+      <p id="compareTip" class="compare-tip">正在加载 12 处校园重点地标今昔穿越对照台…</p>
     </div>
 
     <div class="hist-subhead">
@@ -1171,6 +1156,6 @@
   </div>
 </aside>
 
-<script type="module" src="app.js?v=81"></script>
+<script type="module" src="app.js?v=82"></script>
 </body>
 </html>

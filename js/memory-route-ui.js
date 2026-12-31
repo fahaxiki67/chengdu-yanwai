@@ -1,7 +1,7 @@
 // 成都盐外 · v80 五条沉浸式校园回忆路线 UI 控制器（含手机单行导览条、路线选择面板与无 WebGL 图文降级）
 // 严守：复用底缘空间、不增加顶部工具栏、手机端单行 `02/05 站点 ‹ 暂停 › ⋯`、暖米白纸张风格与深色模式适配。
 
-import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=81';
+import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=82';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
