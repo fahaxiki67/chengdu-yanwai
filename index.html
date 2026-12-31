@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=77" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=77" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=77">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=78" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=78" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=78">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -153,6 +153,7 @@
           <button id="speedCycleBtn" type="button" class="btn-pill speed-cycle-btn" title="点击循环切换 1× / 2× / 5× 倍速">1×</button>
           <button id="pinsBtn" type="button" class="btn-pill active">标签</button>
           <button id="danmuTopToggle" type="button" class="btn-pill active" aria-pressed="true" title="首屏快捷开关校友弹幕">弹幕</button>
+          <button id="mobileSceneSettingsBtn" type="button" class="btn-pill mobile-scene-settings-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sceneSettingsSheet" title="展开校园风貌、校园时光与显示操作设置">⚙ 场景设置</button>
           <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg>拍照</button>
           <button id="btnReset" type="button" class="btn-pill btn-reset" title="回到默认全景">归位</button>
           <button id="campusExpandBtn" type="button" class="btn-pill campus-expand-btn" aria-pressed="false" title="宽景/纯净展示 3D 校园（Esc 退出）">宽景</button>
@@ -555,7 +556,17 @@
         </section>
         <!-- 从老照片点「回到这里」跳入 3D 校园后的快捷返回胶囊 -->
         <button id="returnToPhotoBtn" type="button" class="return-to-photo-btn" hidden>← 返回原照片</button>
-        <div id="loading">正在还原盐外校园…</div>
+        <div id="loading" class="campus-loading-overlay" role="status" aria-live="polite">
+          <div class="campus-loading-card">
+            <div class="campus-loading-spinner" aria-hidden="true"></div>
+            <strong class="campus-loading-title">正在回到机场路土桥段76号……</strong>
+            <span id="loadingStageText" class="campus-loading-sub">正在载入三维校园引擎…</span>
+            <div id="loadingErrorActs" class="campus-loading-acts" hidden>
+              <button id="loadingRetryBtn" type="button" class="primary">重新尝试</button>
+              <button id="loadingPhotosBtn" type="button">先看老照片</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 漫步外置快捷条：选角色 + 6 处地标直达，100% 移出 3D 画布零遮挡（进入漫步自动显示，退出自动收起） -->
@@ -1003,6 +1014,67 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=77"></script>
+<!-- 手机端「场景设置」底部抽屉面板（收纳原多排场景工具栏，全部功能完整保留、零裁切、适配安全区与深色模式） -->
+<div id="sceneSettingsBackdrop" class="scene-sheet-backdrop" hidden></div>
+<aside id="sceneSettingsSheet" class="scene-sheet" role="dialog" aria-modal="true" aria-label="3D 校园场景设置" hidden>
+  <div class="scene-sheet-handle" aria-hidden="true"></div>
+  <div class="scene-sheet-head">
+    <div>
+      <h3>场景设置</h3>
+      <span id="sheetClockSummary" class="scene-sheet-clock">周一 · 07:15 · 上学路上</span>
+    </div>
+    <button id="sceneSheetClose" type="button" class="btn-icon scene-sheet-close" aria-label="关闭场景设置">✕</button>
+  </div>
+  <div class="scene-sheet-body">
+    <section class="scene-sheet-sec">
+      <h4>校园风貌</h4>
+      <div class="sheet-grid cols-2">
+        <button type="button" class="sheet-chip" data-sheet-gate="old">红瓦老校门</button>
+        <button type="button" class="sheet-chip" data-sheet-gate="arch">牌坊校门</button>
+      </div>
+      <div class="sheet-grid cols-5">
+        <button type="button" class="sheet-chip" data-sheet-weather="blossom">🌸 春樱</button>
+        <button type="button" class="sheet-chip active" data-sheet-weather="sunny">☀ 盛夏</button>
+        <button type="button" class="sheet-chip" data-sheet-weather="autumn">🍂 秋叶</button>
+        <button type="button" class="sheet-chip" data-sheet-weather="snow">❄ 冬雪</button>
+        <button type="button" class="sheet-chip" data-sheet-weather="rain">⛈ 雷雨</button>
+      </div>
+    </section>
+
+    <section class="scene-sheet-sec">
+      <h4>校园时光</h4>
+      <div class="sheet-grid cols-7">
+        <button type="button" class="sheet-chip active" data-sheet-day="1">周一</button>
+        <button type="button" class="sheet-chip" data-sheet-day="2">周二</button>
+        <button type="button" class="sheet-chip" data-sheet-day="3">周三</button>
+        <button type="button" class="sheet-chip" data-sheet-day="4">周四</button>
+        <button type="button" class="sheet-chip" data-sheet-day="5">周五</button>
+        <button type="button" class="sheet-chip" data-sheet-day="6">周六</button>
+        <button type="button" class="sheet-chip" data-sheet-day="7">周日</button>
+      </div>
+      <div id="sheetPeriods" class="sheet-grid cols-4"></div>
+      <div class="sheet-time-bar">
+        <button id="sheetPauseBtn" type="button" class="sheet-chip sheet-pause">暂停时间</button>
+        <div class="sheet-speed-group" role="group" aria-label="时间倍速">
+          <button type="button" class="sheet-chip active" data-sheet-speed="1">1×</button>
+          <button type="button" class="sheet-chip" data-sheet-speed="2">2×</button>
+          <button type="button" class="sheet-chip" data-sheet-speed="5">5×</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene-sheet-sec">
+      <h4>显示与操作</h4>
+      <div class="sheet-grid cols-2">
+        <button id="sheetPinsBtn" type="button" class="sheet-chip active">地标标签：开</button>
+        <button id="sheetSnapBtn" type="button" class="sheet-chip warm">📷 拍照 / 明信片</button>
+        <button id="sheetResetBtn" type="button" class="sheet-chip">↩ 视角归位</button>
+        <button id="sheetQualityBtn" type="button" class="sheet-chip">画质：自动</button>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<script type="module" src="app.js?v=78"></script>
 </body>
 </html>
