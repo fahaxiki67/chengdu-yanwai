@@ -1,10 +1,10 @@
 // 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=79';
-import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=79';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=80';
+import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=80';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './building-lod.js?v=79';
+import { installBuildingLOD } from './building-lod.js?v=80';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -12,28 +12,30 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=79';
-import { YanwaiParkourSystem } from './parkour.js?v=79';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=79';
-import { YanwaiCampusShopSystem } from './campus-shop.js?v=79';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=79';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=79';
+} from './people.js?v=80';
+import { YanwaiParkourSystem } from './parkour.js?v=80';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=80';
+import { YanwaiCampusShopSystem } from './campus-shop.js?v=80';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=80';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=80';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './surroundings.js?v=79';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=79';
-import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=79';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=79';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=79';
-import { DIGIMON_PAIRS } from './digimon-cast.js?v=79';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=79';
+} from './surroundings.js?v=80';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=80';
+import { YanwaiMemoryRoutesController } from './memory-routes.js?v=80';
+import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=80';
+import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=80';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=80';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=80';
+import { DIGIMON_PAIRS } from './digimon-cast.js?v=80';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=80';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=79';
+} from './photo-meta.js?v=80';
 
 export function mountCampus3D(ctx) {
   const {
@@ -12299,6 +12301,7 @@ function animate(now) {
       camera.position.x += adx; camera.position.z += adz;
     }
     if (memoryMoments && memoryMoments.isActive()) memoryMoments.update(dt);
+    if (memoryRoutes && memoryRoutes.isActive()) memoryRoutes.update(dt);
     childhoodGuardians.update(animMs * 0.001);
     childhoodEncounters.update(dt, animMs * 0.001);
     window.__yanwaiHidePoolDangler = Boolean(childhoodEncounters.summerGatherActive);
@@ -12420,13 +12423,121 @@ memoryMoments = new YanwaiMemoryMoments({
     if (tourReady) updateTourBar();
   },
 });
+const memoryRoutes = new YanwaiMemoryRoutesController({
+  campus,
+  camera,
+  controls,
+  walkAvatar,
+  pathLift,
+  isWalkBlocked,
+  getPhotos,
+  openLightbox,
+  getMode: () => getCampusMode(),
+  getWalkPose: () => ({ x: walkPos.x, z: walkPos.z, yaw: walkYaw, pitch: walkPitch }),
+  getWalkThirdPerson: () => walkThirdPerson,
+  setWalkThirdPerson: (v) => setWalkViewMode(Boolean(v)),
+  isOldEra: () => isOldEra,
+  setEra: (old, opts) => setEra(old, opts),
+  getGateMode: () => (isGateArch ? 'arch' : 'old'),
+  getDay: () => simDay,
+  setDayTemp: (d) => {
+    simDay = ((d - 1 + 7) % 7) + 1;
+    const db = $('#dayBtn');
+    if (db) {
+      db.textContent = `${DAY_NAMES[simDay]}▾`;
+      db.classList.toggle('weekend', simDay >= 5);
+    }
+    document.querySelectorAll('#dayMenu button').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.day) === simDay);
+    });
+    lastClockStr = '';
+    updateClockUI(simMin);
+  },
+  getSimMin: () => simMin,
+  setSimMin: (mVal) => { simMin = Math.max(420, Math.min(1349, mVal)); updateClockUI(simMin); },
+  getPaused: () => paused,
+  setPaused: (v) => {
+    paused = Boolean(v);
+    const pb = $('#pauseBtn');
+    if (pb) pb.textContent = paused ? '继续时间' : '暂停时间';
+  },
+  getSpeed: () => speedMult,
+  setSpeed: (sp) => setSpeed(sp, false),
+  getWeather: () => weatherMode,
+  getWeatherManual: () => weatherManual,
+  setWeatherTemp: (w) => {
+    const prevManual = weatherManual;
+    setWeather(w, false);
+    weatherManual = prevManual;
+  },
+  restoreWeather: (w, man) => {
+    weatherManual = Boolean(man);
+    setWeather(w || 'sunny', false);
+    weatherManual = Boolean(man);
+  },
+  getPinsVisible: () => pinsVisible,
+  setPinsTemp: (v) => {
+    pinsVisible = Boolean(v);
+    const pb = $('#pinsBtn');
+    if (pb) pb.classList.toggle('active', pinsVisible);
+    if (!pinsVisible) pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
+  },
+  getDanmuEnabled: () => danmuEnabled,
+  setDanmuTemp: (v) => {
+    danmuEnabled = Boolean(v);
+    const dtBtn = $('#danmuToggle');
+    if (dtBtn) {
+      dtBtn.classList.toggle('active', danmuEnabled);
+      dtBtn.textContent = danmuEnabled ? '弹幕 开' : '弹幕 关';
+    }
+    if (!danmuEnabled && danmuLayer) danmuLayer.innerHTML = '';
+  },
+  isWalkOn: () => walkOn,
+  isTourOn: () => tourOn,
+  setWalk: (on, spot, opts) => setWalk(on, spot, opts),
+  setTour: (on, byUser) => setTour(on, byUser),
+  ensureCampusView: () => {
+    if (!$('#view-campus').classList.contains('active')) showView('campus');
+  },
+  exitActiveMoment: () => {
+    if (memoryMoments && memoryMoments.isActive()) memoryMoments.exit(false);
+  },
+  syncBoardersOnce: (dVal, mVal) => {
+    if (typeof window.__syncBoardersAt === 'function') window.__syncBoardersAt(dVal, mVal);
+  },
+  poseRouteAvatar: (dt, isMoving, speedNorm) => {
+    if (!walkAvatarActiveEntry) setWalkRole(walkRoleId, false);
+    if (!walkAvatarActiveEntry) return;
+    if (isMoving) walkAvatarPhase += dt * (7.2 * Math.max(0.7, speedNorm || 1.0));
+    poseWalk(walkAvatarActiveEntry.parts, walkAvatarPhase, isMoving ? 1 : 0, speedNorm > 1.3 ? 0.5 : 0, 0, 0, animMs * 0.001, true);
+  },
+  openShopMenu: () => {
+    if (typeof window.__openShopPanel === 'function') window.__openShopPanel();
+  },
+  openPostcard: (opts) => {
+    if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts);
+  },
+  showToast: (msg, ms) => showWalkToast(msg, ms || 3000),
+});
+window.__yanwaiMemoryRoutes = memoryRoutes;
+window.__yanwaiOpenMemoryRoute = (id, opts = {}) => {
+  showView('campus');
+  return memoryRoutes.start(id, opts);
+};
+window.__yanwaiOpenMemoryRoutePicker = () => {
+  showView('campus');
+  memoryRoutes.openPicker();
+};
+
 controls.addEventListener('start', () => {
   if (memoryMoments && memoryMoments.isActive()) memoryMoments.handBackCamera();
+  if (memoryRoutes && memoryRoutes.isActive()) memoryRoutes.onUserCameraControl();
 });
 
 {
   window.__yanwaiOpenMoment = (id, opts = {}) => {
     showView('campus');
+    if (memoryRoutes && memoryRoutes.isActive()) memoryRoutes.exit(false);
     if (memoryMoments) memoryMoments.open(id, opts);
   };
   window.__yanwaiSetYearGateHint = (yr) => {
@@ -12552,7 +12663,12 @@ controls.addEventListener('start', () => {
     }
   }
   const reqMoment = q.get('moment');
-  if (reqMoment && VALID_MOMENT_IDS.includes(reqMoment)) {
+  const reqRoute = q.get('route');
+  if (reqRoute && VALID_MEMORY_ROUTE_IDS.includes(reqRoute)) {
+    const reqStopNum = Number(q.get('stop'));
+    const stopIndex = Number.isFinite(reqStopNum) && reqStopNum >= 1 ? reqStopNum - 1 : 0;
+    memoryRoutes.start(reqRoute, { stopIndex, updateUrl: false });
+  } else if (reqMoment && VALID_MOMENT_IDS.includes(reqMoment)) {
     const reqEra = q.get('era') === 'new' ? 'new' : (q.get('era') === 'old' ? 'old' : undefined);
     memoryMoments.open(reqMoment, { era: reqEra, instant: true, respectPause: q.get('pause') === '1' });
   }

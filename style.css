@@ -7115,3 +7115,289 @@ body[data-theme="dark"] .sb-polaroid { background: #232b28; }
   .sb-revisit-actions { grid-template-columns: 1fr 1fr; }
   .sb-stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ============================================================================
+   v80：再走一遍 · 五条沉浸式校园回忆路线控制条、路线选择面板与无 WebGL 图文降级
+   ============================================================================ */
+.sb-revisit-routes {
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.sb-revisit-routes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.sb-revisit-routes-head strong {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--ink);
+}
+.sb-revisit-routes-head span { font-size: 12px; color: var(--muted); }
+.sb-revisit-route-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mroute-deck {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(560px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: none;
+}
+.mroute-deck[hidden] { display: none !important; }
+.mroute-caption,
+.mroute-bar,
+.mroute-more-menu { pointer-events: auto; }
+
+.mroute-caption {
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: rgba(246, 242, 234, 0.90);
+  border: 1px solid rgba(36, 79, 69, 0.22);
+  box-shadow: 0 8px 24px rgba(16, 30, 25, 0.20);
+  color: #1f2b27;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+body[data-theme="dark"] .mroute-caption {
+  background: rgba(24, 34, 30, 0.90);
+  border-color: rgba(244, 215, 152, 0.24);
+  color: #f3efe6;
+}
+.mroute-cap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.mroute-name-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #244f45;
+  letter-spacing: .02em;
+}
+body[data-theme="dark"] .mroute-name-badge { color: #8fd0bc; }
+.mroute-grad-banner {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  color: #a84836;
+}
+.mroute-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.mroute-inter-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mroute-inter-acts[hidden] { display: none !important; }
+.mroute-act-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(36, 79, 69, 0.28);
+  background: rgba(36, 79, 69, 0.08);
+  color: #1d443b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+body[data-theme="dark"] .mroute-act-chip {
+  background: rgba(143, 208, 188, 0.14);
+  border-color: rgba(143, 208, 188, 0.34);
+  color: #d6f0e7;
+}
+
+.mroute-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(18, 42, 37, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #fffdfa;
+  box-shadow: 0 6px 20px rgba(12, 26, 22, 0.32);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.mroute-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.mroute-step {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(244, 215, 152, 0.22);
+  color: #f7dfab;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mroute-stop-title {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mroute-bar-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.mroute-bar-ctrls button {
+  height: 27px;
+  min-width: 27px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fffdfa;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mroute-bar-ctrls button:hover { background: rgba(255, 255, 255, 0.26); }
+
+.mroute-more-menu {
+  align-self: flex-end;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 30px rgba(15, 30, 26, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mroute-more-menu[hidden] { display: none !important; }
+.mroute-more-menu button {
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.mroute-more-menu button:hover { background: var(--surface-2); }
+.mroute-more-menu button.is-exit { color: #a84836; font-weight: 600; }
+
+/* 五路线选择暖纸弹窗 */
+.mroute-picker-dialog { max-width: 780px; }
+.mroute-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 14px 18px 18px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.mroute-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.mroute-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.mroute-card.active { border: 2px solid var(--accent); }
+.mroute-card-cover { position: relative; aspect-ratio: 16 / 10; background: var(--surface-2); }
+.mroute-card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mroute-card-num {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(24, 46, 40, .86);
+  color: #fffaf1;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mroute-card-dur {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(251, 247, 238, .92);
+  color: #244f45;
+  font-size: 11px;
+  font-weight: 600;
+}
+.mroute-card-body { padding: 10px 11px 12px; }
+.mroute-card-body strong { display: block; font-family: var(--font-serif); font-size: 14.5px; color: var(--ink); margin-bottom: 4px; }
+.mroute-card-body p { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+
+/* 无 WebGL 图文降级路线卡片 */
+.mroute-fallback-card {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-align: left;
+  max-height: 460px;
+  overflow-y: auto;
+}
+.mroute-fb-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(168, 72, 54, .12);
+  color: var(--warm);
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.mroute-fb-head h3 { margin: 2px 0 4px; font-family: var(--font-serif); color: var(--ink); }
+.mroute-fb-head p { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+.mroute-fb-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.mroute-fb-tabs .btn-soft.active { background: var(--accent); color: #fffaf1; border-color: var(--accent); }
+.mroute-fb-stops { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.mroute-fb-stops li { padding: 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+.mroute-fb-stops p { margin: 4px 0 0; font-size: 13px; color: var(--text); }
+.mroute-fb-photos { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.mroute-fb-photos img { width: 120px; height: 84px; object-fit: cover; border-radius: 6px; }
+
+@media (max-width: 640px) {
+  .mroute-desktop-only { display: none !important; }
+  .mroute-deck { width: calc(100% - 14px); bottom: 8px; }
+  .mroute-caption { padding: 8px 10px; }
+  .mroute-quote { font-size: 13px; }
+  .mroute-picker-grid { grid-template-columns: 1fr; padding: 12px; }
+}

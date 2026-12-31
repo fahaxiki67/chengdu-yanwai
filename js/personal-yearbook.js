@@ -8,12 +8,12 @@ import {
   suggestRangeForStage,
   buildPersonalYearbookData,
   buildSchoolbookShareParams,
-} from './yearbook-matcher.js?v=79';
+} from './yearbook-matcher.js?v=80';
 import {
   CARD_TEMPLATES,
   CARD_SIZES,
   renderPersonalMemoryCard,
-} from './yearbook-card.js?v=79';
+} from './yearbook-card.js?v=80';
 
 const STORAGE_KEY = 'yanwai_schoolbook_profile_v1';
 
@@ -509,6 +509,19 @@ export function createPersonalYearbookController(deps) {
             </article>
           `).join('')}
         </div>
+        <div class="sb-revisit-routes">
+          <div class="sb-revisit-routes-head">
+            <strong>再走一遍 · 五条沉浸式校园回忆路线</strong>
+            <span>进入 3D 校园亲历一段完整的盐外日常</span>
+          </div>
+          <div class="sb-revisit-route-chips">
+            <button type="button" class="btn-soft js-sb-open-route" data-route-id="friday">① 周五，终于放学了</button>
+            <button type="button" class="btn-soft js-sb-open-route" data-route-id="sunday">② 周日，又该返校了</button>
+            <button type="button" class="btn-soft js-sb-open-route" data-route-id="summer">③ 那年夏天的体育课</button>
+            <button type="button" class="btn-soft js-sb-open-route" data-route-id="lunch">④ 下课铃一响，直奔食堂</button>
+            <button type="button" class="btn-soft js-sb-open-route" data-route-id="graduation">⑤ 毕业那一天</button>
+          </div>
+        </div>
         <div class="sb-revisit-actions">
           <button type="button" class="sb-act-btn is-accent js-sb-revisit-friday">🎒 再走一遍放学路</button>
           <button type="button" class="sb-act-btn js-sb-revisit-teach">🏫 回到当年的教学楼</button>
@@ -749,16 +762,26 @@ export function createPersonalYearbookController(deps) {
       });
     });
 
-    // 第五篇：再回盐外入口（v80 完成后会自动接入五条路线）
-    root.querySelector('.js-sb-revisit-friday')?.addEventListener('click', () => {
-      if (typeof window.__yanwaiOpenMemoryRoute === 'function') {
-        const curY = window.scrollY || 0;
-        setSchoolbookReturnSnapshot?.({ profile: { ...currentProfile }, scrollY: curY, title: data.cover.title });
-        window.__yanwaiOpenMemoryRoute('friday', { fromSchoolbook: true });
-      } else {
-        jumpTo3DWithReturn(null, 'friday_home');
+    // 第五篇：再回盐外接入 v80 五条沉浸式回忆路线
+    const openRouteFromBook = async (routeId) => {
+      const curY = window.scrollY || 0;
+      lastSavedScrollY = curY;
+      setSchoolbookReturnSnapshot?.({ profile: { ...currentProfile }, scrollY: curY, title: data.cover.title });
+      showView('campus');
+      const ok = await ensureCampusInitialized({ isInitialCampusEntry: false });
+      if (ok && typeof window.__yanwaiOpenMemoryRoute === 'function') {
+        window.__yanwaiOpenMemoryRoute(routeId, { fromSchoolbook: true });
       }
+      const retBtn = $('#returnToPhotoBtn');
+      if (retBtn) {
+        retBtn.textContent = `← 返回${data.cover.title}`;
+        retBtn.hidden = false;
+      }
+    };
+    root.querySelectorAll('.js-sb-open-route').forEach((btn) => {
+      btn.addEventListener('click', () => openRouteFromBook(btn.dataset.routeId));
     });
+    root.querySelector('.js-sb-revisit-friday')?.addEventListener('click', () => openRouteFromBook('friday'));
     root.querySelector('.js-sb-revisit-teach')?.addEventListener('click', () => {
       const targetPl = data.places.find((x) => x.lmKey === data.revisit.teachPlaceKey) || data.places[0];
       jumpTo3DWithReturn(targetPl?.thenCam);

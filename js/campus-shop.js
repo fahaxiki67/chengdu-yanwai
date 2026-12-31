@@ -6,7 +6,7 @@ import {
   SHOP_ITEMS,
   SHOP_ITEM_MAP,
   WELCOME_BONUS_COINS,
-} from './campus-shop-data.js?v=79';
+} from './campus-shop-data.js?v=80';
 
 function makeStdMat(hex, roughness = 0.58) {
   return new THREE.MeshStandardMaterial({ color: hex, roughness, metalness: 0.04 });
