@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=76" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=76" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=76">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=77" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=77" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=77">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -807,22 +807,35 @@
     </div>
   </section>
 
-  <!-- 通用相册（事件 / 地标 / 搜索 / 收藏） -->
+  <!-- 通用相册（事件 / 地标 / 搜索 / 收藏 / 全年） -->
   <section id="view-gallery" class="view">
     <div class="section-head gallery-head-bar">
       <div class="gallery-head-top">
         <button id="galleryBack" class="btn-soft">← 返回</button>
         <div class="gallery-head-acts">
+          <div id="galleryModeSwitch" class="gallery-mode-switch" role="group" aria-label="相册浏览方式" hidden>
+            <button type="button" data-gmode="photos" class="active">逐张浏览</button>
+            <button type="button" data-gmode="events">按活动分组</button>
+          </div>
           <button id="galleryShareBtn" type="button" class="btn-soft" hidden>🔗 分享这组照片</button>
           <button id="galleryTo3dBtn" type="button" class="btn-soft" hidden>📍 去 3D 校园</button>
         </div>
       </div>
       <h2 id="galleryTitle">相册</h2>
       <p id="galleryMeta"></p>
+      <div id="galleryQueryChips" class="gallery-query-chips" hidden></div>
       <input id="galleryShareInput" class="gallery-share-input" readonly hidden aria-label="本组照片分享链接">
     </div>
     <div id="galleryGrid" class="photo-grid"></div>
     <button id="galleryMore" class="btn-more">加载更多</button>
+    <div id="galleryRelatedSection" class="gallery-related-sec" hidden>
+      <div class="gallery-related-head">
+        <span class="gallery-related-badge">相关推荐 · 非精确匹配</span>
+        <p id="galleryRelatedReason"></p>
+      </div>
+      <div id="galleryRelatedGrid" class="photo-grid"></div>
+      <button id="galleryRelatedMore" class="btn-more" hidden>加载更多相关推荐</button>
+    </div>
   </section>
 </main>
 
@@ -990,6 +1003,6 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=76"></script>
+<script type="module" src="app.js?v=77"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // 成都盐外 · 课间、午餐和寄宿生离返校。时间单位为校内模拟分钟。
 import * as T from 'three';
-import { makePerson, makeFootShadow, poseWalk } from './people.js?v=76';
+import { makePerson, makeFootShadow, poseWalk } from './people.js?v=77';
 
 const clamp = x => Math.max(0, Math.min(1,x));
 const smooth = value => { const x=clamp(value); return x*x*(3-2*x); };

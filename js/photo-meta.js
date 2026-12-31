@@ -1,31 +1,244 @@
-// 成都盐外 · 照片补充元数据、同义词检索、统一地标配置与 12 个经典回忆机位（v70–v72 / v76）
-// 严守：不改写原始 data.json，不进行人脸识别，不接触私人班级相册。
+// 成都盐外 · 照片补充元数据、中文自然语言智能检索、统一地标配置与 12 个经典回忆机位（v77 升级版）
+// 严守：不改写原始 data.json，不进行人脸识别，不接触私人班级相册，不凭空推断个人身份与班级归属。
 
-export const SYNONYM_GROUPS = [
-  ['寝室', '宿舍', '公寓', '男宿', '女宿', '男生公寓', '女生公寓', '宿管'],
-  ['游泳池', '泳池', '老泳池', '露天泳池'],
-  ['食堂', '餐厅', '一食堂', '二食堂', '干饭', '就餐', '午餐', '美食节'],
-  ['球场', '篮球场', '足球场', '操场', '田径场', '南篮球场', '北篮球场'],
-  ['林荫道', '梧桐大道', '梧桐', '校园大道', '樱花道'],
-  ['国际部', '枕木小路', '枕木', '鹅卵石', '操场东侧', '体育室', '国际', '外教', '英语角'],
-  ['跑操', '课间操', '广播操', '大课间', '早操', '体操', '健美操', '阳光体育', '运动会', '体能'],
-  ['毕业', '毕业典礼', '毕业季', '成人礼', '骊歌'],
-  ['图书馆', '老图书馆', '下沉图书馆', '新图书馆', '阅览室', '书香'],
-  ['校门', '老校门', '新校门', '牌坊', '孔子广场', '孔子像', '东南门'],
-  ['幼儿园', '美乐', '美乐幼儿园'],
-  ['实验楼', '实验室', '大实验楼', '小实验楼'],
-  ['小卖部', '零食', '冰棍', '后勤服务部'],
+/**
+ * 结构化三层概念词典：
+ * - triggers: 触发该概念的查询词（精确匹配触发词）
+ * - exact: 精确等价表达（直接计入准确命中）
+ * - synonyms: 强同义词（计入准确命中，权重低于精确词）
+ * - related: 相关推荐词（绝不混入准确结果，仅用于相关推荐区）
+ * - excludeExact: 命中该正则的照片严禁进入该概念的准确结果
+ * - excludeRelated: 命中该正则的照片严禁进入该概念的相关推荐
+ * - relatedHint: 当准确结果为 0 时展示给用户的相关推荐说明
+ */
+export const SEARCH_CONCEPTS = [
+  {
+    id: 'boys_dorm',
+    triggers: ['男宿', '男生宿舍', '男生公寓', '男寝', '男生寝室'],
+    exact: ['男宿', '男生宿舍', '男生公寓', '男寝', '男生寝室'],
+    synonyms: [],
+    related: ['学生公寓', '宿舍内景', '宿舍洗漱', '宿舍', '寝室', '公寓'],
+    excludeExact: /女生|女宿|女寝/,
+    excludeRelated: /女生公寓|女生宿舍|女宿|女寝/,
+    relatedHint: '现有公开老照片中暂无明确标注「男生宿舍 / 男生公寓」的条目，以下为学生公寓与宿舍相关影像供参考',
+  },
+  {
+    id: 'girls_dorm',
+    triggers: ['女宿', '女生宿舍', '女生公寓', '女寝', '女生寝室'],
+    exact: ['女宿', '女生宿舍', '女生公寓', '女寝', '女生寝室'],
+    synonyms: [],
+    related: ['学生公寓', '宿舍内景', '宿舍洗漱', '宿舍', '寝室', '公寓'],
+    excludeExact: /男生|男宿|男寝/,
+    excludeRelated: /男生公寓|男生宿舍|男宿|男寝/,
+    relatedHint: '以下为其他学生公寓与宿舍相关影像供参考',
+  },
+  {
+    id: 'dorm_general',
+    triggers: ['宿舍', '寝室', '公寓', '学生公寓', '宿管'],
+    exact: ['宿舍', '寝室', '公寓', '学生公寓', '宿管'],
+    synonyms: ['男生公寓', '女生公寓', '男生宿舍', '女生宿舍', '男宿', '女宿'],
+    related: [],
+  },
+  {
+    id: 'sleeper_path',
+    triggers: ['枕木', '枕木小路', '鹅卵石', '鹅卵石枕木路', '枕木路', '鹅卵石小路'],
+    exact: ['枕木', '枕木小路', '鹅卵石', '鹅卵石枕木路', 'sleeper_path'],
+    synonyms: ['枕木小径', '鹅卵石小路'],
+    related: ['白色栅栏', '跑道边长椅', '涂白树干'],
+    excludeExact: /外教|足球|篮球|排球|课例|研讨|聘/,
+    excludeRelated: /外教|足球|篮球|排球|课例|研讨|聘|联赛/,
+    relatedHint: '以下为操场东侧与国际部周边长椅实拍供参考',
+  },
+  {
+    id: 'old_pool',
+    triggers: ['老泳池', '旧游泳池', '露天泳池', '游泳池', '泳池'],
+    exact: ['老泳池', '旧游泳池', '露天泳池', '游泳池', '泳池'],
+    synonyms: ['出发台', '浅水圆池'],
+    related: ['蓝色拱廊', '爬山虎', '风雨走廊'],
+    excludeExact: /图书馆|阅览室|下沉/,
+    excludeRelated: /下沉图书馆|阅览室/,
+    relatedHint: '以下为老泳池周边蓝色爬山虎长廊相关影像供参考',
+  },
+  {
+    id: 'grad_photo',
+    triggers: ['毕业照', '毕业合影', '毕业留念'],
+    exact: ['毕业照', '毕业合影', '毕业留念'],
+    synonyms: [],
+    related: ['毕业典礼', '毕业季', '骊歌', '毕业晚会'],
+    excludeExact: /复课|会议|研讨|家长会|动员|冲刺|复习|一诊|二诊|模拟|成人礼|教学质量|表彰|半期考|期末考|战难关/,
+    excludeRelated: /复课|会议|研讨|家长会|动员|冲刺|复习|一诊|二诊|模拟|成人礼|教学质量|表彰|安全|消防|半期考|期末考|战难关/,
+    relatedHint: '以下为毕业典礼与毕业季相关留念照片供参考（已过滤复课会议与考试类内容）',
+  },
+  {
+    id: 'graduation',
+    triggers: ['毕业', '毕业典礼', '毕业季', '骊歌'],
+    exact: ['毕业典礼', '毕业季', '毕业照', '毕业合影', '毕业留念', '毕业晚会', '骊歌', '毕业'],
+    synonyms: [],
+    related: ['成人礼', '退队仪式'],
+    excludeExact: /复课|会议|研讨|家长会|动员|冲刺|复习|一诊|二诊|模拟|教学质量|表彰会|成人礼|安全|消防|半期考|期末考|战难关/,
+    excludeRelated: /安全|消防/,
+    relatedHint: '以下为成人礼、退队仪式等青春节点相关影像供参考',
+  },
+  {
+    id: 'sports_meet',
+    triggers: ['运动会', '田径运动会', '校运会', '秋季运动会', '春季运动会'],
+    exact: ['运动会', '田径运动会', '秋季运动会', '春季运动会', '校运会'],
+    synonyms: [],
+    related: ['田径', '跑道', '接力', '跳远', '操场'],
+    excludeExact: /早操|广播操|课间操|大课间/,
+    relatedHint: '以下为操场与田径体育相关影像供参考',
+  },
+  {
+    id: 'morning_exercise',
+    triggers: ['跑操', '早操', '课间操', '广播操', '广播体操', '大课间', '阳光体育', '健美操'],
+    exact: ['跑操', '早操', '课间操', '广播操', '广播体操', '大课间', '阳光体育', '健美操', '体操'],
+    synonyms: [],
+    related: ['运动会', '操场', '跑道'],
+    relatedHint: '现有公开标题中较少直接标注「跑操/早操」，以下为操场与运动会相关影像供参考',
+  },
+  {
+    id: 'campus_shop',
+    triggers: ['小卖部', '校园商店', '校园超市'],
+    exact: ['小卖部', '校园商店', '校园超市'],
+    synonyms: ['冰棍', '零食'],
+    related: ['后勤服务部', '北篮球场', '篮球场'],
+    excludeExact: /食堂|食品安全|食堂大妈|心理疏导|教育超市/,
+    excludeRelated: /食堂|食品安全|食堂大妈|心理疏导|教育超市/,
+    relatedHint: '现有公开老照片中暂无明确标注「小卖部」的实拍，欢迎校友补图；以下为周边区域影像供参考',
+  },
+  {
+    id: 'canteen',
+    triggers: ['食堂', '餐厅', '一食堂', '二食堂', '学生食堂', '干饭'],
+    exact: ['食堂', '餐厅', '一食堂', '二食堂', '学生食堂'],
+    synonyms: ['就餐', '午餐', '美食节'],
+    related: [],
+  },
+  {
+    id: 'intl_dept',
+    triggers: ['国际部', '体育室'],
+    exact: ['国际部', '体育室'],
+    synonyms: ['国际班', '国际理解', '国际化'],
+    related: ['外教', '英语角', '枕木小路'],
+  },
+  {
+    id: 'sunken_lib',
+    triggers: ['下沉图书馆', '新图书馆'],
+    exact: ['下沉图书馆', '新图书馆', 'ydjfs'],
+    synonyms: ['sunken_lib'],
+    related: ['图书馆', '阅览室'],
+  },
+  {
+    id: 'old_lib',
+    triggers: ['老图书馆', '行政楼'],
+    exact: ['老图书馆', '行政楼', '蓝白格广场'],
+    synonyms: ['关怀心灵', '乒乓球台'],
+    related: ['图书馆', '阅览室'],
+  },
+  {
+    id: 'library',
+    triggers: ['图书馆', '阅览室', '书香'],
+    exact: ['图书馆', '老图书馆', '下沉图书馆', '新图书馆', '阅览室'],
+    synonyms: ['书香', '读书'],
+    related: ['行政楼'],
+  },
+  {
+    id: 'gate',
+    triggers: ['校门', '老校门', '新校门', '牌坊', '牌坊校门', '孔子广场', '孔子像', '东南门'],
+    exact: ['校门', '老校门', '新校门', '牌坊', '牌坊校门', '孔子广场', '孔子像', '东南门'],
+    synonyms: ['红瓦门房', '76号', '樱花道'],
+    related: ['林荫道', '梧桐大道'],
+  },
+  {
+    id: 'avenue',
+    triggers: ['林荫道', '梧桐大道', '梧桐', '校园大道', '樱花道'],
+    exact: ['林荫道', '梧桐大道', '梧桐', '校园大道', '樱花道'],
+    synonyms: ['涂白树干'],
+    related: ['校门', '音乐厅'],
+  },
+  {
+    id: 'kinder',
+    triggers: ['幼儿园', '美乐', '美乐幼儿园'],
+    exact: ['幼儿园', '美乐', '美乐幼儿园'],
+    synonyms: ['彩色三角门'],
+    related: ['附小', '小学部'],
+  },
+  {
+    id: 'lab',
+    triggers: ['实验楼', '实验室', '大实验楼', '小实验楼'],
+    exact: ['实验楼', '实验室', '大实验楼', '小实验楼'],
+    synonyms: ['实验', '创客'],
+    related: ['小学部'],
+  },
+  {
+    id: 'playground',
+    triggers: ['操场', '田径场', '跑道'],
+    exact: ['操场', '田径场', '跑道', '塑胶跑道'],
+    synonyms: ['足球场', '运动会'],
+    related: ['篮球场'],
+  },
+  {
+    id: 'basketball',
+    triggers: ['篮球场', '篮球', '北篮球场', '南篮球场'],
+    exact: ['篮球场', '篮球', '北篮球场', '南篮球场'],
+    synonyms: ['云帆杯'],
+    related: ['操场'],
+  },
+  {
+    id: 'football',
+    triggers: ['足球场', '足球'],
+    exact: ['足球场', '足球'],
+    synonyms: ['绿茵'],
+    related: ['操场'],
+  },
+  {
+    id: 'hall',
+    triggers: ['音乐厅', '天文台', '师魂亭'],
+    exact: ['音乐厅', '天文台', '师魂亭', '弧形塔'],
+    synonyms: ['艺术节'],
+    related: ['梧桐大道'],
+  },
+  {
+    id: 'blue_corridor',
+    triggers: ['蓝色拱廊', '蓝拱廊', '风雨走廊', '爬山虎', '文化长廊'],
+    exact: ['蓝色拱廊', '蓝拱廊', '风雨走廊', '爬山虎', '文化长廊', 'blue_corridor'],
+    synonyms: ['藤蔓', '七里香'],
+    related: ['老泳池'],
+  },
+  {
+    id: 'junxun',
+    triggers: ['军训', '军营'],
+    exact: ['军训', '军营'],
+    synonyms: ['国防教育'],
+    related: ['开学'],
+  },
 ];
 
-const SYNONYM_MAP = new Map();
-for (const grp of SYNONYM_GROUPS) {
-  for (const w of grp) {
-    const key = w.toLowerCase();
-    const cur = SYNONYM_MAP.get(key) || new Set();
-    for (const alias of grp) cur.add(alias.toLowerCase());
-    SYNONYM_MAP.set(key, cur);
+// 兼容导出：按概念保留精确+同义词表（不再过度跨界合并）
+export const SYNONYM_GROUPS = SEARCH_CONCEPTS.map((c) => [...new Set([...c.exact, ...c.synonyms])]);
+
+const CONCEPT_BY_TRIGGER = new Map();
+for (const c of SEARCH_CONCEPTS) {
+  for (const t of c.triggers) {
+    CONCEPT_BY_TRIGGER.set(t.toLowerCase(), c);
   }
 }
+
+// 正向最大匹配分词词表（优先长词，防止粘连中文词无法切开）
+const SEGMENT_DICT = [...new Set([
+  ...SEARCH_CONCEPTS.flatMap((c) => [...c.triggers, ...c.exact, ...c.synonyms]),
+  '田径运动会', '秋季运动会', '春季运动会', '毕业典礼', '毕业合影', '毕业留念', '毕业晚会', '毕业照', '毕业季', '毕业',
+  '男生宿舍', '男生公寓', '女生宿舍', '女生公寓', '学生公寓', '男宿', '女宿', '男寝', '女寝', '宿舍', '寝室', '公寓',
+  '鹅卵石枕木路', '枕木小路', '鹅卵石', '枕木', '老泳池', '旧游泳池', '露天泳池', '游泳池', '泳池',
+  '下沉图书馆', '老图书馆', '新图书馆', '图书馆', '阅览室',
+  '蓝色拱廊', '蓝拱廊', '风雨走廊', '文化长廊', '爬山虎',
+  '美乐幼儿园', '幼儿园', '美乐', '盐外附小', '小学部', '中学部', '国际部', '行政楼', '实验楼', '音乐厅',
+  '一食堂', '二食堂', '学生食堂', '食堂', '小卖部', '校园商店', '校园超市',
+  '梧桐大道', '林荫道', '樱花道', '老校门', '新校门', '牌坊校门', '牌坊', '校门', '孔子广场', '孔子像',
+  '北篮球场', '南篮球场', '篮球场', '足球场', '田径场', '操场', '跑道', '长椅',
+  '运动会', '跑操', '早操', '课间操', '广播操', '广播体操', '大课间', '军训', '艺术节', '成人礼', '合唱', '晚会',
+  '校庆', '开学', '春游', '秋游', '足球', '篮球', '排球', '外教', '英语角', '体育室', '退队', '一诊', '二诊',
+  '初中', '高中', '小学', '附小', '初三', '高三', '六年级', '老师', '校长',
+])].sort((a, b) => b.length - a.length);
 
 export const UNIFIED_LANDMARKS = [
   {
@@ -160,7 +373,7 @@ export const CLASSIC_MEMORIES = [
 let metaMap = new Map();
 let metaReady = false;
 
-export async function loadPhotoMeta(url = 'photo-meta.json?v=76') {
+export async function loadPhotoMeta(url = 'photo-meta.json?v=77') {
   try {
     const res = await fetch(url);
     if (!res.ok) return false;
@@ -176,59 +389,492 @@ export async function loadPhotoMeta(url = 'photo-meta.json?v=76') {
 export function isPhotoMetaReady() { return metaReady; }
 export function getPhotoMeta(path) { return metaMap.get(path) || null; }
 
-export function expandToken(tk) {
-  const low = tk.toLowerCase();
-  const out = new Set([low]);
-  for (const [k, aliases] of SYNONYM_MAP.entries()) {
-    if (low === k || (low.length >= 2 && (k.includes(low) || low.includes(k)))) {
-      for (const a of aliases) out.add(a);
+/** 全角转半角 + 标点归一化 */
+export function normalizeQueryText(raw) {
+  let s = String(raw || '');
+  s = s.replace(/\u3000/g, ' ');
+  s = s.replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  s = s.replace(/[，。、；：！？（）()【】\[\]《》<>「」『』“”"‘’'·•/\\|+~～—–\-]+/g, ' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+function normalizeStage(txt) {
+  if (!txt) return null;
+  if (/初/.test(txt)) return 'junior';
+  if (/高/.test(txt)) return 'senior';
+  if (/小学|附小/.test(txt)) return 'primary';
+  return null;
+}
+
+function stageLabel(stage) {
+  if (stage === 'junior') return '初中';
+  if (stage === 'senior') return '高中';
+  if (stage === 'primary') return '小学/附小';
+  return '';
+}
+
+function segmentChinesePiece(piece) {
+  const s = piece.trim();
+  if (!s) return [];
+  if (CONCEPT_BY_TRIGGER.has(s.toLowerCase())) return [s];
+  // 如果是纯英文或数字，直接返回
+  if (/^[a-z0-9_]+$/i.test(s)) return [s];
+
+  const out = [];
+  let i = 0;
+  let buf = '';
+  const flushBuf = () => {
+    const clean = buf.replace(/^(的|了|在|和|与|及|年)$/, '').trim();
+    if (clean) out.push(clean);
+    buf = '';
+  };
+
+  while (i < s.length) {
+    let matched = null;
+    for (const w of SEGMENT_DICT) {
+      if (s.startsWith(w, i)) {
+        matched = w;
+        break;
+      }
+    }
+    if (matched) {
+      flushBuf();
+      out.push(matched);
+      i += matched.length;
+    } else {
+      buf += s[i];
+      i += 1;
     }
   }
-  return [...out];
+  flushBuf();
+  return out.length ? out : [s];
+}
+
+/**
+ * 解析中文自然语言搜索词，精准区分：
+ * - 年份（years）：2019 / 2019年 / 2019运动会 / 运动会2019年
+ * - 届别（cohorts）：2019届 / 初2019届 / 2019届初中 / 高2019届 / 2019届高中
+ * - 入学年级（grades）：2019级 / 初2019级 / 2019级军训
+ * - 剩余关键词（keywords）
+ */
+export function parseSearchQuery(rawQuery) {
+  const raw = String(rawQuery || '').trim();
+  const normalized = normalizeQueryText(raw);
+  let rest = normalized;
+
+  const cohorts = [];
+  const grades = [];
+  const years = [];
+
+  // 1) 提取届别：初2019届 / 2019届初中 / 2019届 / 附小2019届
+  rest = rest.replace(/(初|高|附小|小学)?\s*(20\d{2})\s*届\s*(初中|高中|附小|小学)?/g, (_, pre, yr, post) => {
+    const y = Number(yr);
+    const stage = normalizeStage(pre || post);
+    cohorts.push({ year: y, stage });
+    return ' ';
+  });
+
+  // 2) 提取入学年级：初2019级 / 2019级军训 / 2019级高中
+  rest = rest.replace(/(初|高|附小|小学)?\s*(20\d{2})\s*级\s*(初中|高中|附小|小学)?/g, (_, pre, yr, post) => {
+    const y = Number(yr);
+    const stage = normalizeStage(pre || post);
+    grades.push({ year: y, stage });
+    return ' ';
+  });
+
+  // 3) 提取明确年份：2019年 / 2019（兼容不加空格如 2019运动会 / 运动会2019 / 2019年运动会）
+  rest = rest.replace(/(20\d{2})\s*年?/g, (_, yr) => {
+    const y = Number(yr);
+    if (y >= 2002 && y <= 2030 && !years.includes(y)) years.push(y);
+    return ' ';
+  });
+
+  // 4) 切分剩余词元
+  const rawPieces = rest.split(/\s+/).filter(Boolean);
+  let keywords = [];
+  for (const p of rawPieces) {
+    const segs = segmentChinesePiece(p);
+    for (const seg of segs) {
+      if (!seg) continue;
+      // 如果前面有未指定学段的届别/年级，且词元正好是学段词，则合并到届别/年级条件
+      const st = normalizeStage(seg);
+      if (st && (seg === '初中' || seg === '高中' || seg === '小学' || seg === '附小')) {
+        const targetCohort = cohorts.find((c) => !c.stage);
+        const targetGrade = grades.find((g) => !g.stage);
+        if (targetCohort) { targetCohort.stage = st; continue; }
+        if (targetGrade) { targetGrade.stage = st; continue; }
+      }
+      if (!keywords.includes(seg)) keywords.push(seg);
+    }
+  }
+
+  const chips = [];
+  for (const y of years) chips.push(`年份：${y}年`);
+  for (const c of cohorts) chips.push(`届别：${c.year}届${c.stage ? `（${stageLabel(c.stage)}）` : ''}`);
+  for (const g of grades) chips.push(`入学年级：${g.year}级${g.stage ? `（${stageLabel(g.stage)}）` : ''}`);
+  for (const k of keywords) chips.push(`关键词：${k}`);
+
+  return { raw, normalized, years, cohorts, grades, keywords, chips };
+}
+
+/** 兼容导出：只扩展精确词与强同义词，绝不跨界混入不相关词 */
+export function expandToken(tk) {
+  const low = String(tk || '').trim().toLowerCase();
+  if (!low) return [];
+  const concept = CONCEPT_BY_TRIGGER.get(low);
+  if (concept) {
+    return [...new Set([low, ...concept.exact.map((x) => x.toLowerCase()), ...concept.synonyms.map((x) => x.toLowerCase())])];
+  }
+  return [low];
+}
+
+function getConceptForToken(tk) {
+  return CONCEPT_BY_TRIGGER.get(String(tk || '').toLowerCase()) || null;
+}
+
+function matchStageInTitle(title, stage) {
+  if (!stage) return true;
+  if (stage === 'junior') return /初中|初20\d{2}|初\d{2}届|初一|初二|初三|锦江区|中考/.test(title) && !/高20\d{2}届|高中|高考/.test(title);
+  if (stage === 'senior') return /高中|高20\d{2}|高\d{2}届|高一|高二|高三|成都一诊|高考/.test(title) && !/初20\d{2}届|初中|中考/.test(title);
+  if (stage === 'primary') return /附小|小学|六年级|少先队/.test(title) && !/高20\d{2}届|初20\d{2}届/.test(title);
+  return true;
+}
+
+function matchCohortExact(title, cohort) {
+  const y = cohort.year;
+  const yy = String(y).slice(2);
+  const re = new RegExp(`(?:初|高|附小|小学)?${y}届|(?:初|高|附小|小学)${yy}届`);
+  if (!re.test(title)) return false;
+  if (cohort.stage) {
+    if (cohort.stage === 'junior') {
+      if (new RegExp(`高${y}届|高${yy}届|高中`).test(title)) return false;
+      return new RegExp(`初${y}届|初${yy}届|初中`).test(title) || matchStageInTitle(title, 'junior');
+    }
+    if (cohort.stage === 'senior') {
+      if (new RegExp(`初${y}届|初${yy}届|初中`).test(title)) return false;
+      return new RegExp(`高${y}届|高${yy}届|高中`).test(title) || matchStageInTitle(title, 'senior');
+    }
+    if (cohort.stage === 'primary') {
+      return new RegExp(`(?:附小|小学).*${y}届|${y}届.*(?:附小|小学)`).test(title) || matchStageInTitle(title, 'primary');
+    }
+  }
+  return true;
+}
+
+function matchGradeExact(title, grade) {
+  const y = grade.year;
+  const yy = String(y).slice(2);
+  const re = new RegExp(`(?:初|高|附小|小学)?${y}级|(?:初|高|附小|小学)${yy}级`);
+  if (!re.test(title)) return false;
+  if (grade.stage) return matchStageInTitle(title, grade.stage);
+  return true;
+}
+
+function matchPhotoYear(p, m, y) {
+  if (p.y === y) return true;
+  if (p.d && String(p.d).startsWith(String(y))) return true;
+  if (m && m.captureYear && String(m.captureYear).includes(String(y))) return true;
+  return false;
+}
+
+function buildHaystacks(p, m) {
+  const title = String(p.t || '');
+  const titleLow = title.toLowerCase();
+  const catLow = String(p.c || '').toLowerCase();
+  const dateLow = String(p.d || '').toLowerCase();
+  const locLow = String(p.l || '').toLowerCase();
+  const metaKws = (m?.keywords || []).map((x) => String(x).toLowerCase());
+  const metaLms = (m?.landmarks || []).map((x) => String(x).toLowerCase());
+  const metaAll = `${metaKws.join(' ')} ${metaLms.join(' ')}`;
+  const fullLow = `${titleLow} ${catLow} ${dateLow} ${locLow} ${metaAll}`;
+  return { title, titleLow, catLow, dateLow, locLow, metaKws, metaLms, metaAll, fullLow };
+}
+
+/**
+ * 评估单个关键词在单张照片上的命中层级：
+ * 返回 { level: 'title_exact' | 'meta_exact' | 'cat_exact' | 'synonym' | 'none', score: number }
+ */
+function scoreKeywordOnPhoto(tk, hay, m) {
+  const low = tk.toLowerCase();
+  const concept = getConceptForToken(low);
+
+  if (concept?.excludeExact && concept.excludeExact.test(hay.title)) {
+    return { level: 'none', score: 0 };
+  }
+  if (concept?.excludeExact && hay.metaKws.some((k) => concept.excludeExact.test(k))) {
+    return { level: 'none', score: 0 };
+  }
+
+  const exactTerms = concept ? concept.exact.map((x) => x.toLowerCase()) : [low];
+  const synTerms = concept ? concept.synonyms.map((x) => x.toLowerCase()) : [];
+
+  // 1) 标题直接完整命中
+  if (hay.titleLow.includes(low)) {
+    return { level: 'title_exact', score: 120 };
+  }
+  if (exactTerms.some((term) => hay.titleLow.includes(term))) {
+    return { level: 'title_exact', score: 110 };
+  }
+
+  // 2) 人工核实元数据精确关键词/地标命中
+  const metaHitExact = exactTerms.some((term) => hay.metaKws.includes(term) || hay.metaLms.includes(term));
+  if (metaHitExact) {
+    const confBonus = m?.confidence === 'high' ? 40 : (m?.confidence === 'medium' ? 18 : 0);
+    return { level: 'meta_exact', score: 85 + confBonus };
+  }
+
+  // 3) 分类/地标字段精确命中（对「毕业」「运动会」等特殊词避免被宽泛分类误捞）
+  const disallowBroadCat = concept && (concept.id === 'grad_photo' || concept.id === 'graduation' || concept.id === 'sports_meet' || concept.id === 'boys_dorm' || concept.id === 'girls_dorm' || concept.id === 'campus_shop' || concept.id === 'sleeper_path' || concept.id === 'old_pool');
+  if (!disallowBroadCat && exactTerms.some((term) => hay.catLow.includes(term) || hay.locLow === term)) {
+    return { level: 'cat_exact', score: 65 };
+  }
+
+  // 4) 精确同义词命中（标题或元数据）
+  if (synTerms.length) {
+    if (synTerms.some((term) => hay.titleLow.includes(term))) {
+      return { level: 'synonym', score: 48 };
+    }
+    if (synTerms.some((term) => hay.metaKws.includes(term) || hay.metaLms.includes(term))) {
+      const confBonus = m?.confidence === 'high' ? 16 : 0;
+      return { level: 'synonym', score: 42 + confBonus };
+    }
+  }
+
+  return { level: 'none', score: 0 };
+}
+
+/** 将照片数组按活动聚合（保留原排序下各活动首次出现次序） */
+export function groupPhotosByEvent(list) {
+  const map = new Map();
+  for (const p of list) {
+    const key = p.a ? `${p.a}|${p.d}` : `single|${p.p}`;
+    let g = map.get(key);
+    if (!g) {
+      g = { key, title: p.t, date: p.d, year: p.y, cat: p.c, eventId: p.a ? `${p.a}|${p.d}` : null, photos: [] };
+      map.set(key, g);
+    }
+    g.photos.push(p);
+  }
+  return [...map.values()];
 }
 
 export function searchPhotosSmart(photos, rawQuery) {
-  const q = String(rawQuery || '').trim();
-  if (!q) return { list: [], suggestions: [] };
-  const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const expandedGroups = tokens.map((tk) => expandToken(tk));
+  const parsed = parseSearchQuery(rawQuery);
+  if (!parsed.normalized) {
+    return { list: [], exact: [], related: [], relatedReason: '', parsed, suggestions: [], altYears: [], eventGroups: [] };
+  }
 
-  const scored = [];
+  const { years, cohorts, grades, keywords } = parsed;
+  const fullNormLow = parsed.normalized.toLowerCase();
+
+  const exactScored = [];
+  const exactPaths = new Set();
+
   for (let i = 0; i < photos.length; i++) {
     const p = photos[i];
     const m = metaMap.get(p.p);
-    const metaLms = m?.landmarks ? m.landmarks.join(' ') : '';
-    const metaKws = m?.keywords ? m.keywords.join(' ') : '';
-    const baseHay = `${p.t || ''} ${p.c || ''} ${p.d || ''} ${p.y || ''} ${p.l || ''}`.toLowerCase();
-    const fullHay = `${baseHay} ${metaLms} ${metaKws}`.toLowerCase();
+    const hay = buildHaystacks(p, m);
 
-    let allMatch = true;
-    let score = 0;
-    for (let g = 0; g < expandedGroups.length; g++) {
-      const orig = tokens[g];
-      const alts = expandedGroups[g];
-      if (baseHay.includes(orig)) score += 10;
-      else if (fullHay.includes(orig)) score += 9;
-      else if (alts.some((a) => fullHay.includes(a))) score += 4;
-      else { allMatch = false; break; }
+    // 1) 年份硬过滤（用户明确给出年份，绝不混入其他年份）
+    if (years.length && !years.some((y) => matchPhotoYear(p, m, y))) continue;
+
+    // 2) 届别硬过滤（匹配标题明确标注的届别，不机械锁死当年）
+    if (cohorts.length && !cohorts.every((c) => matchCohortExact(hay.title, c))) continue;
+
+    // 3) 入学年级硬过滤
+    if (grades.length && !grades.every((g) => matchGradeExact(hay.title, g))) continue;
+
+    // 4) 关键词匹配与分级打分
+    let kwScore = 0;
+    let allTitle = keywords.length > 0;
+    let anyMetaVerified = false;
+    let anySynonymOnly = false;
+    let ok = true;
+
+    for (const tk of keywords) {
+      const r = scoreKeywordOnPhoto(tk, hay, m);
+      if (r.level === 'none') { ok = false; break; }
+      kwScore += r.score;
+      if (r.level !== 'title_exact') allTitle = false;
+      if (r.level === 'meta_exact' && (m?.confidence === 'high' || m?.confidence === 'medium')) anyMetaVerified = true;
+      if (r.level === 'synonym') anySynonymOnly = true;
     }
-    if (!allMatch) continue;
-    if (m?.confidence === 'high') score += 30;
-    else if (m?.confidence === 'medium') score += 12;
-    scored.push({ p, score });
-  }
-  scored.sort((a, b) => b.score - a.score);
-  const list = scored.map((x) => x.p);
+    if (!ok) continue;
 
-  const suggestions = [];
-  if (list.length < 6) {
-    for (const lm of UNIFIED_LANDMARKS) {
-      if (tokens.some((tk) => lm.name.includes(tk) || lm.keywords.some((k) => k.includes(tk) || tk.includes(k)))) {
-        suggestions.push(lm);
+    // 分层优先级：
+    // Tier 1 (1000+): 标题完整命中查询或所有关键词全中标题
+    // Tier 2 (700+):  明确人工核实的地标及关键词命中
+    // Tier 3 (500+):  年份/届别/年级 + 关键词组合命中
+    // Tier 4 (300+):  准确同义词命中
+    let tierScore = 0;
+    if (hay.titleLow.includes(fullNormLow)) {
+      tierScore = 1200;
+    } else if (allTitle && keywords.length > 0) {
+      tierScore = 1000;
+    } else if (anyMetaVerified) {
+      tierScore = 750;
+    } else if (!anySynonymOnly && (years.length || cohorts.length || grades.length || keywords.length)) {
+      tierScore = 520;
+    } else {
+      tierScore = 320;
+    }
+
+    // 同 tier 内微调：年份+关键词组合微加分；高置信度仅作同层细排不越层压标题
+    let fine = kwScore;
+    if (years.length && keywords.length) fine += 30;
+    if (cohorts.length) fine += 40;
+    if (grades.length) fine += 40;
+    if (m?.confidence === 'high' && anyMetaVerified) fine += 25;
+    // 较清晰或含完整日期的活动靠前微调
+    const dateTie = p.d || '';
+
+    exactScored.push({ p, score: tierScore + fine, dateTie });
+    exactPaths.add(p.p);
+  }
+
+  exactScored.sort((a, b) => (b.score - a.score) || b.dateTie.localeCompare(a.dateTie));
+  const exact = exactScored.map((x) => x.p);
+
+  // ---------- 相关推荐区（严格独立，绝不混入 exact） ----------
+  const relatedScored = [];
+  const relatedPaths = new Set();
+  const relatedReasons = [];
+
+  const pushRelated = (p, score) => {
+    if (!p || exactPaths.has(p.p) || relatedPaths.has(p.p)) return;
+    relatedPaths.add(p.p);
+    relatedScored.push({ p, score, dateTie: p.d || '' });
+  };
+
+  // 情况 A：概念自带相关推荐词（如「男宿」→ 学生公寓/宿舍内景、「毕业照」→ 毕业典礼/毕业季）
+  // 注意：若查询已明确指定届别或入学年级，则由情况 B/C 专属处理，不混入其他年份的通用相关词
+  if (keywords.length && exact.length < 12 && !cohorts.length && !grades.length) {
+    const concepts = keywords.map((k) => getConceptForToken(k)).filter(Boolean);
+    const hasRelatedDefs = concepts.some((c) => c.related && c.related.length);
+    if (hasRelatedDefs) {
+      for (const p of photos) {
+        if (exactPaths.has(p.p)) continue;
+        const m = metaMap.get(p.p);
+        if (years.length && !years.some((y) => matchPhotoYear(p, m, y))) continue;
+        const hay = buildHaystacks(p, m);
+        let matched = false;
+        let blocked = false;
+        for (const c of concepts) {
+          if (c.excludeRelated && (c.excludeRelated.test(hay.title) || hay.metaKws.some((k) => c.excludeRelated.test(k)))) {
+            blocked = true; break;
+          }
+          if (c.related && c.related.some((rt) => {
+            const rl = rt.toLowerCase();
+            return hay.titleLow.includes(rl) || hay.metaKws.includes(rl) || hay.metaLms.includes(rl);
+          })) {
+            matched = true;
+          }
+        }
+        if (matched && !blocked) {
+          const boost = m?.confidence === 'high' ? 20 : 0;
+          pushRelated(p, 200 + boost);
+        }
+      }
+      for (const c of concepts) {
+        if (c.relatedHint && !relatedReasons.includes(c.relatedHint)) relatedReasons.push(c.relatedHint);
       }
     }
   }
-  return { list, suggestions };
+
+  // 情况 B：查了「2019届毕业」或「2019届」等届别，提供对应年份相关活动与该届其他活动作为明确标注的推荐
+  if (cohorts.length && exact.length < 6) {
+    const c0 = cohorts[0];
+    if (keywords.length) {
+      // ① 同年份 + 匹配关键词（例如 2019 年毕业典礼「骊歌响起，毕业不散」）
+      for (const p of photos) {
+        if (exactPaths.has(p.p)) continue;
+        const m = metaMap.get(p.p);
+        if (!matchPhotoYear(p, m, c0.year)) continue;
+        const hay = buildHaystacks(p, m);
+        if (keywords.every((tk) => scoreKeywordOnPhoto(tk, hay, m).level !== 'none')) {
+          pushRelated(p, 260);
+        }
+      }
+      // ② 明确标注该届别的其他校园活动（不限制年份）
+      for (const p of photos) {
+        if (exactPaths.has(p.p)) continue;
+        const hay = buildHaystacks(p, metaMap.get(p.p));
+        if (matchCohortExact(hay.title, c0)) {
+          pushRelated(p, 220);
+        }
+      }
+      relatedReasons.push(`标题同时注明「${c0.year}届」与「${keywords.join(' ')}」的记录较少，以下为 ${c0.year} 年相关活动及明确标注 ${c0.year} 届的影像供参考`);
+    }
+  }
+
+  // 情况 C：查了「2019级 + 关键词」但准确结果不足
+  if (grades.length && keywords.length && exact.length === 0) {
+    const g0 = grades[0];
+    for (const p of photos) {
+      const m = metaMap.get(p.p);
+      const hay = buildHaystacks(p, m);
+      if (matchGradeExact(hay.title, g0)) pushRelated(p, 220);
+      else if (matchPhotoYear(p, m, g0.year) && keywords.every((tk) => scoreKeywordOnPhoto(tk, hay, m).level !== 'none')) {
+        pushRelated(p, 200);
+      }
+    }
+    relatedReasons.push(`以下为 ${g0.year} 级及 ${g0.year} 年相关影像供参考`);
+  }
+
+  // 情况 D：查了明确年份 + 关键词，但该年份为 0 张 → 推荐其他年份同关键词 + 生成 altYears 按钮
+  const altYearsMap = new Map();
+  if (years.length && keywords.length) {
+    for (const p of photos) {
+      if (p.f || !p.y || years.includes(p.y)) continue;
+      const m = metaMap.get(p.p);
+      const hay = buildHaystacks(p, m);
+      if (keywords.every((tk) => scoreKeywordOnPhoto(tk, hay, m).level !== 'none')) {
+        altYearsMap.set(p.y, (altYearsMap.get(p.y) || 0) + 1);
+        if (exact.length === 0) pushRelated(p, 150);
+      }
+    }
+    if (exact.length === 0 && altYearsMap.size > 0) {
+      relatedReasons.push(`${years.join('/')} 年暂无「${keywords.join(' ')}」记录，以下为其他年份相关照片`);
+    }
+  }
+
+  relatedScored.sort((a, b) => (b.score - a.score) || b.dateTie.localeCompare(a.dateTie));
+  const related = relatedScored.slice(0, 120).map((x) => x.p);
+
+  const altYears = [...altYearsMap.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, 8)
+    .map(([year, count]) => ({ year, count, query: `${year}年 ${keywords.join(' ')}` }));
+
+  // 相近地标推荐
+  const suggestions = [];
+  const allTermsForSug = [...keywords, ...(parsed.normalized ? [parsed.normalized] : [])];
+  for (const lm of UNIFIED_LANDMARKS) {
+    if (allTermsForSug.some((tk) => {
+      const low = tk.toLowerCase();
+      if (low.length < 2) return false;
+      return lm.name.toLowerCase().includes(low) || lm.keywords.some((k) => {
+        const kl = k.toLowerCase();
+        return kl === low || kl.includes(low) || low.includes(kl);
+      });
+    })) {
+      suggestions.push(lm);
+    }
+  }
+
+  const eventGroups = groupPhotosByEvent(exact);
+
+  return {
+    list: exact,
+    exact,
+    related,
+    relatedReason: relatedReasons[0] || (related.length ? '以下为相近主题或相关年份的推荐照片，非精确匹配' : ''),
+    parsed,
+    suggestions,
+    altYears,
+    eventGroups,
+  };
 }
 
 export function getPhotosForUnifiedLandmark(photos, key) {
