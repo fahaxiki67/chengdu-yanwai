@@ -639,6 +639,7 @@ export const MEMORY_ROUTES = [
         speedMult: 1.25,
         holdSec: 5.0,
         simMinTarget: 1048,
+        interiorHook: 'hall',
         quote: '再看一眼操场、蓝色长廊和林荫北口，把每个拐角都记在心里。',
         photoRefs: ['photos/landmarks/lm_056.webp', 'photos/landmarks/lm_026.webp'],
         interactions: [],

@@ -1,7 +1,7 @@
 // 成都盐外 · 时光影集主入口（v78 轻量化按需加载版）
 // 纯相册/搜索/按年份/按地点/校史/同学回忆入口不提前下载 Three.js 与 3D 校园引擎。
-import { createAlumniWallController } from './js/alumni-wall.js?v=80';
-import { openContributeModal } from './js/contribute.js?v=80';
+import { createAlumniWallController } from './js/alumni-wall.js?v=81';
+import { openContributeModal } from './js/contribute.js?v=81';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
@@ -11,9 +11,9 @@ import {
   getPhotosForUnifiedLandmark,
   getPhoto3DTarget,
   formatPhotoEvidenceNote,
-} from './js/photo-meta.js?v=80';
-import { createCampusAudioSystem } from './js/campus-audio.js?v=80';
-import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=80';
+} from './js/photo-meta.js?v=81';
+import { createCampusAudioSystem } from './js/campus-audio.js?v=81';
+import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=81';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +48,7 @@ let schoolbookOriginSnapshot = null;
 async function ensurePersonalYearbook() {
   if (schoolbookCtrl) return schoolbookCtrl;
   if (schoolbookPromise) return schoolbookPromise;
-  schoolbookPromise = import('./js/personal-yearbook.js?v=80').then((mod) => {
+  schoolbookPromise = import('./js/personal-yearbook.js?v=81').then((mod) => {
     schoolbookCtrl = mod.createPersonalYearbookController({
       $, getPhotos: () => PHOTOS, showView, openGallery, openLightbox, openSiteContribute,
       commitRouteUrl, makeCleanRouteSearch, ensureCampusInitialized,
@@ -1646,8 +1646,8 @@ window.addEventListener('popstate', () => {
 });
 
 Promise.all([
-  fetch('data.json?v=80').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-  loadPhotoMeta('photo-meta.json?v=80'),
+  fetch('data.json?v=81').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+  loadPhotoMeta('photo-meta.json?v=81'),
 ]).then(([data]) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   photosLoaded = true;
@@ -1688,7 +1688,7 @@ function showWebglFallbackUI(err) {
   card.querySelector('#fbRetry3d')?.addEventListener('click', () => location.reload());
   const routeParam = new URLSearchParams(location.search).get('route');
   if (routeParam) {
-    import('./js/memory-route-ui.js?v=80').then(({ renderRouteTextFallback }) => {
+    import('./js/memory-route-ui.js?v=81').then(({ renderRouteTextFallback }) => {
       renderRouteTextFallback(card, routeParam);
     }).catch(() => {});
   }
@@ -1767,7 +1767,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=80');
+      const mod = await import('./js/campus-3d.js?v=81');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

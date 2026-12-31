@@ -1,7 +1,7 @@
 // 成都盐外 · v80 五条沉浸式校园回忆路线 UI 控制器（含手机单行导览条、路线选择面板与无 WebGL 图文降级）
 // 严守：复用底缘空间、不增加顶部工具栏、手机端单行 `02/05 站点 ‹ 暂停 › ⋯`、暖米白纸张风格与深色模式适配。
 
-import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=80';
+import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=81';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -190,15 +190,27 @@ export function createMemoryRouteUI(handlers) {
     if (folBtn) folBtn.hidden = !st.manualCamera;
 
     if (actsEl) {
-      const items = (st.interactions || []).map((it) => {
+      const items = [];
+      if (st.interiorHook) {
+        const hookLabels = {
+          classroom: st.stopId === 'evening_study' ? '🚪 进教室上晚自习' : '🚪 走进老教室',
+          dorm: st.stopId === 'dorm_bag' ? '🚪 进寝室拿行李箱' : (st.stopId === 'dorm_drop' ? '🚪 进寝室放好行李' : '🚪 走进学生寝室'),
+          canteen: '🚪 走进老食堂排队打饭',
+          shop: '🚪 走进小卖部开冰柜',
+          hall: '🚪 走进音乐厅看舞台',
+        };
+        const hl = hookLabels[st.interiorHook] || '🚪 走进建筑室内';
+        items.push(`<button type="button" class="mroute-act-chip is-interior" data-mr-act="enter_interior:${esc(st.interiorHook)}">${esc(hl)}</button>`);
+      }
+      for (const it of (st.interactions || [])) {
         let lbl = it.label;
         if (it.id === 'toggle_now_lib') {
           lbl = st.eraCompareIsNew ? '↩ 返回昔日老泳池' : '📚 看看现在的这里（下沉图书馆）';
         } else if (it.id === 'toggle_fast_walk') {
           lbl = st.fastWalk ? '🚶 恢复正常速度' : '⚡ 切换 2× 快走';
         }
-        return `<button type="button" class="mroute-act-chip" data-mr-act="${esc(it.id)}">${esc(lbl)}</button>`;
-      });
+        items.push(`<button type="button" class="mroute-act-chip" data-mr-act="${esc(it.id)}">${esc(lbl)}</button>`);
+      }
       actsEl.innerHTML = items.join('');
       actsEl.hidden = items.length === 0;
     }

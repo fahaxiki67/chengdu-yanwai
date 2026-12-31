@@ -3,8 +3,8 @@
 // 基于真实路径与 pathLift 连续行走（零穿模/零悬空/零倒走）、完整保存与恢复进入前校园状态。
 
 import * as THREE from 'three';
-import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=80';
-import { createMemoryRouteUI } from './memory-route-ui.js?v=80';
+import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=81';
+import { createMemoryRouteUI } from './memory-route-ui.js?v=81';
 
 function angleLerp(cur, target, alpha) {
   let diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -568,6 +568,21 @@ export class YanwaiMemoryRoutesController {
     const stop = route.stops[this.stopIdx];
     const c = this.ctx;
 
+    if (actId.startsWith('enter_interior:')) {
+      const hookId = actId.slice('enter_interior:'.length);
+      if (c.enterInterior) {
+        this.paused = true;
+        this.ui.sync(this.getUIState());
+        const enterOpts = {
+          fromRoute: { routeId: route.id, stopIdx: this.stopIdx, stopId: stop.id },
+          nightStudy: stop.id === 'evening_study' ? true : undefined,
+          suitcaseTaken: stop.id === 'dorm_drop' ? true : (stop.id === 'dorm_bag' ? false : undefined),
+          resetFlow: hookId === 'canteen',
+        };
+        c.enterInterior(hookId, enterOpts);
+      }
+      return;
+    }
     if (actId === 'replay_route') {
       this.start(route.id, { keepSnapshot: true, stopIndex: 0 });
       return;
@@ -708,11 +723,37 @@ export class YanwaiMemoryRoutesController {
       eraCompareIsNew: this.eraCompareIsNew,
       quote,
       gradBanner,
+      interiorHook: stop.interiorHook || null,
       interactions: stop.interactions || [],
       pos: { x: Number(this.curPos.x.toFixed(2)), z: Number(this.curPos.z.toFixed(2)) },
       yaw: Number(this.curYaw.toFixed(3)),
       prop: this.currentProp,
     };
+  }
+
+  applyInteriorHandoff(payload) {
+    if (!this.activeRoute || !payload) return;
+    const stop = this.activeRoute.stops[this.stopIdx];
+    const c = this.ctx;
+    if (payload.interiorId === 'dorm') {
+      if (stop.id === 'dorm_bag' && payload.dormSuitcaseTaken) {
+        this._setProp('suitcase');
+        c.showToast('🧳 已从寝室拉出行李箱，继续往小卖部与校门出发！', 3200);
+      } else if (stop.id === 'dorm_drop' && !payload.dormSuitcaseTaken) {
+        this._setProp(null);
+        c.showToast('🛏️ 行李箱已在寝室放好，准备前往中学部上晚自习！', 3200);
+      }
+    } else if (payload.interiorId === 'shop' && payload.shopPickedItem) {
+      const isGreen = payload.shopPickedItem === 'greenice';
+      const body = this.popsicle.getObjectByName('popsicleBody');
+      if (body && body.material) body.material.color.setHex(isGreen ? 0x4EC257 : 0xFBF2D0);
+      this._setProp('popsicle');
+      c.showToast(isGreen ? '🍏 拿着刚从小卖部冰柜挑的绿舌头冰棍，继续逛校园！' : '🍦 拿着刚从小卖部挑的小布丁，边走边吃！', 3200);
+    } else if (payload.interiorId === 'canteen' && payload.canteenStep >= 2) {
+      this._setProp(payload.canteenStep >= 5 ? null : 'tray');
+      c.showToast(payload.canteenStep >= 5 ? '♻️ 在老食堂吃饱归还餐盘啦！' : '🍽 端着不锈钢餐盘走出老食堂！', 3000);
+    }
+    this.ui.sync(this.getUIState());
   }
 
   /**

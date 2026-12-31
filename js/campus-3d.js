@@ -1,10 +1,10 @@
 // 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=80';
-import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=80';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=81';
+import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=81';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './building-lod.js?v=80';
+import { installBuildingLOD } from './building-lod.js?v=81';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -12,30 +12,31 @@ import {
   poseGuide,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=80';
-import { YanwaiParkourSystem } from './parkour.js?v=80';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=80';
-import { YanwaiCampusShopSystem } from './campus-shop.js?v=80';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=80';
-import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=80';
+} from './people.js?v=81';
+import { YanwaiParkourSystem } from './parkour.js?v=81';
+import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=81';
+import { YanwaiCampusShopSystem } from './campus-shop.js?v=81';
+import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=81';
+import { hitTestMinimapPoi, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=81';
 import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './surroundings.js?v=80';
-import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=80';
-import { YanwaiMemoryRoutesController } from './memory-routes.js?v=80';
-import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=80';
-import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=80';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=80';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=80';
-import { DIGIMON_PAIRS } from './digimon-cast.js?v=80';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=80';
+} from './surroundings.js?v=81';
+import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=81';
+import { YanwaiMemoryRoutesController } from './memory-routes.js?v=81';
+import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=81';
+import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=81';
+import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=81';
+import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=81';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=81';
+import { DIGIMON_PAIRS } from './digimon-cast.js?v=81';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=81';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=80';
+} from './photo-meta.js?v=81';
 
 export function mountCampus3D(ctx) {
   const {
@@ -9310,6 +9311,7 @@ function setWalk(on, spotKey = null, opts = {}) {
     if ($('#parkourCollectNotice')) $('#parkourCollectNotice').hidden = true;
     if ($('#shopCoinTipPill')) $('#shopCoinTipPill').hidden = true;
     if ($('#walkShopPill')) $('#walkShopPill').hidden = true;
+    if ($('#walkInteriorPill')) $('#walkInteriorPill').hidden = true;
     if ($('#walkGardenPill')) $('#walkGardenPill').hidden = true;
     if ($('#walkPoolPhotoPill')) $('#walkPoolPhotoPill').hidden = true;
     if ($('#walkDigimonPill')) $('#walkDigimonPill').hidden = true;
@@ -10448,6 +10450,13 @@ function animate(now) {
   _loopRunning = true;
   _rafId = requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+  if (interiorCtrl && interiorCtrl.isActive()) {
+    interiorCtrl.update(dt, { walkKeys, walkJoy });
+    if ($('#view-campus').classList.contains('active')) {
+      renderer.render(interiorCtrl.getActiveScene(), camera);
+    }
+    return;
+  }
   campusAudio.update({ nowMs: now, weatherMode, simMin, camX: camera.position.x, camZ: camera.position.z, isCampusActive: true });
   const dtSim = paused ? 0 : dt * speedMult;
   animMs += dtSim * 1000;
@@ -12197,11 +12206,23 @@ function animate(now) {
       const shopCtx = campusShop.getNearbyContext(walkPos, isOldEra);
       const gardenCtx = kinderGarden.getNearbyContext(walkPos, isOldEra);
       const spPill = $('#walkShopPill'), spNm = $('#walkShopPillName');
+      const intPill = $('#walkInteriorPill'), intNm = $('#walkInteriorPillName');
       const gPill = $('#walkGardenPill');
       const poolPill = $('#walkPoolPhotoPill');
       const dgPill = $('#walkDigimonPill'), dgNm = $('#walkDigimonPillName');
       const eggPill = $('#walkSummerEggPill');
       const nearPoolSite = walkPos.x >= -42.5 && walkPos.x <= -17.0 && walkPos.z >= -39.5 && walkPos.z <= -6.0;
+      const inExitCool = Boolean(interiorCtrl && interiorCtrl.isInExitCooldown());
+      const nearInt = (!inExitCool && !photoOverlayActive) ? findNearbyOutdoorEntrance(walkPos.x, walkPos.z, isOldEra) : null;
+      window.__nearbyInteriorEnt = nearInt;
+      if (intPill && intNm) {
+        if (nearInt) {
+          intNm.textContent = nearInt.cfg.name;
+          intPill.hidden = false;
+        } else {
+          intPill.hidden = true;
+        }
+      }
       window.__nearbyDigimonEnc = digiCtx.nearEncounter || null;
       if (eggPill) {
         eggPill.hidden = !digiCtx.nearSummerEgg || photoOverlayActive;
@@ -12233,7 +12254,7 @@ function animate(now) {
         const navEl = $('#walkNavBanner');
         const npcPillEl = $('#walkNpcPill');
         const nearbyEl = $('#walkNearby');
-        const ordered = [navEl, eggPill, dgPill, poolPill, gPill, spPill, npcPillEl, nearbyEl];
+        const ordered = [navEl, eggPill, dgPill, intPill, poolPill, gPill, spPill, npcPillEl, nearbyEl];
         let kept = false;
         for (let i = 0; i < ordered.length; i++) {
           const el = ordered[i];
@@ -12514,11 +12535,146 @@ const memoryRoutes = new YanwaiMemoryRoutesController({
   openShopMenu: () => {
     if (typeof window.__openShopPanel === 'function') window.__openShopPanel();
   },
+  enterInterior: (id, opts = {}) => enterBuildingInterior(id, opts),
   openPostcard: (opts) => {
     if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts);
   },
   showToast: (msg, ms) => showWalkToast(msg, ms || 3000),
 });
+
+// ===== v81 五大建筑真三维室内漫游按需挂载（严格懒加载：首屏/纯相册/未进室内绝不加载室内模块与 GLB）=====
+let interiorCtrl = null;
+let interiorLoadPromise = null;
+async function ensureInteriorController() {
+  if (interiorCtrl) return interiorCtrl;
+  if (!interiorLoadPromise) {
+    interiorLoadPromise = import('./campus-interiors.js?v=81').then(({ YanwaiInteriorController }) => {
+      interiorCtrl = new YanwaiInteriorController({
+        renderer,
+        camera,
+        controls,
+        getQuality: () => (typeof qualityMode === 'string' ? qualityMode : 'standard'),
+        getMode: () => getCampusMode(),
+        getWalkPose: () => ({ x: walkPos.x, z: walkPos.z, yaw: walkYaw, pitch: walkPitch }),
+        getWalkRole: () => getActiveWalkRole(),
+        getPinsVisible: () => pinsVisible,
+        getPhotos,
+        openLightbox,
+        getShopCoins: () => (parkourSys ? parkourSys.getCoins() : 0),
+        buyShopItem: (itemId) => (campusShop ? campusShop.buyItem(itemId) : null),
+        openShopMenu: () => { if (typeof window.__openShopPanel === 'function') window.__openShopPanel(); },
+        openPostcard: (opts) => { if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts); },
+        showToast: (msg, ms) => showWalkToast(msg, ms || 3000),
+        onEnterInterior: () => {
+          if (mapOpen) { mapOpen = false; const mp = $('#walkMapWrap'); if (mp) mp.hidden = true; }
+          const mrDeck = document.getElementById('memoryRouteDeck');
+          if (mrDeck && memoryRoutes?.isActive()) mrDeck.hidden = true;
+          pinRegistry.forEach((p) => { p.el.style.display = 'none'; });
+        },
+        onExitInterior: (payload, saved) => {
+          const mrDeck = document.getElementById('memoryRouteDeck');
+          if (payload.fromRoute && memoryRoutes?.isActive()) {
+            if (mrDeck) mrDeck.hidden = false;
+            memoryRoutes.applyInteriorHandoff(payload);
+            return;
+          }
+          if (saved && saved.mode === 'walk') {
+            setWalk(true, null, { pose: payload.returnPose || saved.walkPose });
+          } else if (payload.returnPose) {
+            setWalk(true, null, { pose: payload.returnPose });
+          } else if (saved) {
+            camera.position.copy(saved.camPos);
+            controls.target.copy(saved.camTgt);
+            controls.update();
+          }
+          if (payload.interiorId === 'shop' && payload.shopPickedItem) {
+            const picked = payload.shopPickedItem;
+            showWalkToast(picked === 'greenice' ? '🍏 手里拿着绿舌头冰棍走出了小卖部！' : '🍦 手里拿着小布丁走出了小卖部！', 3200);
+          }
+        },
+      });
+      return interiorCtrl;
+    });
+  }
+  return interiorLoadPromise;
+}
+
+async function enterBuildingInterior(id, opts = {}) {
+  showView('campus');
+  const ctrl = await ensureInteriorController();
+  return ctrl.enter(id, opts);
+}
+
+function openInteriorPickerModal() {
+  let modal = document.getElementById('interiorPickerModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'interiorPickerModal';
+    modal.className = 'card-modal interior-picker-modal';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-label', '走进盐外五大建筑室内');
+    modal.innerHTML = `
+      <div class="card-dialog interior-picker-dialog">
+        <div class="card-dialog-head">
+          <div>
+            <h3>🚪 走进建筑室内</h3>
+            <p>五处真实三维内部空间（按需加载，支持室内走动与物件互动，退出回到室外原位）</p>
+          </div>
+          <button id="interiorPickerClose" type="button" class="btn-icon" aria-label="关闭">✕</button>
+        </div>
+        <div class="interior-picker-list">
+          ${INTERIOR_LIST.map((it) => `
+            <button type="button" class="interior-pick-card" data-int-id="${it.id}">
+              <strong>${it.fullName}</strong>
+              <span class="interior-pick-badge">${it.badge}</span>
+              <p>${it.note}</p>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    const close = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); };
+    modal.querySelector('#interiorPickerClose')?.addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    modal.querySelectorAll('.interior-pick-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.intId;
+        close();
+        const cfg = getInteriorConfig(targetId);
+        const ent = cfg?.outdoorEntrances?.[0];
+        enterBuildingInterior(targetId, { entrance: ent });
+      });
+    });
+  }
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+}
+
+$('#walkInteriorPill')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const near = window.__nearbyInteriorEnt;
+  if (near) enterBuildingInterior(near.interiorId, { entrance: near.entrance });
+});
+$('#walkInteriorMenuBtn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (window.__setWalkMoreOpen) window.__setWalkMoreOpen(false);
+  openInteriorPickerModal();
+});
+
+window.__yanwaiInteriors = {
+  enter: (id, opts = {}) => enterBuildingInterior(id, opts),
+  exit: (opts = {}) => (interiorCtrl ? interiorCtrl.exit(opts) : { ok: false, reason: 'not_loaded' }),
+  isActive: () => Boolean(interiorCtrl && interiorCtrl.isActive()),
+  isLoaded: () => Boolean(interiorCtrl),
+  getState: () => (interiorCtrl ? interiorCtrl.getDebugState() : { active: false, loaded: false, loadCount: 0, enterCount: 0 }),
+  trigger: (actId) => (interiorCtrl ? interiorCtrl.triggerInteraction(actId) : { ok: false, reason: 'not_loaded' }),
+  setThirdPerson: (on) => { if (interiorCtrl) interiorCtrl.setThirdPerson(on); },
+  setPoseForTest: (x, z, yaw, pitch) => (interiorCtrl ? interiorCtrl.setPoseForTest(x, z, yaw, pitch) : false),
+  testMove: (dx, dz) => (interiorCtrl ? interiorCtrl.testMoveAttempt(dx, dz) : null),
+  openPicker: () => openInteriorPickerModal(),
+};
 window.__yanwaiMemoryRoutes = memoryRoutes;
 window.__yanwaiOpenMemoryRoute = (id, opts = {}) => {
   showView('campus');

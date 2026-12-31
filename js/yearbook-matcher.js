@@ -5,7 +5,7 @@ import {
   UNIFIED_LANDMARKS,
   getPhotoMeta,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=80';
+} from './photo-meta.js?v=81';
 
 export const SCHOOL_STAGES = [
   { id: 'primary',        label: '小学',       years: 6,  scope: ['primary'] },
