@@ -224,6 +224,8 @@ export function installBuildingLOD({
   const profiles = new Map([['Round', unitColumnGeo]]);
   const entries = new Map();
   let useSeq = 0;
+  let lastDusk = 0;
+  let lastStudyGlow = 0;
 
   for (const cfg of LOD_BUILDING_REGISTRY) {
     entries.set(cfg.id, {
@@ -409,7 +411,9 @@ export function installBuildingLOD({
   }
 
   function update(dusk = 0, studyGlow = 0) {
-    windowHours.set(1 - dusk, studyGlow, dusk);
+    lastDusk = Number.isFinite(dusk) ? dusk : 0;
+    lastStudyGlow = Number.isFinite(studyGlow) ? studyGlow : 0;
+    windowHours.set(1 - lastDusk, lastStudyGlow, lastDusk);
     const now = performance.now();
     const candidates = [];
 
@@ -459,7 +463,7 @@ export function installBuildingLOD({
     } else {
       for (const e of entries.values()) e.state.mode = mode;
     }
-    update(lastDusk < 0 ? 0 : lastDusk);
+    update(lastDusk < 0 ? 0 : lastDusk, lastStudyGlow < 0 ? 0 : lastStudyGlow);
   }
 
   function getStats() {

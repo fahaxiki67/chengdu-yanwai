@@ -372,6 +372,28 @@ export function renderCampusMinimap(cv, state) {
   strokeRoads(5.0, pal.roadFill);
   strokeRoads(0.7, pal.roadDash, [2.5, 3]);
 
+  // 4b) 国际部北侧连续弯道枕木鹅卵石小路（与 3D 场景共享中心线）
+  const sleeperPts = (typeof window !== 'undefined' && Array.isArray(window.__eastSleeperPath) && window.__eastSleeperPath.length >= 3)
+    ? window.__eastSleeperPath
+    : [[24.75, -16.0], [25.55, -18.5], [26.35, -22.0], [25.45, -26.2], [26.25, -30.5], [25.70, -34.2], [25.35, -36.5]];
+  ctx.save();
+  ctx.beginPath();
+  sleeperPts.forEach(([sx, sz], idx) => {
+    const [px, py] = mapToCanvas(sx, sz);
+    if (idx === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.strokeStyle = isDark ? 'rgba(225, 220, 206, 0.55)' : 'rgba(240, 236, 226, 0.95)';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.strokeStyle = isDark ? 'rgba(138, 108, 86, 0.85)' : 'rgba(84, 65, 52, 0.85)';
+  ctx.lineWidth = 2.0;
+  ctx.setLineDash([1.3, 1.8]);
+  ctx.stroke();
+  ctx.restore();
+
   // 5) 手绘林荫树冠点阵（联动春夏秋冬天气色调）
   const treeSpots = [
     [13.2, 92], [13.2, 82], [13.2, 72], [13.2, 62],

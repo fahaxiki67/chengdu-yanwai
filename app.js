@@ -1761,12 +1761,47 @@ function prism(p, x, y, z, w, h, d, c, o = {}) {
   m.castShadow = true; m.receiveShadow = true;
   p.add(m); return m;
 }
-// 经典校园带靠背木质长凳（红褐木条+黑铁脚）
+// 经典校园木条靠背+深色弧形金属扶手长椅（参照《独家记忆》实拍，0 新增纹理）
+const BENCH_WOOD_MATS = [
+  MAT(0xA67244, { roughness: 0.78 }),
+  MAT(0x98643A, { roughness: 0.80 }),
+  MAT(0xB17C4C, { roughness: 0.76 }),
+];
+const BENCH_IRON_MAT = MAT(0x282C32, { roughness: 0.48, metalness: 0.55 });
+const BENCH_ARM_GEO = new THREE.TorusGeometry(0.24, 0.024, 6, 12, Math.PI * 1.05);
+const BENCH_SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x161D18, transparent: true, opacity: 0.22, depthWrite: false });
 function bench(p, x, z, ry = 0) {
   const g = new THREE.Group(); g.position.set(x, 0.55, z); g.rotation.y = ry; p.add(g);
-  box(g, 0, 0.50, 0, 2.3, 0.10, 0.62, 0x9C6A40);
-  box(g, 0, 0.94, -0.28, 2.3, 0.48, 0.09, 0x9C6A40, { rx: -0.18 });
-  for (const sx of [-0.9, 0.9]) box(g, sx, 0.25, 0, 0.12, 0.5, 0.56, 0x2F3136);
+  // 4 根微色差坐面木板条
+  for (let i = 0; i < 4; i++) {
+    const dz = -0.18 + i * 0.125;
+    box(g, 0, 0.46, dz, 2.24, 0.042, 0.098, 0, { mat: BENCH_WOOD_MATS[i % BENCH_WOOD_MATS.length] });
+  }
+  // 3 根微后倾靠背木板条
+  for (let i = 0; i < 3; i++) {
+    const dy = 0.68 + i * 0.135;
+    const dz = -0.26 - i * 0.036;
+    box(g, 0, dy, dz, 2.24, 0.096, 0.038, 0, { mat: BENCH_WOOD_MATS[(i + 1) % BENCH_WOOD_MATS.length], rx: -0.22 });
+  }
+  // 两侧铸铁弧形腿架、斜撑与圆弧扶手
+  for (const sx of [-0.94, 0.94]) {
+    box(g, sx, 0.24,  0.19, 0.065, 0.48, 0.065, 0, { mat: BENCH_IRON_MAT, rx: 0.12 });
+    box(g, sx, 0.24, -0.20, 0.065, 0.48, 0.065, 0, { mat: BENCH_IRON_MAT, rx: -0.12 });
+    box(g, sx, 0.43,  0.00, 0.055, 0.055, 0.54, 0, { mat: BENCH_IRON_MAT });
+    box(g, sx, 0.74, -0.28, 0.055, 0.56, 0.055, 0, { mat: BENCH_IRON_MAT, rx: -0.22 });
+    const arm = new THREE.Mesh(BENCH_ARM_GEO, BENCH_IRON_MAT);
+    arm.position.set(sx, 0.47, 0.02);
+    arm.rotation.y = Math.PI / 2;
+    arm.castShadow = !IS_MOBILE;
+    g.add(arm);
+  }
+  // 中央加固横撑
+  box(g, 0, 0.42, 0.02, 1.88, 0.04, 0.05, 0, { mat: BENCH_IRON_MAT, cast: false });
+  // 接地接触阴影
+  const sh = new THREE.Mesh(UNIT_BOX_GEO, BENCH_SHADOW_MAT);
+  sh.position.set(0, 0.014, -0.02);
+  sh.scale.set(2.36, 0.006, 0.72);
+  g.add(sh);
   return g;
 }
 // 通用实心落地石台阶构建器（每级自 baseY 实心筑至对应踏面，彻底杜绝楼梯悬空、超界或吞门柱！）
@@ -1834,7 +1869,7 @@ function tree(p, x, z, o = {}) {
     campusTreePitCandidates.push({ x, z, y: 0.555, scale: Math.max(0.92, Math.min(1.14, r * 0.58)) });
   }
   const sy = o.willow ? 1.18 : 0.82;
-  const keepInWinter = !o.blossom && !o.willow && (tid % 6 === 0);
+  const keepInWinter = !o.blossom && !o.willow && !o.deciduous && (tid % 6 === 0);
   const baseLeafMat = o.leaf !== undefined ? MAT(o.leaf, leafVCMatOpts) : summerLeafVCMats[Math.floor(rnd() * summerLeafVCMats.length)];
   const addCluster = (cx, cy, cz, cr, csy = sy, cast = true, limb = '') => {
     const m = new THREE.Mesh(o.avenue ? avenueCrown : campusCrown, baseLeafMat);
@@ -2319,9 +2354,15 @@ let flagRed, flagSchool, flagGate;
   for (const z of [-25, -21, -12, -7, -3.5, 4, 9, 18.5, 23]) {
     treeOnTerrace(19.0, z, { whitewash: true, r: 1.55, h: 2.4 });
   }
-  for (let z = -26; z <= -15; z += 4.8) tree(campus, 28.2, z, { whitewash: true, pit: true, r: 1.45, h: 2.2 });
-  // 高台顶上白护栏旁校园通用带靠背木长凳
-  for (const bz of [-22.5, -9, 6.5, 20.5]) { const b = bench(campus, 18.1, bz, -Math.PI / 2); b.position.y = tTopY; }
+  // 国际部北侧树排错开长椅列，保持疏密错落与涂白高干
+  for (const [tx, tz, tr, th] of [
+    [29.4, -15.4, 1.52, 2.85], [29.6, -22.2, 1.62, 3.05], [29.3, -29.8, 1.58, 2.95], [29.5, -35.8, 1.48, 2.75],
+    [24.3, -20.0, 1.38, 3.25], [24.2, -26.8, 1.44, 3.40], [24.3, -33.2, 1.36, 3.15],
+  ]) {
+    tree(campus, tx, tz, { whitewash: true, pit: false, deciduous: true, r: tr, h: th });
+  }
+  // 高台顶上白护栏旁校园木条弧扶手长椅（东跑道侧呼应《独家记忆》连续座椅节奏）
+  for (const bz of [-23.8, -19.8, -11.4, -5.8, 4.8, 10.0, 19.6, 23.0]) { const b = bench(campus, 18.1, bz, -Math.PI / 2); b.position.y = tTopY; }
   for (const bz of [-22.5, -13.4, 13.4, 22.5]) { const b = bench(campus, -18.5, bz, Math.PI / 2); b.position.y = tTopY; }
   registerClickable(tg, { title: '300米田径场', filter: F.playground, pinName: '300米田径场', pinPos: [0, 5.2, 0], pinColor: '#B84A39', priority: 10, tier: 1 });
 }
@@ -2764,25 +2805,262 @@ let flagRed, flagSchool, flagGate;
   campus.add(intlG);
   registerClickable(intlG, { title: '国际部 · 体育室', filter: F.intl, pinName: '国际部', pinPos: [31, 12.6, 5], pinColor: '#3E6E85', priority: 7, tier: 2 });
 
-  // 国际部东背面 & 北侧枕木小路两侧：成片鲜绿立体草坪绿化带 + 灌木丛与乔木（1:1 卫星图 `crop_east_sat.jpg`！）
-  registerGrass(box(campus, 41.8, 0.59, 1.5, 10.6, 0.08, 35.0, 0x6AA35E, { cast: false }));    // 国际部后面靠东围墙鲜绿草坪带
-  registerGrass(box(campus, 35.4, 0.59, -25.8, 22.8, 0.08, 22.0, 0x6AA35E, { cast: false }));  // 国际部北侧枕木小路周边大片草坪
-  for (const [gx, gz] of [[39.5, 12], [41.2, 2], [40.0, -9], [31.5, -20], [34.5, -28], [39.0, -24], [33.0, -34]]) {
-    tree(campus, gx, gz, { r: 1.65 + rnd() * 0.45, h: 2.0 + rnd() * 0.5, leaf: 0x457C44 });
+  // 国际部东背面 & 北侧枕木小路两侧：林下明暗层次草坪 + 高瘦刷白成熟乔木 + 连续弯道白鹅卵石枕木小径（1:1 实拍 `photos/f9/f94946b22a7df595ec09c24faa57f6f8.webp`）
+  registerGrass(box(campus, 41.8, 0.59, 1.5, 10.6, 0.08, 35.0, 0x5B8D50, { cast: false }));    // 国际部后面靠东围墙草坪带
+  registerGrass(box(campus, 35.4, 0.59, -25.8, 22.8, 0.08, 22.0, 0x55854B, { cast: false }));  // 国际部北侧枕木小路林下草坪（微降正午明度去塑料感）
+  // 林下自然树荫与草地深浅色斑（0 新增纹理）
+  {
+    const shadeMat = MAT(0x3D633A, { roughness: 0.96, transparent: true, opacity: 0.42 });
+    const leafLitterMat = MAT(0x7B6443, { roughness: 0.95, transparent: true, opacity: 0.52 });
+    const shadeSpots = [
+      [26.2, -18.8, 4.6, 3.8], [26.8, -24.5, 5.2, 4.2], [26.0, -31.2, 4.8, 4.0],
+      [31.5, -20.0, 4.4, 4.0], [34.5, -28.0, 4.8, 4.2], [29.6, -22.2, 4.2, 3.6],
+    ];
+    for (const [sx, sz, sw, sd] of shadeSpots) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 14), shadeMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(sx, 0.634, sz);
+      m.scale.set(sw * 0.5, sd * 0.5, 1);
+      m.receiveShadow = true;
+      campus.add(m);
+    }
+    const litterInst = new THREE.InstancedMesh(UNIT_BOX_GEO, leafLitterMat, 56);
+    const lMat4 = new THREE.Matrix4(), lPos = new THREE.Vector3(), lQuat = new THREE.Quaternion(), lScale = new THREE.Vector3(), lEuler = new THREE.Euler();
+    for (let i = 0; i < 56; i++) {
+      const lx = 24.4 + ((i * 7.13) % 8.4);
+      const lz = -15.8 - ((i * 3.79) % 20.5);
+      lPos.set(lx, 0.637, lz);
+      lEuler.set(0, (i * 1.9) % (Math.PI * 2), 0);
+      lQuat.setFromEuler(lEuler);
+      lScale.set(0.18 + (i % 4) * 0.05, 0.008, 0.11 + (i % 3) * 0.04);
+      lMat4.compose(lPos, lQuat, lScale);
+      litterInst.setMatrixAt(i, lMat4);
+    }
+    campus.add(litterInst);
   }
-  for (const [bx, bz] of [[37.5, 8], [38.2, -3], [29.8, -16], [30.5, -24], [30.0, -31]]) {
+  for (const [gx, gz, ww, hr] of [
+    [39.5, 12, false, 1.0], [41.2, 2, false, 1.05], [40.0, -9, false, 1.0],
+    [31.5, -20, true, 1.38], [34.5, -28, true, 1.32], [39.0, -24, false, 1.25], [33.0, -34, true, 1.28],
+    [36.5, -17.5, false, 1.22], [38.2, -32.0, false, 1.18],
+  ]) {
+    tree(campus, gx, gz, { whitewash: ww, deciduous: true, r: (1.55 + rnd() * 0.42) * Math.min(1.18, hr), h: (2.35 + rnd() * 0.55) * hr, leaf: 0x3F733F });
+  }
+  // 东背面保留少量自然灌木（北侧小路改用麦冬草丛、观叶红植与青灰石块）
+  for (const [bx, bz] of [[37.5, 8], [38.2, -3]]) {
     registerShrub(sphere(campus, bx, 0.96, bz, 0.78, 0x3A6F3E, { sy: 0.72, cast: false }));
   }
-  // 国际部北端旁边：沿操场东白护栏与东围墙之间向北延伸的「白鹅卵石嵌深色枕木小路」+ 校园通用木长凳（1:1 `media_1798167994579_9ca594a2.jpg`）
-  for (let i = 0; i < 16; i++) {
-    const pz = -15 - i * 1.45;
-    const px = 24.8 + Math.sin(i * 0.45) * 1.1;
-    box(campus, px, 0.64, pz, 2.4, 0.06, 1.35, 0xEBE7DE, { cast: false }); // 白鹅卵石底带（浮于草坪上）
-    box(campus, px, 0.68, pz, 1.9, 0.08, 0.48, 0x4A3B31, { cast: false }); // 深色横向枕木
+
+  // 统一中心线：国际部北侧「连续白鹅卵石嵌横向深色枕木小径」（严守主路东缘 x>=24.0 零越界，南口正对操场 z=-16 台阶零阻挡！）
+  const EAST_SLEEPER_CTRL = [
+    [24.95, -16.0],
+    [25.70, -18.5],
+    [26.38, -22.0],
+    [25.52, -26.2],
+    [26.28, -30.5],
+    [25.72, -34.2],
+    [25.35, -36.5],
+  ];
+  const eastSleeperCurve = new THREE.CatmullRomCurve3(
+    EAST_SLEEPER_CTRL.map(([x, z]) => new THREE.Vector3(x, 0.635, z)),
+    false,
+    'catmullrom',
+    0.45
+  );
+  window.__eastSleeperPath = Array.from({ length: 18 }, (_, i) => {
+    const pt = eastSleeperCurve.getPointAt(i / 17);
+    return [Number(pt.x.toFixed(3)), Number(pt.z.toFixed(3))];
+  });
+  {
+    const sleeperGroup = new THREE.Group();
+    const segs = 68;
+    const halfW = 0.78;
+    const edgeW = 0.90;
+    const posArr = [], colArr = [], idxArr = [];
+    const cLight = new THREE.Color(0xECE8DF);
+    const cMid = new THREE.Color(0xDDD8CD);
+    const cEdge = new THREE.Color(0x8E8B80);
+    const tmpCol = new THREE.Color();
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const pt = eastSleeperCurve.getPointAt(u);
+      const tan = eastSleeperCurve.getTangentAt(u).normalize();
+      const nx = -tan.z, nz = tan.x; // 水平法向
+      const jitter = Math.sin(i * 1.7) * 0.035;
+      // 4 点截面：左外缘、左石带、右石带、右外缘（微拱防与草坪闪面）
+      const offsets = [-edgeW + jitter, -halfW + jitter, halfW + jitter, edgeW + jitter];
+      const ys = [0.620, 0.638, 0.638, 0.620];
+      for (let k = 0; k < 4; k++) {
+        posArr.push(pt.x + nx * offsets[k], ys[k], pt.z + nz * offsets[k]);
+        if (k === 0 || k === 3) tmpCol.copy(cEdge);
+        else tmpCol.copy(cLight).lerp(cMid, (Math.sin(i * 3.1 + k * 2.3) * 0.5 + 0.5) * 0.65);
+        colArr.push(tmpCol.r, tmpCol.g, tmpCol.b);
+      }
+      if (i < segs) {
+        const b0 = i * 4, b1 = (i + 1) * 4;
+        for (let s = 0; s < 3; s++) {
+          // 逆时针绕序使法线严格朝 +Y 向上，避免背面剔除！
+          idxArr.push(b0 + s, b1 + s + 1, b1 + s, b0 + s, b0 + s + 1, b1 + s + 1);
+        }
+      }
+    }
+    const stripGeo = new THREE.BufferGeometry();
+    stripGeo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    stripGeo.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+    stripGeo.setIndex(idxArr);
+    stripGeo.computeVertexNormals();
+    const stripMat = MAT(0xFFFFFF, { vertexColors: true, roughness: 0.94, side: THREE.DoubleSide });
+    const stripMesh = new THREE.Mesh(stripGeo, stripMat);
+    stripMesh.receiveShadow = true;
+    sleeperGroup.add(stripMesh);
+
+    // 沿弧长嵌入 24 块深棕/炭褐横向枕木（严格随切线自然转向，允许微小间距变化）
+    const totalLen = eastSleeperCurve.getLength();
+    const sleeperCount = 24;
+    const slInst = new THREE.InstancedMesh(UNIT_BOX_GEO, MAT(0xFFFFFF, { roughness: 0.88 }), sleeperCount);
+    slInst.receiveShadow = true;
+    const slCols = [new THREE.Color(0x46382E), new THREE.Color(0x524236), new THREE.Color(0x3D322A)];
+    const m4 = new THREE.Matrix4(), vPos = new THREE.Vector3(), qRot = new THREE.Quaternion(), vScl = new THREE.Vector3(), eul = new THREE.Euler();
+    for (let i = 0; i < sleeperCount; i++) {
+      const baseU = (i + 0.5) / sleeperCount;
+      const jitterU = Math.sin(i * 4.3) * 0.004;
+      const u = Math.max(0.015, Math.min(0.985, baseU + jitterU));
+      const pt = eastSleeperCurve.getPointAt(u);
+      const tan = eastSleeperCurve.getTangentAt(u).normalize();
+      const ang = Math.atan2(tan.x, tan.z);
+      vPos.set(pt.x, 0.654, pt.z);
+      eul.set(0, ang, 0);
+      qRot.setFromEuler(eul);
+      vScl.set(1.38 + (i % 3) * 0.04, 0.046, 0.31 + ((i + 1) % 2) * 0.02);
+      m4.compose(vPos, qRot, vScl);
+      slInst.setMatrixAt(i, m4);
+      slInst.setColorAt(i, slCols[i % slCols.length]);
+    }
+    sleeperGroup.add(slInst);
+
+    // 合批 320 枚低面扁圆鹅卵石颗粒（1 DrawCall，0 新增纹理，点缀于枕木间隙呈现真实碎石质感）
+    const pebbleGeo = new THREE.DodecahedronGeometry(0.085, 0);
+    pebbleGeo.scale(1.15, 0.36, 0.88);
+    const pebCount = IS_MOBILE ? 180 : 320;
+    const pebInst = new THREE.InstancedMesh(pebbleGeo, MAT(0xFFFFFF, { roughness: 0.86 }), pebCount);
+    const pebCols = [new THREE.Color(0xF6F4EE), new THREE.Color(0xE4E0D6), new THREE.Color(0xD2CFC7), new THREE.Color(0xEAE7DF)];
+    for (let i = 0; i < pebCount; i++) {
+      const u = ((i * 0.6180339) % 0.97) + 0.015;
+      const pt = eastSleeperCurve.getPointAt(u);
+      const tan = eastSleeperCurve.getTangentAt(u).normalize();
+      const nx = -tan.z, nz = tan.x;
+      const lat = (((i * 2.71828) % 1) - 0.5) * 1.44;
+      vPos.set(pt.x + nx * lat, 0.646, pt.z + nz * lat);
+      eul.set(0, (i * 1.37) % (Math.PI * 2), 0);
+      qRot.setFromEuler(eul);
+      const s = 0.72 + (i % 5) * 0.14;
+      vScl.set(s, 0.8 + (i % 3) * 0.15, s * 0.9);
+      m4.compose(vPos, qRot, vScl);
+      pebInst.setMatrixAt(i, m4);
+      pebInst.setColorAt(i, pebCols[i % pebCols.length]);
+    }
+    pebInst.receiveShadow = true;
+    sleeperGroup.add(pebInst);
+
+    // 实拍同款低矮白色竖条木栅栏（沿东主道与小路之间绿带 x=23.98，z=-17.9..-35.3，避开南入口 -16 与北出口 -36.5）
+    const fenceZStart = -17.9, fenceZEnd = -35.3;
+    const picketCount = 46;
+    const fenceMat = MAT(0xF2EFE9, { roughness: 0.78 });
+    const picketInst = new THREE.InstancedMesh(UNIT_BOX_GEO, fenceMat, picketCount + 2);
+    for (let i = 0; i < picketCount; i++) {
+      const fz = fenceZStart + (i / (picketCount - 1)) * (fenceZEnd - fenceZStart);
+      vPos.set(23.98, 0.96, fz);
+      qRot.identity();
+      vScl.set(0.055, 0.74, 0.085);
+      m4.compose(vPos, qRot, vScl);
+      picketInst.setMatrixAt(i, m4);
+    }
+    // 上下两道白色横档
+    const fLen = Math.abs(fenceZEnd - fenceZStart);
+    const fMid = (fenceZStart + fenceZEnd) * 0.5;
+    vPos.set(23.98, 1.24, fMid); qRot.identity(); vScl.set(0.075, 0.07, fLen + 0.1); m4.compose(vPos, qRot, vScl);
+    picketInst.setMatrixAt(picketCount, m4);
+    vPos.set(23.98, 0.80, fMid); qRot.identity(); vScl.set(0.065, 0.065, fLen + 0.1); m4.compose(vPos, qRot, vScl);
+    picketInst.setMatrixAt(picketCount + 1, m4);
+    picketInst.castShadow = !IS_MOBILE;
+    picketInst.receiveShadow = true;
+    sleeperGroup.add(picketInst);
+
+    // 实拍同款青灰天然景观石（9 块）+ 细叶麦冬草丛（30 丛）+ 暗红/紫红心观叶植物红朱蕉（8 丛）
+    const rockGeo = new THREE.DodecahedronGeometry(0.42, 0);
+    const rockSpots = [
+      [24.55, -18.2, 1.15, 0.75, 0.95], [27.25, -20.6, 1.35, 0.82, 1.05], [24.62, -23.8, 0.95, 0.68, 0.88],
+      [26.90, -24.8, 1.05, 0.72, 0.92], [24.50, -28.4, 1.25, 0.78, 1.00], [27.15, -29.2, 0.92, 0.65, 0.85],
+      [24.65, -31.8, 1.10, 0.70, 0.92], [26.85, -34.8, 1.20, 0.74, 0.98], [28.60, -23.4, 1.30, 0.85, 1.05],
+    ];
+    const rockInst = new THREE.InstancedMesh(rockGeo, MAT(0x9A9991, { roughness: 0.93 }), rockSpots.length);
+    rockSpots.forEach(([rx, rz, sx, sy, sz], idx) => {
+      vPos.set(rx, 0.72, rz);
+      eul.set(idx * 0.4, idx * 1.1, idx * 0.25);
+      qRot.setFromEuler(eul);
+      vScl.set(sx, sy, sz);
+      m4.compose(vPos, qRot, vScl);
+      rockInst.setMatrixAt(idx, m4);
+    });
+    rockInst.castShadow = !IS_MOBILE;
+    rockInst.receiveShadow = true;
+    sleeperGroup.add(rockInst);
+
+    // 麦冬草丛（每丛 6 片向外舒展的深绿细长叶，单次 InstancedMesh 绘制）
+    const grassTufts = [
+      [24.7, -17.6], [26.9, -18.2], [24.6, -19.8], [27.4, -21.4], [24.7, -22.2], [27.6, -23.2],
+      [24.6, -24.6], [26.7, -25.2], [24.5, -27.2], [27.2, -27.8], [24.7, -29.4], [27.5, -30.6],
+      [24.6, -32.6], [26.9, -33.2], [24.5, -34.8], [26.7, -35.6], [28.8, -17.0], [29.0, -21.5],
+      [28.9, -28.8], [29.0, -35.0], [30.8, -19.5], [32.1, -20.6], [27.3, -19.6], [24.8, -26.0],
+    ];
+    const bladeInst = new THREE.InstancedMesh(UNIT_BOX_GEO, MAT(0xFFFFFF, { roughness: 0.88 }), grassTufts.length * 6);
+    const bladeCols = [new THREE.Color(0x3B6E3A), new THREE.Color(0x4C7F44), new THREE.Color(0x2F5B31)];
+    let bi = 0;
+    for (let t = 0; t < grassTufts.length; t++) {
+      const [gx, gz] = grassTufts[t];
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + t * 0.45;
+        vPos.set(gx + Math.cos(a) * 0.14, 0.78, gz + Math.sin(a) * 0.14);
+        eul.set(Math.sin(a) * 0.48, a, Math.cos(a) * 0.48);
+        qRot.setFromEuler(eul);
+        vScl.set(0.065, 0.42 + (k % 3) * 0.09, 0.032);
+        m4.compose(vPos, qRot, vScl);
+        bladeInst.setMatrixAt(bi, m4);
+        bladeInst.setColorAt(bi++, bladeCols[(t + k) % bladeCols.length]);
+      }
+    }
+    sleeperGroup.add(bladeInst);
+
+    // 暗红/紫红心观叶植物（还原实拍近景最醒目的暗红叶簇！）
+    const redTufts = [
+      [24.85, -18.5], [27.05, -21.0], [24.65, -24.1], [26.75, -26.9],
+      [24.65, -28.9], [27.05, -31.8], [24.75, -34.2], [28.75, -23.0],
+    ];
+    const redInst = new THREE.InstancedMesh(UNIT_BOX_GEO, MAT(0xFFFFFF, { roughness: 0.76 }), redTufts.length * 7);
+    const redCols = [new THREE.Color(0x4E1B24), new THREE.Color(0x7B2133), new THREE.Color(0x9E263D)];
+    let ri = 0;
+    for (let t = 0; t < redTufts.length; t++) {
+      const [rx, rz] = redTufts[t];
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2 + t * 0.7;
+        const inner = k >= 5;
+        vPos.set(rx + Math.cos(a) * (inner ? 0.07 : 0.16), inner ? 0.86 : 0.80, rz + Math.sin(a) * (inner ? 0.07 : 0.16));
+        eul.set(Math.sin(a) * (inner ? 0.28 : 0.56), a, Math.cos(a) * (inner ? 0.28 : 0.56));
+        qRot.setFromEuler(eul);
+        vScl.set(0.11, inner ? 0.44 : 0.38, 0.025);
+        m4.compose(vPos, qRot, vScl);
+        redInst.setMatrixAt(ri, m4);
+        redInst.setColorAt(ri++, redCols[inner ? 2 : (k % 2)]);
+      }
+    }
+    sleeperGroup.add(redInst);
+
+    campus.add(sleeperGroup);
+    registerClickable(sleeperGroup, { title: '国际部枕木小路', filter: F.intl, pinName: '枕木小路', pinPos: [25.8, 3.2, -25.8], pinColor: '#4A5D46', priority: 5, tier: 2 });
   }
-  bench(campus, 27.6, -18, -Math.PI / 2);
-  bench(campus, 27.6, -26, -Math.PI / 2);
-  bench(campus, 27.6, -34, -Math.PI / 2);
+  // 枕木小路东侧草坪上的 3 把木条弧扶手长椅（避让弯道与树排，面向操场与小路）
+  bench(campus, 27.95, -18.5, -Math.PI / 2);
+  bench(campus, 27.95, -26.0, -Math.PI / 2);
+  bench(campus, 27.95, -33.5, -Math.PI / 2);
 }
 
 /* ---------- [4] 操场西侧：小学部大院（按俯瞰图南延紧凑贴近中学部！北端圆弧波浪青绿压顶无窗户屋顶 + 蓝小操场与露天洗手台 + 实验楼连廊 + 圆形实验楼 + 路尽头独立公共厕所） ---------- */
@@ -3037,32 +3315,6 @@ let flagRed, flagSchool, flagGate;
   ]) {
     registerShrub(box(courtG, hx, 0.44, hz, hw, 0.88, hd, 0, { mat: bhMat }));
     addSnowBox(courtG, hx, 0.94, hz, hw + 0.04, 0.14, hd + 0.04);
-  }
-  // 卫星图 `zoom_sat_north_track_sandpit.jpg` 篮球场东侧紧挨绿林边的红顶「体育器材室」（补全真实门窗、球筐架与清晰招牌，彻底告别无门无窗光盒子！）
-  {
-    const gearG = new THREE.Group(); gearG.position.set(25.8, 0.55, -48.5);
-    box(gearG, 0, 1.45, 0, 3.6, 2.9, 9.6, 0xEFEAE0);
-    box(gearG, 0, 2.68, 0, 3.72, 0.16, 9.72, 0x487A70, { cast: false }); // 青绿腰线呼应校园建筑
-    box(gearG, 0, 3.04, 0, 4.1, 0.36, 10.2, 0xB83C2E);
-    addSnowBox(gearG, 0, 3.34, 0, 4.22, 0.24, 10.32);
-    // 朝西面向篮球场的门雨棚 + 清晰「体育器材室」招牌 + 3 扇铝框通风蓝玻璃高窗 + 门口篮球收纳车！
-    box(gearG, -2.35, 2.68, 0, 1.15, 0.18, 3.0, 0xE6DFD2);
-    const gearSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.54), new THREE.MeshStandardMaterial({ map: makeSignTex(['体 育 器 材 室'], { bg: '#B83C2E', fg: '#FFF8EB', cw: 384, ch: 96, font: 'bold 46px "Songti SC", serif' }) }));
-    gearSign.position.set(-2.95, 2.72, 0); gearSign.rotation.y = -Math.PI / 2; gearG.add(gearSign);
-    for (const wz of [-3.3, 3.3]) {
-      box(gearG, -1.82, 1.72, wz, 0.08, 1.02, 1.65, 0xECE8DE, { cast: false });
-      box(gearG, -1.85, 1.72, wz, 0.04, 0.86, 1.48, 0x5B7B92, { cast: false });
-      box(gearG, -1.87, 1.72, wz, 0.03, 0.86, 0.05, 0xECE8DE, { cast: false });
-    }
-    for (const wx of [-0.7, 0.7]) {
-      box(gearG, wx, 1.82, 4.82, 1.0, 0.82, 0.08, 0xECE8DE, { cast: false });
-      box(gearG, wx, 1.82, 4.85, 0.86, 0.68, 0.04, 0x5B7B92, { cast: false });
-    }
-    // 器材室门口铁网篮球车（放 3 颗篮球，一眼认出这是体育器材室！）
-    box(gearG, -2.28, 0.56, 2.4, 0.68, 0.72, 1.12, 0x436C8C);
-    for (const bz of [2.05, 2.40, 2.75]) sphere(gearG, -2.28, 0.98, bz, 0.16, 0xE07935, { cast: false });
-    campus.add(gearG);
-    registerClickable(gearG, { title: '体育器材室', filter: F.playground, pinName: '体育器材室', pinPos: [25.8, 5.2, -48.5], pinColor: '#B83C2E', priority: 4, tier: 2 });
   }
   campus.add(courtG);
   registerClickable(courtG, { title: '篮球场群', filter: F.playground, pinName: '篮球场群', pinPos: [0, 5.2, -48], pinColor: '#C05A45', priority: 7, tier: 2 });
@@ -4666,7 +4918,7 @@ for (const [tx, tz] of [
   [28, 107.5], [43.5, 111.0], [47.5, 116.5], [53.5, 91.5],
   [-12, 82], [-14, 72], [-8, 66], [-16, 62], [-22, 62], [-32, 58], [-40, 58], [-50, 56],
   [-16, 88], [-6, 84], [44.5, 121.5], [48, 74], [48, 56], [45, 24], [45, -16], [44, -36],
-  // 东北角还原卫星图大片浓郁绿林（避让篮球场东侧红顶器材房与原美乐幼儿园后院游乐场！）
+  // 东北角还原卫星图大片浓郁绿林（避让原美乐幼儿园后院游乐场！）
   [30, -45], [32, -54], [38, -50], [26, -60], [34, -66], [40, -62], [26, -74], [34, -78], [24, -85], [14, -91.5], [-6, -91.5],
   [-28, -90], [-48, -90], [-52, -72], [-52, -46],
   // 西围墙全线与男生宿舍南院林荫游园树带（对照 2014 规划图与 2025 卫星图，彻底消除西侧空旷感！）
@@ -4800,8 +5052,7 @@ for (const c of [
   [ -6.2,  9.2, 102.6, 123.6, 'both'], // 音乐厅与大白球顶
   [-21.4,-16.4,  -7.6,   7.6, 'both'], // 操场斜顶主席台
   [ 12.6, 17.4,  33.2,  38.0, 'both'], // 师魂亭
-  // 篮球场东侧体育器材室、男生院前配电室、女生公寓东侧后勤房
-  [ 23.8, 27.8, -53.5, -43.5, 'both'], // 体育器材室
+  // 男生院前配电室、女生公寓东侧后勤房
   [-37.3,-34.3, -53.5, -50.9, 'both'], // 校园配电室
   [ 47.0, 54.4,  75.6,  89.0, 'both'], // 女生公寓东侧后勤保障房
   // 全校矮草垛绿篱、矮围墙、操场高台花坛与十字花坛（严防行人及漫步直接穿越草垛！精准保留全部真实通道豁口！）
@@ -4822,8 +5073,20 @@ for (const c of [
   // ④ 操场南十字景观花坛 4 个毛石矮墙草坪象限（精准保留宽敞十字人行道与英语角通道！）
   [-16.0, -2.1,  31.6,  35.0, 'both'], [-16.0, -2.1,  38.0,  41.4, 'both'],
   [  1.2,  5.5,  31.6,  35.0, 'both'], [  1.2,  5.5,  38.0,  41.4, 'both'],
-  // ⑤ 国际部门前 4 段暖棕防腐木围栏与绿化边（保留南北大门与体育室门豁口！）
-  [ 23.6, 24.5, -14.3, -13.0, 'both'], [ 23.6, 24.5,  -9.8,  -4.2, 'both'], [ 23.6, 24.5,   1.2,   9.0, 'both'], [ 23.6, 24.5,  14.8,  19.6, 'both'],
+  // ⑤ 国际部门前 4 段暖棕防腐木围栏与绿化边（保留南北大门与体育室门豁口，北端止于 -14.2 与 -16 枕木小路南口留足净空！）
+  [ 23.6, 24.5, -14.2, -13.0, 'both'], [ 23.6, 24.5,  -9.8,  -4.2, 'both'], [ 23.6, 24.5,   1.2,   9.0, 'both'], [ 23.6, 24.5,  14.8,  19.6, 'both'],
+  // ⑤b 国际部北侧枕木小路旁实体长椅、白色矮木栅栏与成熟大树树干贴合局部碰撞（绝不阻挡树冠、草丛与小路两端出入！）
+  [ 27.55, 28.35, -19.65, -17.35, 'both'], // 枕木路南长椅
+  [ 27.55, 28.35, -27.15, -24.85, 'both'], // 枕木路中长椅
+  [ 27.55, 28.35, -34.65, -32.35, 'both'], // 枕木路北长椅
+  [ 23.88, 24.08, -35.30, -17.90, 'both'], // 枕木路西侧低矮白木栅栏（让开南口 -16 与北口 -36.5）
+  [ 31.15, 31.85, -20.35, -19.65, 'both'], // 草坪成熟乔木树干 (31.5, -20)
+  [ 34.15, 34.85, -28.35, -27.65, 'both'], // 草坪成熟乔木树干 (34.5, -28)
+  [ 32.65, 33.35, -34.35, -33.65, 'both'], // 草坪成熟乔木树干 (33.0, -34)
+  [ 29.08, 29.72, -15.72, -15.08, 'both'], // 林下乔木树干 (29.4, -15.4)
+  [ 29.28, 29.92, -22.52, -21.88, 'both'], // 林下乔木树干 (29.6, -22.2)
+  [ 28.98, 29.62, -30.12, -29.48, 'both'], // 林下乔木树干 (29.3, -29.8)
+  [ 29.18, 29.82, -36.12, -35.48, 'both'], // 林下乔木树干 (29.5, -35.8)
   // ⑥ 原美乐幼儿园后院彩色低矮木栏（精准保留南面 x=2.2..9.8 宽阔进出大门！）
   [ -6.1, 18.1, -89.2, -88.4, 'old'],  [ -6.1, -5.5, -89.0, -75.0, 'old'],  [ 17.5, 18.1, -89.0, -75.0, 'old'],
   [ -6.1,  2.2, -75.5, -74.9, 'old'],  [  9.8, 18.1, -75.5, -74.9, 'old'],
@@ -5523,7 +5786,6 @@ const buildingDoors = [];
   addRealisticDoor({ x: 26.05, y: 0.62, z: 12.0,  rotY: -Math.PI/2,  w: 3.8, h: 2.55, name: '国际部南楼',   msg: '🚪 已到国际部大门口！目前仅支持室外漫步，教室室内暂未开放（点下方可看国际部实拍老照片～）' });
   addRealisticDoor({ x: 26.05, y: 0.62, z: -1.5,  rotY: -Math.PI/2,  w: 3.4, h: 2.55, name: '国际部北楼',   msg: '🚪 已到国际部北楼门口！目前仅支持室外漫步，点下方可看国际部实拍老照片～' });
   addRealisticDoor({ x: 28.05, y: 0.80, z: -11.5, rotY: -Math.PI/2,  w: 2.6, h: 2.35, name: '体育室',       msg: '🚪 已到国际部北侧体育室门口！里面放着羽毛球、排球与体育教学器材，暂不支持进室内～' });
-  addRealisticDoor({ x: 23.96, y: 0.62, z: -48.5, rotY: -Math.PI/2,  w: 2.4, h: 2.25, name: '体育器材室',   msg: '🚪 已到篮球场东侧体育器材室门口！体育课借篮球足球的地方，目前仅支持室外漫步～' });
   addRealisticDoor({ x: -27.80,y: 1.07, z: 15.05, rotY: 0,           w: 2.6, h: 2.20, name: '小学部教学楼', msg: '🚪 已到小学部一楼教室门口！东大门穿堂直连西侧悬空过道与蓝小操场，楼内教室暂未开放（点下方可看小学部实拍老照片～）' });
   addRealisticDoor({ x: -27.80,y: 1.07, z: 19.95, rotY: Math.PI,     w: 2.6, h: 2.20, name: '小学部南楼道', msg: '🚪 已到小学部一楼穿堂门厅！沿西侧悬空过道往北可经开放走廊直通泳池连廊，往南可通往实验楼连廊与厕所～' });
   addRealisticDoor({ x: -40.86,y: 0.62, z: 18.2,  rotY: Math.PI/2,   w: 2.8, h: 2.55, name: '小实验楼',     msg: '🚪 已到小学部独栋小实验楼门口！室内实验室暂未开放，点下方可看相关老照片～' });
@@ -12703,6 +12965,16 @@ window.__yanwaiDebug = {
   exitPopsicleMemory: (silent = true) => shopPopsicle.exit(silent),
   getPopsicleState: () => shopPopsicle.getSnapshot(),
   setCam: (x, y, z, tx, ty, tz) => { if (walkOn) setWalk(false); setTour(false, true); camera.position.set(x, y, z); controls.target.set(tx, ty, tz); controls.update(); },
+  eastSleeperPath: window.__eastSleeperPath || [],
+  getSceneCounts: () => ({
+    buildingDoors: buildingDoors.length,
+    snowMeshes: snowMeshes.length,
+    walkColliders: walkColliders.length,
+    openWindows: openWindows.length,
+    textures: renderer.info.memory.textures,
+    geometries: renderer.info.memory.geometries,
+    drawCalls: renderer.info.render.calls,
+  }),
   setPins: (v) => { pinsVisible = v; $('#pinsBtn').classList.toggle('active', v); if (!v) pinRegistry.forEach((p) => { p.el.style.display = 'none'; }); },
   traceWalk: (points) => {
     let pos = {x:points[0][0],z:points[0][1]}, steps = 0;
