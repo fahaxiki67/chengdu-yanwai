@@ -13,9 +13,9 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=65" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=65" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=76" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/yanwai-wenkai.woff?v=76" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=76">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -48,6 +48,7 @@
             <button id="favNavBtn" type="button" class="btn-soft" title="查看我的收藏"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.4C-1 7 6 0 12 6.5 18 0 25 7 20.4 12.4Z"/></svg>收藏</button>
             <div class="header-more-panel">
               <button id="postcardNavBtn" type="button" class="btn-soft tab-postcard" title="填届别写寄语，一键生成 3:4 盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8L22 6"/></svg>领明信片</button>
+              <button id="qualityBtn" type="button" class="btn-soft" title="切换 3D 校园渲染画质（自动 / 流畅 / 标准 / 高清）">画质：自动</button>
               <button id="submitPhotoBtn" type="button" class="btn-soft btn-submit" title="补拍 3D 校园实景或投稿盐外老照片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>补图投稿</button>
               <button id="themeBtn" type="button" class="btn-soft" title="切换暖纸 / 深色模式">深色模式</button>
               <button id="headerAboutBtn" type="button" class="btn-soft js-open-disclaimer" title="查看免责声明与联系站长"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 11v6m0-10v.5"/></svg>免责说明</button>
@@ -552,6 +553,8 @@
           </div>
           <div class="tour-meter" aria-hidden="true"><i id="tourDeckFill"></i></div>
         </section>
+        <!-- 从老照片点「回到这里」跳入 3D 校园后的快捷返回胶囊 -->
+        <button id="returnToPhotoBtn" type="button" class="return-to-photo-btn" hidden>← 返回原照片</button>
         <div id="loading">正在还原盐外校园…</div>
       </div>
 
@@ -806,10 +809,17 @@
 
   <!-- 通用相册（事件 / 地标 / 搜索 / 收藏） -->
   <section id="view-gallery" class="view">
-    <div class="section-head">
-      <button id="galleryBack" class="btn-soft">← 返回</button>
+    <div class="section-head gallery-head-bar">
+      <div class="gallery-head-top">
+        <button id="galleryBack" class="btn-soft">← 返回</button>
+        <div class="gallery-head-acts">
+          <button id="galleryShareBtn" type="button" class="btn-soft" hidden>🔗 分享这组照片</button>
+          <button id="galleryTo3dBtn" type="button" class="btn-soft" hidden>📍 去 3D 校园</button>
+        </div>
+      </div>
       <h2 id="galleryTitle">相册</h2>
       <p id="galleryMeta"></p>
+      <input id="galleryShareInput" class="gallery-share-input" readonly hidden aria-label="本组照片分享链接">
     </div>
     <div id="galleryGrid" class="photo-grid"></div>
     <button id="galleryMore" class="btn-more">加载更多</button>
@@ -833,15 +843,23 @@
 </aside>
 
 <!-- 灯箱 -->
-<div id="lightbox" aria-hidden="true">
-  <button id="lbClose" class="lb-btn lb-close" aria-label="关闭">✕</button>
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="查看照片大图" aria-hidden="true">
+  <button id="lbClose" class="lb-btn lb-close" aria-label="关闭大图">✕</button>
   <button id="lbPrev" class="lb-btn lb-prev" aria-label="上一张">‹</button>
   <figure>
-    <img id="lbImg" alt="">
+    <div id="lbStage" class="lb-stage">
+      <img id="lbImg" alt="">
+    </div>
     <figcaption>
-      <strong id="lbTitle"></strong>
-      <span id="lbMeta"></span>
-      <button id="lbFav" class="btn-soft">♡ 收藏</button>
+      <div class="lb-caption-txt">
+        <strong id="lbTitle"></strong>
+        <span id="lbMeta"></span>
+      </div>
+      <div class="lb-caption-acts">
+        <button id="lbGo3d" type="button" class="btn-soft lb-act-3d" hidden>📍 回到这里</button>
+        <button id="lbShare" type="button" class="btn-soft">🔗 分享</button>
+        <button id="lbFav" type="button" class="btn-soft">♡ 收藏</button>
+      </div>
     </figcaption>
   </figure>
   <button id="lbNext" class="lb-btn lb-next" aria-label="下一张">›</button>
@@ -972,6 +990,6 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
-<script type="module" src="app.js?v=65"></script>
+<script type="module" src="app.js?v=76"></script>
 </body>
 </html>

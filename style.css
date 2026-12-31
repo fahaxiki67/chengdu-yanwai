@@ -5932,6 +5932,132 @@ body[data-theme=dark] .memory-links .scene-link:last-child .memory-icon { color:
   .main-tabs button .line-icon { display: none; }
   .main-tabs button { font-size: 11.5px; }
 }
+
+/* ===== v70–v75 相册去重排版、大图缩放与焦点、双向3D返回、WebGL降级与手机4×3满格对齐 ===== */
+@media (max-width: 860px) {
+  .brand-text h1 { font-size: 15.5px; white-space: nowrap; }
+  .tb-row1 {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    overflow: visible !important;
+  }
+  .tb-row1 .era-group { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; }
+  .tb-row1 .clock-wrap { grid-column: span 2; }
+  .tb-row1 > *, .tb-row1 .wx-trigger, .tb-row1 .btn-pill, .tb-row1 .clock-pill {
+    width: 100%; justify-content: center; padding-inline: 3px !important; font-size: 11.5px !important;
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
+
+/* 同一活动相册去重模式：隐藏每张卡片重复的长标题和日期，只保留清爽序号与收藏标记 */
+.gallery-head-bar { display: flex; flex-direction: column; gap: 6px; }
+.gallery-head-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.gallery-head-acts { display: flex; align-items: center; gap: 6px; }
+.gallery-share-input {
+  width: min(520px, 100%); padding: 6px 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--bg); color: var(--text); font-size: 12.5px;
+}
+.photo-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+@media (min-width: 1400px) { .photo-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+@media (max-width: 640px) { .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+.photo-grid.is-single-event .photo-cap { display: none; }
+.photo-grid.is-single-event .photo-card { padding: 0; overflow: hidden; }
+.photo-grid.is-single-event .photo-card img { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; display: block; }
+.photo-idx-badge {
+  position: absolute; left: 7px; bottom: 7px;
+  background: rgba(16, 36, 31, .76); color: #faf6ed;
+  font: 600 11px/1.2 ui-monospace, monospace; padding: 2px 6px; border-radius: 5px;
+  pointer-events: none;
+}
+
+/* 灯箱缩放、双向跳 3D 按钮与键盘焦点提示 */
+.lb-stage {
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; max-width: 92vw; max-height: 78vh; cursor: zoom-in;
+}
+.lb-stage.is-zoomed { cursor: zoom-out; }
+#lbImg {
+  max-width: 92vw; max-height: 78vh; object-fit: contain;
+  transition: transform .16s ease-out; transform-origin: center center;
+}
+#lightbox figcaption {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; max-width: 92vw;
+}
+.lb-caption-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.lb-caption-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lb-act-3d { background: var(--accent) !important; color: #fffaf1 !important; border-color: var(--accent) !important; }
+.return-to-photo-btn {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 32;
+  background: rgba(18, 54, 46, .92); color: #fffaf1; border: 1px solid rgba(255, 232, 185, .55);
+  border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28); cursor: pointer;
+}
+.return-to-photo-btn:hover { background: #1c6b58; }
+
+/* 时光轴额外收录入口与年份展开工具条 */
+.timeline-extras {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 12px;
+}
+.timeline-extras .btn-soft { font-size: 12.5px; padding: 5px 11px; }
+.year-tools-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 10px;
+}
+.year-month-chip {
+  font-size: 12px; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.year-month-chip.active, .year-month-chip:hover {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.year-dir-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px; margin-top: 10px; padding: 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.year-dir-item {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  text-align: left; padding: 7px 9px; border-radius: 7px; border: 1px solid transparent;
+  background: var(--bg); color: var(--text); font-size: 13px; cursor: pointer;
+}
+.year-dir-item:hover { border-color: var(--accent); color: var(--ink); }
+.year-dir-item small { color: var(--muted); white-space: nowrap; font-size: 11.5px; }
+
+/* 经典回忆机位列表（收纳在时光下拉菜单内） */
+.pd-classics-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 4px;
+}
+.pd-classic-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 5px 7px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); text-align: left; cursor: pointer;
+}
+.pd-classic-btn strong { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+.pd-classic-btn small { font-size: 10px; color: var(--muted); }
+.pd-classic-btn:hover { background: var(--surface-2); border-color: var(--ink); }
+
+/* WebGL 启动失败暖纸降级卡片 */
+.webgl-fallback-card {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 24px; text-align: center;
+  background: linear-gradient(160deg, #f5efe2, #e5ece6); color: #20352e;
+}
+body[data-theme="dark"] .webgl-fallback-card { background: linear-gradient(160deg, #1b2724, #141d1b); color: #e8f0ec; }
+.webgl-fallback-card img { width: min(340px, 82%); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.webgl-fallback-card h3 { margin: 0; font: 600 20px/1.3 var(--font-serif); }
+.webgl-fallback-card p { margin: 0; max-width: 460px; font-size: 13.5px; color: var(--muted); }
+.webgl-fallback-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.webgl-fallback-acts button {
+  padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-weight: 600; font-size: 13.5px; cursor: pointer;
+}
+.webgl-fallback-acts button.primary { background: var(--accent); color: #fffaf1; border-color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 @media(min-width:861px) and (max-width:1250px){
   #campusModeGroup #schoolDayBtn {padding:0 6px;font-size:12px}
   #campusModeGroup .mode-btn {padding-inline:6px;font-size:12px}
