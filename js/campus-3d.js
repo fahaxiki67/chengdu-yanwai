@@ -33,6 +33,7 @@ import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder
 import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=85';
 import { DIGIMON_PAIRS } from './digimon-cast.js?v=83';
 import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=83';
+import { YanwaiAnimeCameos } from './anime-cameos.js?v=87';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
@@ -7907,6 +7908,15 @@ const childhoodGuardians = new YanwaiChildhoodGuardians({
   isOldEra: () => isOldEra,
 });
 
+// v86 热门动漫主角校园彩蛋（14 位主干道漫步彩蛋 + 樱木花道北区篮球场实战打球，0 新增 WebGL 纹理）
+const animeCameos = new YanwaiAnimeCameos({
+  campus,
+  initialEnabled: childhoodGuardians.enabled,
+  isBlocked: (x, z, pad = 0.32) => isWalkBlocked(x, z, pad),
+  groundYAt: (x, z) => 0.62 + pathLift(x, z),
+  getWeather: () => weatherMode,
+});
+
 // v58 美乐幼儿园后院「童年想象 · 班级小菜园」（仅昔日盐外可见、独立本地存档、0 新增纹理）
 const kinderGarden = new YanwaiKinderGarden({
   eraOld,
@@ -8155,6 +8165,7 @@ function ensureParkourSystem() {
     e.stopPropagation();
     const on = childhoodGuardians.setEnabled(!childhoodGuardians.enabled);
     childhoodEncounters.setEnabled(on);
+    animeCameos.setEnabled(on);
     syncChildhoodToggleUI();
     if (!on) {
       if (digimonPanel) digimonPanel.hidden = true;
@@ -12439,6 +12450,7 @@ function animate(now) {
   }
 
   if ($('#view-campus').classList.contains('active')) {
+    animeCameos.update(dt, animMs * 0.001);
     // 阴影贴图按设备频率节流更新（桌面每 3 帧、手机每 8 帧），彻底避免手机每帧重复提交海量阴影 DrawCall 导致卡顿闪退！
     shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
     if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
@@ -13097,9 +13109,27 @@ window.__yanwaiDebug = {
   resetShop: () => campusShop.resetShopState(),
   triggerFirstCoinTip: () => triggerFirstCoinShopTip(),
   getGuardians: () => childhoodGuardians.getDebugSnapshot(),
+  getAnimeCameos: () => animeCameos.getSnapshot(),
+  focusAnimeCameo: (id, dist = 2.6, sideOffset = 0.35) => {
+    const a = animeCameos.actors.find((x) => x.def.id === id);
+    if (!a) return null;
+    if (walkOn) setWalk(false);
+    setTour(false, true);
+    const p = a.built.root.position;
+    const yaw = a.built.root.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const localCam = new THREE.Vector3(p.x + fx * dist + rx * sideOffset, p.y + 1.25, p.z + fz * dist + rz * sideOffset).applyMatrix4(campus.matrixWorld);
+    const localTgt = new THREE.Vector3(p.x, p.y + 0.92, p.z).applyMatrix4(campus.matrixWorld);
+    camera.position.copy(localCam);
+    controls.target.copy(localTgt);
+    controls.update();
+    return { id, name: a.def.name, pos: [p.x, p.y, p.z] };
+  },
   setChildhoodMode: (on) => {
     const res = childhoodGuardians.setEnabled(on);
     childhoodEncounters.setEnabled(res);
+    animeCameos.setEnabled(res);
     const btn = $('#walkChildhoodToggleBtn');
     if (btn) {
       btn.setAttribute('aria-pressed', String(res));
