@@ -787,10 +787,10 @@ export class YanwaiChildhoodGuardians {
   _loadEnabled() {
     try {
       const raw = localStorage.getItem(CHILDHOOD_STORAGE_KEY);
-      if (raw === null) return true;
+      if (raw === null) return false;
       return raw === '1';
     } catch (_) {
-      return true;
+      return false;
     }
   }
 

@@ -1,4 +1,4 @@
-// 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
+// 成都盐外 · 3D 双年代校园核心引擎模块（v93 轻量化按需动态导入 + 四档动态画质自适应 + 安全存储兜底）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
 import { schoolDay, breakAt, prepareWalker, posePupil, pullCase, createDismissalDemo } from './school-day.js?v=92';
@@ -23,10 +23,6 @@ import {
   guideProxy,
   makeCrowdSmoothGeos,
 } from './people.js?v=92';
-import { YanwaiParkourSystem } from './parkour.js?v=83';
-import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=83';
-import { YanwaiCampusShopSystem } from './campus-shop.js?v=83';
-import { CAMPUS_SHOP_LOCATIONS, SHOP_CATEGORIES, SHOP_ITEMS } from './campus-shop-data.js?v=83';
 import { hitTestMinimapPoi, hitTestMinimapMemoryPin, renderCampusMinimap, isSatMinimapReady } from './minimap.js?v=92';
 import {
   createBranchedTrunkGeometry,
@@ -42,25 +38,48 @@ import {
   buildMemoryMapPins,
   openMemorySpotModal,
 } from './memory-map.js?v=92';
-import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=89';
-import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=83';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=92';
-import { DIGIMON_PAIRS } from './digimon-cast.js?v=89';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=89';
-import { YanwaiAnimeCameos } from './anime-cameos.js?v=89';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
 } from './photo-meta.js?v=91';
+import { safeGet, safeSet, safeGetJSON, safeSetJSON } from './safe-storage.js?v=93';
+import { ensureWenKaiFont } from './font-loader.js?v=93';
+
+// 轻量几何/坐标常量内联，避免首屏静态导入 parkour / campus-shop / kinder-garden / childhood 等非首屏玩法模块
+const KINDER_GARDEN_COLLIDER = [2.55, 5.15, -85.75, -80.85, 'old'];
+const PARKOUR_TOTAL_ITEMS = 18;
+const CORE_PARKOUR_ROADS = [
+  { id: 'road_east_axis', width: 5.4, points: [[19.0, 108.0], [17.5, 86.0], [17.5, 62.0], [21.8, 42.0], [21.8, 12.0], [21.8, -18.0], [21.8, -42.0]] },
+  { id: 'road_middle_plaza', width: 5.0, points: [[-15.5, 43.8], [0.0, 43.8], [17.5, 43.8]] },
+  { id: 'road_track_east', width: 4.8, points: [[13.6, 26.0], [13.6, 6.0], [13.6, -14.0], [13.6, -24.0]] },
+  { id: 'road_track_west', width: 4.8, points: [[-13.6, 24.0], [-13.6, 4.0], [-13.6, -16.0], [-13.6, -24.0]] },
+  { id: 'road_west_avenue', width: 4.0, points: [[-21.2, -10.5], [-21.2, -24.0], [-21.2, -37.5]] },
+  { id: 'road_north_court', width: 4.6, points: [[-19.0, -49.5], [-4.0, -49.5], [10.0, -49.5], [19.5, -49.5]] },
+  { id: 'road_canteen_north', width: 4.6, points: [[-25.5, -48.5], [-25.5, -62.0], [-25.5, -73.5], [-10.0, -73.5], [5.5, -68.5]] },
+  { id: 'road_south_plaza', width: 5.2, points: [[6.0, 108.5], [19.0, 108.5], [27.5, 106.0], [25.0, 88.0], [18.5, 82.0]] },
+];
+const SHOP_LOCATIONS_LITE = {
+  old: { name: '昔日校园小卖部', shortName: '小卖部', subtitle: '北双柱走廊旁朝向男生宿舍 · 课间解馋与冰棍冷饮', centerX: -29.4, centerZ: -50.6, standX: -29.40, standZ: -55.00, standYaw: 0.0, interactRadius: 7.6 },
+  new: { name: '后勤服务部 · 校园小卖部', shortName: '小卖部', subtitle: '下沉图书馆北侧 · 课间零食饮品与文具补给', centerX: -34.0, centerZ: -42.4, standX: -33.40, standZ: -47.25, standYaw: 0.0, interactRadius: 7.6 },
+};
+const CHILDHOOD_STORAGE_KEY = 'yanwai_childhood_mascots_v1';
 
 export function mountCampus3D(ctx) {
   const {
-    $, esc, getPhotos, IS_MOBILE, canvas, pinsLayer, book,
+    $, esc, getPhotos, ensurePhotosLoaded, IS_MOBILE, canvas, pinsLayer, book,
     campusAudio, openDrawer, openLightbox, openSiteContribute,
     showView, showWebglFallbackUI, setResizeCampus3D,
     isInitialCampusEntry = true, onReady = null,
   } = ctx;
+  async function openDrawerAsync(title, filterFn, metaFn) {
+    if ((!getPhotos() || !getPhotos().length) && typeof ensurePhotosLoaded === 'function') {
+      await ensurePhotosLoaded().catch(() => false);
+    }
+    const list = typeof filterFn === 'function' ? filterFn() : (filterFn || []);
+    const meta = typeof metaFn === 'function' ? metaFn(list) : (metaFn || `共 ${list.length} 张实拍照片，点击可放大`);
+    openDrawer(title, list, meta);
+  }
 let renderer = null;
 try {
   const testGl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
@@ -74,23 +93,147 @@ try {
 const waterReflectMats = [];
 const QUALITY_LEVELS = ['auto', 'low', 'medium', 'high'];
 const QUALITY_LABELS = { auto: '画质：自动', low: '画质：流畅', medium: '画质：标准', high: '画质：高清' };
-let qualityMode = localStorage.getItem('yanwai-quality') || 'auto';
+let qualityMode = safeGet('yanwai-quality', 'auto') || 'auto';
 if (!QUALITY_LEVELS.includes(qualityMode)) qualityMode = 'auto';
+
+// v93 四档动态画质自适应状态机（仅 auto 档生效，手动锁定 low/medium/high 严格尊重锁定不擅自切档）
+// autoTier: 0 = 标准全效, 1 = 中度降载（远人群隔帧/倒影降频/像素比降档）, 2 = 流畅保底（远人群每4帧/停实时倒影/像素比1.0）
+const dynamicQuality = {
+  tier: 0,
+  locked: qualityMode !== 'auto',
+  emaFps: 55,
+  lowFrames: 0,
+  highFrames: 0,
+  lastChangeMs: 0,
+  frameCounter: 0,
+  farPeopleSkip: 1,
+  reflInterval: IS_MOBILE ? 4 : 2,
+  shadowInterval: IS_MOBILE ? 8 : 3,
+  appliedPr: 1,
+};
+
+function computeEffectiveQualityParams() {
+  const dpr = window.devicePixelRatio || 1;
+  if (qualityMode === 'low') {
+    return {
+      pr: 1.0,
+      shadowEnabled: false,
+      useLiveRefl: 0.0,
+      farPeopleSkip: 4,
+      reflInterval: 16,
+      shadowInterval: 16,
+    };
+  }
+  if (qualityMode === 'medium') {
+    return {
+      pr: Math.min(dpr, 1.35),
+      shadowEnabled: true,
+      useLiveRefl: 1.0,
+      farPeopleSkip: 2,
+      reflInterval: IS_MOBILE ? 6 : 3,
+      shadowInterval: IS_MOBILE ? 10 : 4,
+    };
+  }
+  if (qualityMode === 'high') {
+    return {
+      pr: Math.min(dpr, 2.0),
+      shadowEnabled: true,
+      useLiveRefl: 1.0,
+      farPeopleSkip: 1,
+      reflInterval: 2,
+      shadowInterval: 2,
+    };
+  }
+  // auto 档：按 autoTier 阶梯调节远处人群更新频次、倒影刷新频率与 pixelRatio
+  if (dynamicQuality.tier >= 2) {
+    return {
+      pr: 1.0,
+      shadowEnabled: !IS_MOBILE,
+      useLiveRefl: 0.0,
+      farPeopleSkip: 4,
+      reflInterval: 16,
+      shadowInterval: 16,
+    };
+  }
+  if (dynamicQuality.tier === 1) {
+    return {
+      pr: Math.min(dpr, IS_MOBILE ? 1.15 : 1.45),
+      shadowEnabled: true,
+      useLiveRefl: 1.0,
+      farPeopleSkip: 2,
+      reflInterval: IS_MOBILE ? 8 : 4,
+      shadowInterval: IS_MOBILE ? 12 : 6,
+    };
+  }
+  return {
+    pr: Math.min(dpr, IS_MOBILE ? 1.4 : 1.85),
+    shadowEnabled: true,
+    useLiveRefl: 1.0,
+    farPeopleSkip: 1,
+    reflInterval: IS_MOBILE ? 4 : 2,
+    shadowInterval: IS_MOBILE ? 8 : 3,
+  };
+}
+
+function syncRendererQualityParams() {
+  const eff = computeEffectiveQualityParams();
+  dynamicQuality.farPeopleSkip = eff.farPeopleSkip;
+  dynamicQuality.reflInterval = eff.reflInterval;
+  dynamicQuality.shadowInterval = eff.shadowInterval;
+  dynamicQuality.appliedPr = Number(eff.pr.toFixed(3));
+  renderer.setPixelRatio(eff.pr);
+  renderer.shadowMap.enabled = eff.shadowEnabled;
+  renderer.shadowMap.needsUpdate = true;
+  for (let i = 0; i < waterReflectMats.length; i++) {
+    if (waterReflectMats[i].uniforms.uUseRefl) waterReflectMats[i].uniforms.uUseRefl.value = eff.useLiveRefl;
+  }
+}
+
+function stepDynamicQuality(dtSec, nowMs = performance.now(), ignoreCooldown = false) {
+  dynamicQuality.frameCounter += 1;
+  if (qualityMode !== 'auto') {
+    dynamicQuality.locked = true;
+    return;
+  }
+  dynamicQuality.locked = false;
+  if (!Number.isFinite(dtSec) || dtSec <= 0.002 || dtSec > 0.45) return;
+  const instFps = Math.min(120, 1 / dtSec);
+  dynamicQuality.emaFps = dynamicQuality.emaFps * 0.88 + instFps * 0.12;
+  if (dynamicQuality.emaFps < 26) {
+    dynamicQuality.lowFrames += 1;
+    dynamicQuality.highFrames = 0;
+  } else if (dynamicQuality.emaFps >= 42) {
+    dynamicQuality.highFrames += 1;
+    dynamicQuality.lowFrames = 0;
+  } else {
+    dynamicQuality.lowFrames = Math.max(0, dynamicQuality.lowFrames - 1);
+    dynamicQuality.highFrames = Math.max(0, dynamicQuality.highFrames - 1);
+  }
+  const cooled = ignoreCooldown || (nowMs - dynamicQuality.lastChangeMs >= 1600);
+  if (cooled && dynamicQuality.lowFrames >= 24 && dynamicQuality.tier < 2) {
+    dynamicQuality.tier += 1;
+    dynamicQuality.lowFrames = 0;
+    dynamicQuality.highFrames = 0;
+    dynamicQuality.lastChangeMs = nowMs;
+    syncRendererQualityParams();
+  } else if ((ignoreCooldown || nowMs - dynamicQuality.lastChangeMs >= 3200) && dynamicQuality.highFrames >= 60 && dynamicQuality.tier > 0) {
+    dynamicQuality.tier -= 1;
+    dynamicQuality.highFrames = 0;
+    dynamicQuality.lowFrames = 0;
+    dynamicQuality.lastChangeMs = nowMs;
+    syncRendererQualityParams();
+  }
+}
+
 function applyQualityPreset(mode) {
   qualityMode = QUALITY_LEVELS.includes(mode) ? mode : 'auto';
-  try { localStorage.setItem('yanwai-quality', qualityMode); } catch {}
-  const dpr = window.devicePixelRatio || 1;
-  const targetPr = qualityMode === 'low' ? 1.0
-    : qualityMode === 'medium' ? Math.min(dpr, 1.35)
-    : qualityMode === 'high' ? Math.min(dpr, 2.0)
-    : Math.min(dpr, IS_MOBILE ? 1.4 : 1.85);
-  renderer.setPixelRatio(targetPr);
-  renderer.shadowMap.enabled = (qualityMode !== 'low');
-  renderer.shadowMap.needsUpdate = true;
-  const useLiveRefl = qualityMode !== 'low' ? 1.0 : 0.0;
-  for (let i = 0; i < waterReflectMats.length; i++) {
-    if (waterReflectMats[i].uniforms.uUseRefl) waterReflectMats[i].uniforms.uUseRefl.value = useLiveRefl;
-  }
+  safeSet('yanwai-quality', qualityMode);
+  dynamicQuality.locked = qualityMode !== 'auto';
+  dynamicQuality.tier = 0;
+  dynamicQuality.lowFrames = 0;
+  dynamicQuality.highFrames = 0;
+  dynamicQuality.lastChangeMs = performance.now();
+  syncRendererQualityParams();
   const qb = $('#qualityBtn');
   if (qb) qb.textContent = QUALITY_LABELS[qualityMode];
 }
@@ -107,7 +250,15 @@ renderer.shadowMap.needsUpdate = true;
 let shadowFrameTick = 0;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  window.__yanwaiContextLost = true;
+}, false);
+canvas.addEventListener('webglcontextrestored', () => {
+  window.__yanwaiContextLost = false;
+  renderer.shadowMap.needsUpdate = true;
+  if (typeof window.__yanwaiSyncRenderLoop === 'function') window.__yanwaiSyncRenderLoop();
+}, false);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xDCEAF6);
@@ -562,7 +713,7 @@ function makeReflectWaterMat({ baseMap = null, tint = 0x459AB6, reflectMin = 0.2
 }
 
 function updateWaterReflection() {
-  if (!waterReflectMeshes.length || qualityMode === 'low') return;
+  if (!waterReflectMeshes.length || qualityMode === 'low' || (qualityMode === 'auto' && dynamicQuality.tier >= 2)) return;
   // 选取距离相机最近且当前可见的水面确定精确反射平面高度 Y
   let best = null, bestDist = Infinity, bestY = 1.0;
   for (let i = 0; i < waterReflectMeshes.length; i++) {
@@ -575,9 +726,9 @@ function updateWaterReflection() {
     if (d < bestDist) { bestDist = d; best = m; bestY = _waterWorldPos.y; }
   }
   if (!best || bestDist > (IS_MOBILE ? 68 : 260)) return;
-  // 首次走近立即渲染一帧有效反射防止初见发黑；后续手机隔 4 帧、桌面隔帧更新，冷启远景不额外分配纹理！
-  waterFrameTick = (waterFrameTick + 1) % (IS_MOBILE ? 4 : 2);
-  if (waterReflectReady && (!walkOn || IS_MOBILE) && waterFrameTick !== 0 && bestDist > 42) return;
+  // 首次走近立即渲染一帧有效反射防止初见发黑；后续按动态画质间隔刷新，冷启远景不额外分配纹理！
+  waterFrameTick = (waterFrameTick + 1) % Math.max(1, dynamicQuality.reflInterval || (IS_MOBILE ? 4 : 2));
+  if (waterReflectReady && (!walkOn || IS_MOBILE || dynamicQuality.tier > 0) && waterFrameTick !== 0 && bestDist > 42) return;
   waterReflectReady = true;
 
   reflectCam.fov = camera.fov;
@@ -1597,8 +1748,7 @@ function registerClickable(obj, { title, filter, pinName, pinPos, pinColor = '#2
     el.innerHTML = `<span class="dot" style="background:${pinColor}"></span><span>${esc(pinName)}</span>`;
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      const list = filter();
-      openDrawer(title, list, `共 ${list.length} 张实拍照片，点击可放大`);
+      openDrawerAsync(title, filter);
     });
     pinsLayer.appendChild(el);
     pinRegistry.push({ el, anchor, priority, tier, era, title, filter, pinPos });
@@ -4881,7 +5031,7 @@ for (const c of [
   // ⑥ 原美乐幼儿园后院彩色低矮木栏（精准保留南面 x=2.2..9.8 宽阔进出大门！）
   [ -6.1, 18.1, -89.2, -88.4, 'old'],  [ -6.1, -5.5, -89.0, -75.0, 'old'],  [ 17.5, 18.1, -89.0, -75.0, 'old'],
   [ -6.1,  2.2, -75.5, -74.9, 'old'],  [  9.8, 18.1, -75.5, -74.9, 'old'],
-  KINDER_GARDEN_ANCHOR.collider, // 美乐后院班级小菜园木花箱（仅昔日生效，切今日 0 残留）
+  KINDER_GARDEN_COLLIDER, // 美乐后院班级小菜园木花箱（仅昔日生效，切今日 0 残留）
   // 早期红瓦老校门专属碰撞（独立跟随 gateMode，允许牌坊校门与老泳池共存！）
   [  4.2, 12.8, 123.0, 129.8, 'gate_old'],  // 老校门左门房
   [ 28.0, 38.6, 122.4, 129.6, 'gate_old'],  // 老校门右门房
@@ -7392,9 +7542,9 @@ const npcSpriteMatNew    = makeNpcBadgeTex('!', '#F5BE42', '#261B0A', '#FFFDF8')
 const npcSpriteMatTarget = makeNpcBadgeTex('★', '#D94E3B', '#FFF5C4', '#FFE27A');
 const npcSpriteMatDone   = makeNpcBadgeTex('✓', '#244F45', '#FFFDF8', '#D7ECE4');
 
-const metNpcs = new Set(JSON.parse(localStorage.getItem('yw_walk_npcs_met') || '[]'));
-const saveMetNpcs = () => { try { localStorage.setItem('yw_walk_npcs_met', JSON.stringify([...metNpcs])); } catch (_) {} };
-let npcAutoPopup = localStorage.getItem('yw_npc_auto') === '1';
+const metNpcs = new Set(Array.isArray(safeGetJSON('yw_walk_npcs_met', [])) ? safeGetJSON('yw_walk_npcs_met', []) : []);
+const saveMetNpcs = () => { safeSetJSON('yw_walk_npcs_met', [...metNpcs]); };
+let npcAutoPopup = safeGet('yw_npc_auto', '0') === '1';
 let npcQuestTargetId = null;
 const npcAutoCooldown = new Map(); // npc.id -> timestamp
 let npcCurrentAutoId = null;
@@ -7512,7 +7662,7 @@ v56TreePits = buildCampusTreePitsAndWaves({
   surfLeaf,
   isSafeGarden: v41IsSafeGardenRef,
   walkNpcs: WALK_NPCS,
-  parkourRoads: PARKOUR_ROADS,
+  parkourRoads: CORE_PARKOUR_ROADS,
 });
 
 window.__applySculptPeopleSeason = (season) => {
@@ -7597,7 +7747,7 @@ const WALK_ROUTES = [
   },
 ];
 let activeRouteId = null, routeStopIdx = 0;
-const completedRoutes = new Set(JSON.parse(localStorage.getItem('yanwai-routes-v1') || '[]'));
+const completedRoutes = new Set(Array.isArray(safeGetJSON('yanwai-routes-v1', [])) ? safeGetJSON('yanwai-routes-v1', []) : []);
 
 // 6 枚盐外地标摄影集章（拍照或按 P 键自动判定解锁并可印上明信片！）
 const WALK_STAMPS = [
@@ -7608,14 +7758,14 @@ const WALK_STAMPS = [
   { id: 'pond',   title: '弯月水池印', sub: '假山映垂柳', x: 31.0,  z: 61.4,  r: 22 },
   { id: 'sky',    title: '双流云天印', sub: '飞鸟航迹月', x: 0,     z: 0,     r: 999, isSky: true },
 ];
-const unlockedStamps = new Set(JSON.parse(localStorage.getItem('yanwai-stamps-v1') || '[]'));
+const unlockedStamps = new Set(Array.isArray(safeGetJSON('yanwai-stamps-v1', [])) ? safeGetJSON('yanwai-stamps-v1', []) : []);
 let latestPostcardSeal = null; // 传给明信片的最新圆形朱砂印章文案 { title, sub }
 
 function saveStamps() {
-  try { localStorage.setItem('yanwai-stamps-v1', JSON.stringify([...unlockedStamps])); } catch (_) {}
+  safeSetJSON('yanwai-stamps-v1', [...unlockedStamps]);
 }
 function saveRoutes() {
-  try { localStorage.setItem('yanwai-routes-v1', JSON.stringify([...completedRoutes])); } catch (_) {}
+  safeSetJSON('yanwai-routes-v1', [...completedRoutes]);
 }
 
 function setActiveNav(goal) {
@@ -7956,12 +8106,12 @@ function isLowCorridorCanopy(x, z, pad = 0.6) {
   );
 }
 
-// 严格惰性跑酷引擎（默认「慢慢逛」完全不创建；仅在「更多」中显式开启「跑酷彩蛋」并进入漫游时实例化，冷启/慢逛 0 内存/0 纹理/0 DrawCalls 增量）
+// 严格按需动态导入跑酷引擎（默认「慢慢逛」完全不下载也不创建；仅在显式开启「跑酷彩蛋」或打开图鉴时 dynamic import()）
 const PARKOUR_MODE_KEY = 'yanwai_walk_parkour_on';
-let parkourModeOn = (() => {
-  try { return localStorage.getItem(PARKOUR_MODE_KEY) === '1'; } catch (_) { return false; }
-})();
+let parkourModeOn = safeGet(PARKOUR_MODE_KEY, '0') === '1';
 let parkourSys = null;
+let parkourDataMod = null;
+let parkourLoadPromise = null;
 let pkActiveCat = 'all';
 let pkCollectNoticeTimer = null;
 let pkLastCollectedId = null;
@@ -7972,14 +8122,10 @@ function readSavedParkourSummary() {
     const st = parkourSys.getHudStats();
     return { coins: st.coins, collectedCount: st.collectedCount, totalItems: st.totalItems };
   }
-  try {
-    const raw = JSON.parse(localStorage.getItem('yanwai_parkour_v1') || 'null');
-    if (!raw || typeof raw !== 'object') return { coins: 0, collectedCount: 0, totalItems: PARKOUR_ITEMS.length };
-    const cnt = raw.collected ? Object.keys(raw.collected).filter((k) => PARKOUR_ITEM_MAP.has(k)).length : 0;
-    return { coins: Math.max(0, Number(raw.coins) || 0), collectedCount: cnt, totalItems: PARKOUR_ITEMS.length };
-  } catch (_) {
-    return { coins: 0, collectedCount: 0, totalItems: PARKOUR_ITEMS.length };
-  }
+  const raw = safeGetJSON('yanwai_parkour_v1', null);
+  if (!raw || typeof raw !== 'object') return { coins: 0, collectedCount: 0, totalItems: PARKOUR_TOTAL_ITEMS };
+  const cnt = raw.collected ? Object.keys(raw.collected).length : 0;
+  return { coins: Math.max(0, Number(raw.coins) || 0), collectedCount: Math.min(cnt, PARKOUR_TOTAL_ITEMS), totalItems: PARKOUR_TOTAL_ITEMS };
 }
 
 function syncParkourModeUI() {
@@ -7991,7 +8137,7 @@ function syncParkourModeUI() {
     if (parkourModeOn) {
       const cEl = $('#pkCoinCnt'), dEl = $('#pkDexCnt');
       if (cEl) cEl.textContent = String(summary.coins || 0);
-      if (dEl) dEl.textContent = `${summary.collectedCount || 0}/${summary.totalItems || PARKOUR_ITEMS.length}`;
+      if (dEl) dEl.textContent = `${summary.collectedCount || 0}/${summary.totalItems || PARKOUR_TOTAL_ITEMS}`;
     }
   }
   if (toggleBtn) {
@@ -8020,14 +8166,16 @@ function setParkourMode(on, fromUser = false) {
   const next = Boolean(on);
   parkourModeOn = next;
   if (fromUser) {
-    try { localStorage.setItem(PARKOUR_MODE_KEY, next ? '1' : '0'); } catch (_) {}
+    safeSet(PARKOUR_MODE_KEY, next ? '1' : '0');
   }
   if (next) {
     if (walkOn) {
-      const pk = ensureParkourSystem();
-      pk.syncFromStorage();
-      pk.setVisible(true, walkPos, walkYaw);
-      pk.ensureNearby(walkPos, walkYaw);
+      ensureParkourSystemAsync().then((pk) => {
+        if (!pk || !parkourModeOn) return;
+        pk.syncFromStorage();
+        pk.setVisible(true, walkPos, walkYaw);
+        pk.ensureNearby(walkPos, walkYaw);
+      });
     } else if (parkourSys) {
       parkourSys.syncFromStorage();
     }
@@ -8050,15 +8198,11 @@ function setParkourMode(on, fromUser = false) {
 }
 
 function readSavedParkourFullSeal() {
-  try {
-    const raw = localStorage.getItem('yanwai_parkour_v1');
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const cnt = parsed && parsed.collected ? Object.keys(parsed.collected).filter((k) => PARKOUR_ITEM_MAP.has(k)).length : 0;
-    if (cnt >= PARKOUR_ITEMS.length) {
-      return { title: '盐外跑酷全图鉴', sub: '十八件记忆全收', gold: true };
-    }
-  } catch (_) {}
+  const parsed = safeGetJSON('yanwai_parkour_v1', null);
+  const cnt = parsed && parsed.collected ? Object.keys(parsed.collected).length : 0;
+  if (cnt >= PARKOUR_TOTAL_ITEMS) {
+    return { title: '盐外跑酷全图鉴', sub: '十八件记忆全收', gold: true };
+  }
   return null;
 }
 
@@ -8066,7 +8210,7 @@ function syncParkourHud(stats, pulse = false) {
   if (!stats) return;
   const cEl = $('#pkCoinCnt'), dEl = $('#pkDexCnt'), btn = $('#walkParkourBtn');
   if (cEl) cEl.textContent = String(stats.coins || 0);
-  if (dEl) dEl.textContent = `${stats.collectedCount || 0}/${stats.totalItems || PARKOUR_ITEMS.length}`;
+  if (dEl) dEl.textContent = `${stats.collectedCount || 0}/${stats.totalItems || PARKOUR_TOTAL_ITEMS}`;
   if (pulse && btn) {
     btn.classList.remove('pulse');
     void btn.offsetWidth;
@@ -8124,24 +8268,18 @@ let shopCatFilter = 'all';
 
 function readParkourCoinsNow() {
   if (parkourSys) return Math.max(0, Number(parkourSys.state.coins) || 0);
-  try {
-    const raw = JSON.parse(localStorage.getItem('yanwai_parkour_v1') || '{}');
-    return Math.max(0, Number(raw.coins) || 0);
-  } catch (_) {
-    return 0;
-  }
+  const raw = safeGetJSON('yanwai_parkour_v1', {});
+  return Math.max(0, Number(raw?.coins) || 0);
 }
 
 function addParkourCoinsNow(delta) {
   const n = Math.max(0, Math.floor(Number(delta) || 0));
   if (!n) return readParkourCoinsNow();
   if (parkourSys) return parkourSys.addCoins(n);
-  try {
-    const raw = JSON.parse(localStorage.getItem('yanwai_parkour_v1') || '{}');
-    raw.coins = Math.max(0, Number(raw.coins) || 0) + n;
-    if (!raw.collected) raw.collected = {};
-    localStorage.setItem('yanwai_parkour_v1', JSON.stringify(raw));
-  } catch (_) {}
+  const raw = safeGetJSON('yanwai_parkour_v1', {}) || {};
+  raw.coins = Math.max(0, Number(raw.coins) || 0) + n;
+  if (!raw.collected) raw.collected = {};
+  safeSetJSON('yanwai_parkour_v1', raw);
   const cEl = $('#pkCoinCnt');
   if (cEl) cEl.textContent = String(readParkourCoinsNow());
   return readParkourCoinsNow();
@@ -8153,133 +8291,203 @@ function spendParkourCoinsNow(amount) {
   if (parkourSys) return parkourSys.spendCoins(n);
   const cur = readParkourCoinsNow();
   if (cur < n) return false;
-  try {
-    const raw = JSON.parse(localStorage.getItem('yanwai_parkour_v1') || '{}');
-    raw.coins = Math.max(0, cur - n);
-    if (!raw.collected) raw.collected = {};
-    localStorage.setItem('yanwai_parkour_v1', JSON.stringify(raw));
-  } catch (_) { return false; }
+  const raw = safeGetJSON('yanwai_parkour_v1', {}) || {};
+  raw.coins = Math.max(0, cur - n);
+  if (!raw.collected) raw.collected = {};
+  safeSetJSON('yanwai_parkour_v1', raw);
   const cEl = $('#pkCoinCnt');
   if (cEl) cEl.textContent = String(readParkourCoinsNow());
   return true;
 }
 
-const campusShop = new YanwaiCampusShopSystem({
-  walkAvatar,
-  isMuted: () => Boolean(window.__yanwaiSoundMuted && window.__yanwaiSoundMuted()),
-  getCoins: readParkourCoinsNow,
-  spendCoins: spendParkourCoinsNow,
-  addCoins: addParkourCoinsNow,
-  onStateChange: () => {
+// v93 漫步扩展玩法（小卖部、冰棍回忆、幼儿园小菜园）严格按需动态导入，首屏冷启 0 下载
+let campusShop = null;
+let shopDataMod = null;
+let kinderGarden = null;
+let gardenCropsList = [];
+let shopPopsicle = null;
+let popsicleChoicesMap = {};
+let walkExtrasPromise = null;
+
+function getShopLocationFast(oldFlag = isOldEra) {
+  if (campusShop) return campusShop.getLocation(oldFlag);
+  return oldFlag ? SHOP_LOCATIONS_LITE.old : SHOP_LOCATIONS_LITE.new;
+}
+
+async function ensureWalkExtrasAsync() {
+  if (campusShop && kinderGarden && shopPopsicle) {
+    return { campusShop, kinderGarden, shopPopsicle, shopDataMod, gardenCropsList, popsicleChoicesMap };
+  }
+  if (walkExtrasPromise) return walkExtrasPromise;
+  walkExtrasPromise = Promise.all([
+    import('./campus-shop.js?v=83'),
+    import('./campus-shop-data.js?v=83'),
+    import('./kinder-garden.js?v=83'),
+    import('./shop-popsicle.js?v=92'),
+  ]).then(([shopMod, sDataMod, gardenMod, popMod]) => {
+    shopDataMod = sDataMod;
+    gardenCropsList = gardenMod.GARDEN_CROPS || [];
+    popsicleChoicesMap = popMod.POPSICLE_CHOICES || {};
+    if (!campusShop) {
+      campusShop = new shopMod.YanwaiCampusShopSystem({
+        walkAvatar,
+        isMuted: () => Boolean(window.__yanwaiSoundMuted && window.__yanwaiSoundMuted()),
+        getCoins: readParkourCoinsNow,
+        spendCoins: spendParkourCoinsNow,
+        addCoins: addParkourCoinsNow,
+        onStateChange: () => { if (window.__renderShopPanel) window.__renderShopPanel(); },
+        onToast: (msg, ms) => showWalkToast(msg, ms || 3200),
+      });
+    }
+    if (!kinderGarden) {
+      kinderGarden = new gardenMod.YanwaiKinderGarden({
+        eraOld,
+        addSnowBox,
+        isOldEra: () => isOldEra,
+        isMuted: () => Boolean(window.__yanwaiSoundMuted && window.__yanwaiSoundMuted()),
+        onStateChange: () => { if (window.__renderGardenPanel) window.__renderGardenPanel(); },
+        onToast: (msg, ms) => showWalkToast(msg, ms || 3200),
+      });
+      kinderGarden.setSnowVisible(weatherMode === 'snow');
+    }
+    if (!shopPopsicle) {
+      shopPopsicle = new popMod.YanwaiShopPopsicleMemory({
+        campus,
+        walkAvatar,
+        getSeason: getCurrentSeasonKey,
+        getPlayerGender: () => getActiveWalkRole().gender,
+        isOldEra: () => isOldEra,
+        isWalkOn: () => walkOn,
+        setWalk: (on, spot, opts) => setWalk(on, spot, opts),
+        setWalkPose: (x, z, yaw, pitch = -0.06) => {
+          walkPos.set(x, 0, z);
+          walkYaw = walkYawTarget = walkAvatarYaw = yaw;
+          walkPitch = walkPitchTarget = pitch;
+          resetWalkOrbit();
+          walkTarget = null;
+          walkMarker.visible = false;
+        },
+        setCameraPose: (camLocal, tgtLocal) => {
+          _walkEye.set(camLocal.x, camLocal.y, camLocal.z).applyMatrix4(campus.matrixWorld);
+          _walkLook.set(tgtLocal.x, tgtLocal.y, tgtLocal.z).applyMatrix4(campus.matrixWorld);
+          camera.position.copy(_walkEye);
+          camera.lookAt(_walkLook);
+        },
+        captureClean3dFrame: () => (window.__yanwaiCaptureClean3d ? window.__yanwaiCaptureClean3d() : null),
+        openPostcard: (opts) => {
+          if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts);
+        },
+        showToast: (msg, ms) => showWalkToast(msg, ms || 3400),
+        onStateChange: () => { if (window.__renderPopsicleBar) window.__renderPopsicleBar(); },
+      });
+    }
     if (window.__renderShopPanel) window.__renderShopPanel();
-  },
-  onToast: (msg, ms) => showWalkToast(msg, ms || 3200),
-});
-
-// v58 童年奇遇门卫（亚古兽 & 皮卡丘，0 新增 WebGL 纹理，独立开关可随时隐藏恢复 100% 写实校园）
-const childhoodGuardians = new YanwaiChildhoodGuardians({
-  eraOld,
-  eraNew,
-  isOldEra: () => isOldEra,
-});
-
-// v86 热门动漫主角校园彩蛋（14 位主干道漫步彩蛋 + 樱木花道北区篮球场实战打球，0 新增 WebGL 纹理）
-const animeCameos = new YanwaiAnimeCameos({
-  campus,
-  initialEnabled: childhoodGuardians.enabled,
-  isBlocked: (x, z, pad = 0.32) => isWalkBlocked(x, z, pad),
-  groundYAt: (x, z) => 0.62 + pathLift(x, z),
-  getWeather: () => weatherMode,
-});
-
-// v58 美乐幼儿园后院「童年想象 · 班级小菜园」（仅昔日盐外可见、独立本地存档、0 新增纹理）
-const kinderGarden = new YanwaiKinderGarden({
-  eraOld,
-  addSnowBox,
-  isOldEra: () => isOldEra,
-  isMuted: () => Boolean(window.__yanwaiSoundMuted && window.__yanwaiSoundMuted()),
-  onStateChange: () => {
     if (window.__renderGardenPanel) window.__renderGardenPanel();
-  },
-  onToast: (msg, ms) => showWalkToast(msg, ms || 3200),
-});
+    return { campusShop, kinderGarden, shopPopsicle, shopDataMod, gardenCropsList, popsicleChoicesMap };
+  }).catch((err) => {
+    walkExtrasPromise = null;
+    console.warn('漫步扩展模块按需加载失败：', err);
+    return null;
+  });
+  return walkExtrasPromise;
+}
 
-// v58 小卖部「帮我也带一根」回忆冰棍片段（不扣跑酷金币、老同学回头等你并肩合影）
-const shopPopsicle = new YanwaiShopPopsicleMemory({
-  campus,
-  walkAvatar,
-  getSeason: getCurrentSeasonKey,
-  getPlayerGender: () => getActiveWalkRole().gender,
-  isOldEra: () => isOldEra,
-  isWalkOn: () => walkOn,
-  setWalk: (on, spot, opts) => setWalk(on, spot, opts),
-  setWalkPose: (x, z, yaw, pitch = -0.06) => {
-    walkPos.set(x, 0, z);
-    walkYaw = walkYawTarget = walkAvatarYaw = yaw;
-    walkPitch = walkPitchTarget = pitch;
-    resetWalkOrbit();
-    walkTarget = null;
-    walkMarker.visible = false;
-  },
-  setCameraPose: (camLocal, tgtLocal) => {
-    _walkEye.set(camLocal.x, camLocal.y, camLocal.z).applyMatrix4(campus.matrixWorld);
-    _walkLook.set(tgtLocal.x, tgtLocal.y, tgtLocal.z).applyMatrix4(campus.matrixWorld);
-    camera.position.copy(_walkEye);
-    camera.lookAt(_walkLook);
-  },
-  captureClean3dFrame: () => (window.__yanwaiCaptureClean3d ? window.__yanwaiCaptureClean3d() : null),
-  openPostcard: (opts) => {
-    if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts);
-  },
-  showToast: (msg, ms) => showWalkToast(msg, ms || 3400),
-  onStateChange: () => {
-    if (window.__renderPopsicleBar) window.__renderPopsicleBar();
-  },
-});
+// v93 童年彩蛋套件（门卫 + 童年偶遇 + 校园漫步彩蛋）默认关闭且严格按需动态导入（首屏立省 ~235 KB JS）
+let childhoodModeEnabled = safeGet(CHILDHOOD_STORAGE_KEY, '0') === '1';
+let childhoodGuardians = null;
+let childhoodEncounters = null;
+let animeCameos = null;
+let digimonPairsList = [];
+let summerEggQuoteText = '那年我们还小，以为暑假很长，以为永远都不会长大。';
+let childhoodLoadPromise = null;
 
-// v59 童年奇遇：八位被选召的孩子与数码宝贝伙伴随机偶遇/短同行/合影 + 隐藏彩蛋「童年的某个暑假」（惰性构建，0 新增 WebGL 纹理）
-const childhoodEncounters = new YanwaiChildhoodEncounters({
-  campus,
-  initialEnabled: childhoodGuardians.enabled,
-  isOldEra: () => isOldEra,
-  getWeather: () => weatherMode,
-  getSimDay: () => simDay,
-  getSimMin: () => simMin,
-  isWalkOn: () => walkOn,
-  getWalkPos: () => walkPos,
-  getWalkYaw: () => walkYaw,
-  isBlocked: (x, z, pad = 0.34) => isWalkBlocked(x, z, pad),
-  isBlockedAnyEra: (x, z, pad = 0.42) => isStaticBlockedAnyEra(x, z, pad),
-  groundYAt: (x, z) => 0.62 + pathLift(x, z),
-  setEra: (oldFlag) => setEra(oldFlag),
-  setWeather: (mode, manual = true) => setWeather(mode, manual),
-  setSimDayMin: (day, min) => {
-    simDay = ((day - 1 + 7) % 7) + 1;
-    simMin = min;
-    const db = $('#dayBtn');
-    const lbls = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-    if (db) db.textContent = `${lbls[simDay] || '周五'}▾`;
-    document.querySelectorAll('#dayMenu button').forEach((b) => b.classList.toggle('active', Number(b.dataset.day) === simDay));
-    updateClockUI(simMin);
-  },
-  setWalk: (on, spot, opts) => setWalk(on, spot, opts),
-  setWalkPose: (x, z, yaw, pitch = -0.06) => {
-    walkPos.set(x, 0, z);
-    walkYaw = walkYawTarget = walkAvatarYaw = yaw;
-    walkPitch = walkPitchTarget = pitch;
-    resetWalkOrbit();
-    walkTarget = null;
-    walkMarker.visible = false;
-  },
-  captureClean3dFrame: () => (window.__yanwaiCaptureClean3d ? window.__yanwaiCaptureClean3d() : null),
-  openPostcard: (opts) => {
-    if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts);
-  },
-  showToast: (msg, ms) => showWalkToast(msg, ms || 3600),
-  onStateChange: () => {
+async function ensureChildhoodModulesAsync() {
+  if (childhoodGuardians && childhoodEncounters && animeCameos) {
+    return { childhoodGuardians, childhoodEncounters, animeCameos, digimonPairsList };
+  }
+  if (childhoodLoadPromise) return childhoodLoadPromise;
+  childhoodLoadPromise = Promise.all([
+    import('./childhood-mascots.js?v=93'),
+    import('./childhood-encounters.js?v=93'),
+    import('./digimon-cast.js?v=93'),
+    import('./anime-cameos.js?v=93'),
+  ]).then(([mascotsMod, encMod, castMod, cameosMod]) => {
+    digimonPairsList = castMod.DIGIMON_PAIRS || [];
+    summerEggQuoteText = encMod.SUMMER_EGG_QUOTE || summerEggQuoteText;
+    if (!childhoodGuardians) {
+      childhoodGuardians = new mascotsMod.YanwaiChildhoodGuardians({
+        eraOld,
+        eraNew,
+        isOldEra: () => isOldEra,
+      });
+      childhoodGuardians.setEnabled(childhoodModeEnabled, false);
+    }
+    if (!animeCameos) {
+      animeCameos = new cameosMod.YanwaiAnimeCameos({
+        campus,
+        initialEnabled: childhoodModeEnabled,
+        isBlocked: (x, z, pad = 0.32) => isWalkBlocked(x, z, pad),
+        groundYAt: (x, z) => 0.62 + pathLift(x, z),
+        getWeather: () => weatherMode,
+      });
+    }
+    if (!childhoodEncounters) {
+      childhoodEncounters = new encMod.YanwaiChildhoodEncounters({
+        campus,
+        initialEnabled: childhoodModeEnabled,
+        isOldEra: () => isOldEra,
+        getWeather: () => weatherMode,
+        getSimDay: () => simDay,
+        getSimMin: () => simMin,
+        isWalkOn: () => walkOn,
+        getWalkPos: () => walkPos,
+        getWalkYaw: () => walkYaw,
+        isBlocked: (x, z, pad = 0.34) => isWalkBlocked(x, z, pad),
+        isBlockedAnyEra: (x, z, pad = 0.42) => isStaticBlockedAnyEra(x, z, pad),
+        groundYAt: (x, z) => 0.62 + pathLift(x, z),
+        setEra: (oldFlag) => setEra(oldFlag),
+        setWeather: (mode, manual = true) => setWeather(mode, manual),
+        setSimDayMin: (day, min) => {
+          simDay = ((day - 1 + 7) % 7) + 1;
+          simMin = min;
+          const db = $('#dayBtn');
+          const lbls = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+          if (db) db.textContent = `${lbls[simDay] || '周五'}▾`;
+          document.querySelectorAll('#dayMenu button').forEach((b) => b.classList.toggle('active', Number(b.dataset.day) === simDay));
+          updateClockUI(simMin);
+        },
+        setWalk: (on, spot, opts) => setWalk(on, spot, opts),
+        setWalkPose: (x, z, yaw, pitch = -0.06) => {
+          walkPos.set(x, 0, z);
+          walkYaw = walkYawTarget = walkAvatarYaw = yaw;
+          walkPitch = walkPitchTarget = pitch;
+          resetWalkOrbit();
+          walkTarget = null;
+          walkMarker.visible = false;
+        },
+        captureClean3dFrame: () => (window.__yanwaiCaptureClean3d ? window.__yanwaiCaptureClean3d() : null),
+        openPostcard: (opts) => {
+          if (window.__yanwaiOpenPostcard) window.__yanwaiOpenPostcard(true, opts);
+        },
+        showToast: (msg, ms) => showWalkToast(msg, ms || 3600),
+        onStateChange: () => { if (window.__renderDigimonUI) window.__renderDigimonUI(); },
+      });
+      if (walkOn && childhoodModeEnabled) childhoodEncounters.onEnterWalk();
+    }
     if (window.__renderDigimonUI) window.__renderDigimonUI();
-  },
-});
+    return { childhoodGuardians, childhoodEncounters, animeCameos, digimonPairsList };
+  }).catch((err) => {
+    childhoodLoadPromise = null;
+    console.warn('童年奇遇模块按需加载失败：', err);
+    return null;
+  });
+  return childhoodLoadPromise;
+}
+
+if (childhoodModeEnabled) {
+  // 仅当用户此前显式开启过童年奇遇时，待首屏稳定后异步载入
+  setTimeout(() => { if (childhoodModeEnabled) ensureChildhoodModulesAsync(); }, 1200);
+}
 
 function triggerFirstCoinShopTip() {
   if (shopCoinTipShown || !walkOn || !parkourModeOn) return;
@@ -8291,23 +8499,37 @@ function triggerFirstCoinShopTip() {
   shopCoinTipTimer = setTimeout(() => { pill.hidden = true; }, 10000);
 }
 
-function ensureParkourSystem() {
+async function ensureParkourSystemAsync() {
   if (parkourSys) return parkourSys;
-  parkourSys = new YanwaiParkourSystem({
-    isBlockedAnyEra: (x, z, pad = 0.58) => isStaticBlockedAnyEra(x, z, pad) || isLowCorridorCanopy(x, z, pad),
-    groundYAt: (x, z) => 0.62 + pathLift(x, z),
-    isMuted: () => Boolean(window.__yanwaiSoundMuted && window.__yanwaiSoundMuted()),
-    onHudUpdate: (stats, pulse) => {
-      syncParkourHud(stats, pulse);
-      if (window.__renderShopPanel) window.__renderShopPanel();
-    },
-    onItemCollected: (payload) => handleParkourItemCollected(payload),
-    onComboChange: (combo) => syncParkourCombo(combo),
-    onFirstCoin: () => triggerFirstCoinShopTip(),
+  if (parkourLoadPromise) return parkourLoadPromise;
+  parkourLoadPromise = Promise.all([
+    import('./parkour.js?v=83'),
+    import('./parkour-data.js?v=83'),
+  ]).then(([pkMod, dataMod]) => {
+    parkourDataMod = dataMod;
+    if (!parkourSys) {
+      parkourSys = new pkMod.YanwaiParkourSystem({
+        isBlockedAnyEra: (x, z, pad = 0.58) => isStaticBlockedAnyEra(x, z, pad) || isLowCorridorCanopy(x, z, pad),
+        groundYAt: (x, z) => 0.62 + pathLift(x, z),
+        isMuted: () => Boolean(window.__yanwaiSoundMuted && window.__yanwaiSoundMuted()),
+        onHudUpdate: (stats, pulse) => {
+          syncParkourHud(stats, pulse);
+          if (window.__renderShopPanel) window.__renderShopPanel();
+        },
+        onItemCollected: (payload) => handleParkourItemCollected(payload),
+        onComboChange: (combo) => syncParkourCombo(combo),
+        onFirstCoin: () => triggerFirstCoinShopTip(),
+      });
+      campus.add(parkourSys.group);
+      syncParkourHud(parkourSys.getHudStats(), false);
+    }
+    return parkourSys;
+  }).catch((err) => {
+    parkourLoadPromise = null;
+    console.warn('跑酷模块按需加载失败：', err);
+    return null;
   });
-  campus.add(parkourSys.group);
-  syncParkourHud(parkourSys.getHudStats(), false);
-  return parkourSys;
+  return parkourLoadPromise;
 }
 
 // 绑定左上角全模式小地图、路线、集章、视角与回忆人物交互按钮
@@ -8358,7 +8580,7 @@ function ensureParkourSystem() {
   }
   const resolvePoiTarget = (poi) => {
     if (poi.id === 'shop') {
-      const loc = campusShop.getLocation(isOldEra);
+      const loc = getShopLocationFast(isOldEra);
       return { x: loc.standX, z: loc.standZ, yaw: loc.standYaw, name: loc.name };
     }
     const nm = (!isOldEra && poi.newName) ? poi.newName : poi.name;
@@ -8457,9 +8679,9 @@ function ensureParkourSystem() {
     if (except && except !== helpCard && except !== moreMenu && window.__dismissModeNotice) window.__dismissModeNotice();
   };
 
-  // v58/v59 童年奇遇独立开关（同时控制小卖部门卫 + 校园随机偶遇八组搭档 + 老泳池蓝廊童年暑假彩蛋）
+  // v58/v59/v93 童年奇遇独立开关（默认关、开启时按需动态 import()，取消版权角色姓名展示）
   const syncChildhoodToggleUI = () => {
-    const on = childhoodGuardians.enabled;
+    const on = childhoodModeEnabled;
     if (childhoodToggleBtn) {
       childhoodToggleBtn.setAttribute('aria-pressed', String(on));
       childhoodToggleBtn.textContent = on ? '✨ 童年奇遇：开' : '✨ 童年奇遇：关';
@@ -8467,34 +8689,46 @@ function ensureParkourSystem() {
     if (digimonMenuBtn) digimonMenuBtn.hidden = !on;
   };
   syncChildhoodToggleUI();
-  if (childhoodToggleBtn) childhoodToggleBtn.addEventListener('click', (e) => {
+  if (childhoodToggleBtn) childhoodToggleBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
-    const on = childhoodGuardians.setEnabled(!childhoodGuardians.enabled);
-    childhoodEncounters.setEnabled(on);
-    animeCameos.setEnabled(on);
+    const nextOn = !childhoodModeEnabled;
+    childhoodModeEnabled = nextOn;
+    safeSet(CHILDHOOD_STORAGE_KEY, nextOn ? '1' : '0');
     syncChildhoodToggleUI();
-    if (!on) {
+    if (nextOn) {
+      showWalkToast('✨ 正在载入童年奇遇彩蛋…', 2000);
+      const mods = await ensureChildhoodModulesAsync();
+      if (mods && childhoodModeEnabled) {
+        mods.childhoodGuardians.setEnabled(true);
+        mods.childhoodEncounters.setEnabled(true);
+        mods.animeCameos.setEnabled(true);
+        showWalkToast('✨ 童年奇遇已开启：小卖部门前伙伴与校园童年彩蛋都回来啦！', 3200);
+      }
+    } else {
+      if (childhoodGuardians) childhoodGuardians.setEnabled(false);
+      if (childhoodEncounters) childhoodEncounters.setEnabled(false);
+      if (animeCameos) animeCameos.setEnabled(false);
       if (digimonPanel) digimonPanel.hidden = true;
       if (digimonModal) digimonModal.hidden = true;
       if (digimonPill) digimonPill.hidden = true;
       if (summerEggPill) summerEggPill.hidden = true;
+      showWalkToast('🌿 童年奇遇已关闭，恢复 100% 写实盐外校园', 3200);
     }
     setWalkMoreOpen(false);
-    showWalkToast(on ? '✨ 童年奇遇已开启：小卖部门卫与随机偶遇的童年老朋友都回来啦！' : '🌿 童年奇遇已关闭，恢复 100% 写实盐外校园', 3200);
   });
 
-  // v59 童年奇遇图鉴、对话轻卡、短同行与「童年的某个暑假」彩蛋 UI 渲染与绑定
+  // v59/v93 童年奇遇图鉴、对话轻卡、短同行与「童年的某个暑假」彩蛋 UI（彻底去除版权角色真名）
   let activeDigimonModalPairId = null;
   window.__nearbyDigimonEnc = null;
 
   const openDigimonModal = (enc) => {
-    if (!enc || !digimonModal) return;
+    if (!enc || !digimonModal || !childhoodEncounters) return;
     activeDigimonModalPairId = enc.pairId;
     childhoodEncounters.markSeen(enc.pairId);
     const snap = childhoodEncounters.getSnapshot();
     const cur = snap.activeEncounters.find((a) => a.pairId === enc.pairId);
     if ($('#digimonModalBadge')) $('#digimonModalBadge').textContent = `${enc.meta.crest}搭档 · ${enc.spot.place}`;
-    if ($('#digimonModalTitle')) $('#digimonModalTitle').textContent = `${enc.meta.kidName} & ${enc.meta.monName}`;
+    if ($('#digimonModalTitle')) $('#digimonModalTitle').textContent = `${enc.meta.crest}童年伙伴`;
     if ($('#digimonModalText')) $('#digimonModalText').textContent = cur ? cur.line : enc.meta.lines[0];
     const followBtn = $('#digimonModalFollowBtn');
     const isThisFollowing = Boolean(snap.following && snap.following.pairId === enc.pairId);
@@ -8504,6 +8738,12 @@ function ensureParkourSystem() {
   };
 
   const renderDigimonUI = () => {
+    if (!childhoodEncounters) {
+      if (digimonMenuBtn) digimonMenuBtn.hidden = !childhoodModeEnabled;
+      if ($('#digimonFollowBar')) $('#digimonFollowBar').hidden = true;
+      if ($('#digimonPhotoBar')) $('#digimonPhotoBar').hidden = true;
+      return;
+    }
     const snap = childhoodEncounters.getSnapshot();
     if (digimonMenuBtn) {
       digimonMenuBtn.hidden = !snap.enabled;
@@ -8511,12 +8751,12 @@ function ensureParkourSystem() {
     }
     if ($('#digimonSeenCount')) $('#digimonSeenCount').textContent = String(snap.seenCount);
 
-    // 贴底短同行条
+    // 贴底短同行条（无版权姓名）
     const fBar = $('#digimonFollowBar');
     if (fBar) {
       fBar.hidden = !snap.enabled || !snap.following || Boolean(snap.pairPhoto) || snap.summerModalActive;
       if (!fBar.hidden && snap.following && $('#digimonFollowTitle')) {
-        $('#digimonFollowTitle').textContent = `🚶 正和 ${snap.following.kidName} & ${snap.following.monName} 同行`;
+        $('#digimonFollowTitle').textContent = '🚶 正和童年伙伴同行';
       }
     }
 
@@ -8530,14 +8770,14 @@ function ensureParkourSystem() {
         const shootBtn = $('#digimonPhotoShootBtn');
         if (snap.summerModalActive) {
           if ($('#digimonPhotoTitle')) $('#digimonPhotoTitle').textContent = '🌅 童年的某个暑假 · 老泳池蓝廊全员毕业照';
-          if ($('#digimonPhotoSub')) $('#digimonPhotoSub').textContent = SUMMER_EGG_QUOTE;
+          if ($('#digimonPhotoSub')) $('#digimonPhotoSub').textContent = summerEggQuoteText;
           if (tglBtn) {
             tglBtn.hidden = false;
             tglBtn.textContent = snap.summerViewMode === 'close' ? '🌅 全景大合照' : '🔍 拉近细看';
           }
           if (shootBtn) shootBtn.textContent = '📷 生成毕业合影明信片';
         } else if (snap.pairPhoto) {
-          if ($('#digimonPhotoTitle')) $('#digimonPhotoTitle').textContent = `📷 和 ${snap.pairPhoto.kidName} & ${snap.pairPhoto.monName} 并肩合影`;
+          if ($('#digimonPhotoTitle')) $('#digimonPhotoTitle').textContent = '📷 和童年伙伴并肩合影';
           const encObj = snap.activeEncounters.find((a) => a.pairId === snap.pairPhoto.pairId);
           if ($('#digimonPhotoSub')) $('#digimonPhotoSub').textContent = encObj ? encObj.photoQuote : '把这趟盐外童年奇遇留在 3:4 明信片里～';
           if (tglBtn) tglBtn.hidden = true;
@@ -8555,20 +8795,22 @@ function ensureParkourSystem() {
       if (snap.summerGatherActive) {
         actBox.innerHTML = `<div class="digimon-active-row"><div><strong>🌅 全员 8 组已集合！</strong><small>正在昔日老泳池蓝色爬山虎长廊等你拍毕业照</small></div></div>`;
       } else if (snap.activeEncounters.length) {
-        actBox.innerHTML = snap.activeEncounters.map((a) => (
-          `<div class="digimon-active-row">
-            <div><strong>✨ ${esc(a.kidName)} & ${esc(a.monName)}</strong><small>此刻在：${esc(a.place)}</small></div>
+        actBox.innerHTML = snap.activeEncounters.map((a) => {
+          const pMeta = digimonPairsList.find((x) => x.id === a.pairId);
+          const lbl = pMeta ? `${pMeta.crest}童年伙伴` : '童年伙伴';
+          return `<div class="digimon-active-row">
+            <div><strong>✨ ${esc(lbl)}</strong><small>此刻在：${esc(a.place)}</small></div>
             <button type="button" class="walk-mini-pill" data-diginav="${esc(a.pairId)}">🧭 找他们</button>
-          </div>`
-        )).join('');
+          </div>`;
+        }).join('');
         actBox.querySelectorAll('[data-diginav]').forEach((b) => {
           b.addEventListener('click', (ev) => {
             ev.stopPropagation();
             const target = snap.activeEncounters.find((x) => x.pairId === b.dataset.diginav);
             if (!target) return;
             digimonPanel.hidden = true;
-            setActiveNav({ name: `${target.kidName} & ${target.monName}（${target.place}）`, x: target.x, z: target.z });
-            showWalkToast(`🧭 地面金线已指向「${target.place}」，快去找 ${target.kidName} 和 ${target.monName} 吧！`, 3400);
+            setActiveNav({ name: `童年伙伴（${target.place}）`, x: target.x, z: target.z });
+            showWalkToast(`🧭 地面金线已指向「${target.place}」，快去打个招呼吧！`, 3400);
           });
         });
       } else {
@@ -8579,22 +8821,23 @@ function ensureParkourSystem() {
     const dexEl = $('#digimonDexGrid');
     if (dexEl) {
       const seenSet = new Set(snap.seenIds);
-      dexEl.innerHTML = DIGIMON_PAIRS.map((p) => {
+      dexEl.innerHTML = digimonPairsList.map((p) => {
         const seen = seenSet.has(p.id);
         return `<div class="digimon-dex-item${seen ? ' seen' : ''}">
-          <strong>${seen ? '✓ ' : ''}${esc(p.kidName)}</strong>
-          <span>${esc(p.monName)} · ${esc(p.crest)}</span>
+          <strong>${seen ? '✓ ' : ''}${esc(p.crest)}伙伴</strong>
+          <span>${esc(p.kidName)} · ${esc(p.monName)}</span>
         </div>`;
       }).join('');
     }
   };
-  const openDigimonPanel = (open = true) => {
+  const openDigimonPanel = async (open = true) => {
     if (!digimonPanel) return;
-    if (open && !childhoodEncounters.enabled) {
+    if (open && !childhoodModeEnabled) {
       showWalkToast('✨ 请先开启「童年奇遇」开关后再查看图鉴哦～', 2800);
       return;
     }
     if (open) {
+      await ensureChildhoodModulesAsync();
       closeAllWalkPanels(digimonPanel);
       digimonPanel.hidden = false;
       renderDigimonUI();
@@ -8613,15 +8856,17 @@ function ensureParkourSystem() {
   });
   if (summerEggPill) summerEggPill.addEventListener('click', (e) => {
     e.stopPropagation();
-    childhoodEncounters.enterSummerEgg(false);
+    if (childhoodEncounters) childhoodEncounters.enterSummerEgg(false);
   });
-  if ($('#digimonEggGoBtn')) $('#digimonEggGoBtn').addEventListener('click', (e) => {
+  if ($('#digimonEggGoBtn')) $('#digimonEggGoBtn').addEventListener('click', async (e) => {
     e.stopPropagation();
     openDigimonPanel(false);
-    childhoodEncounters.enterSummerEgg(true);
+    await ensureChildhoodModulesAsync();
+    if (childhoodEncounters) childhoodEncounters.enterSummerEgg(true);
   });
   if ($('#digimonRerollBtn')) $('#digimonRerollBtn').addEventListener('click', (e) => {
     e.stopPropagation();
+    if (!childhoodEncounters) return;
     if (childhoodEncounters.summerModalActive) childhoodEncounters.exitSummerEgg(true);
     const rolled = childhoodEncounters.rollEncounters();
     renderDigimonUI();
@@ -8629,13 +8874,13 @@ function ensureParkourSystem() {
   });
   if ($('#digimonModalNextBtn')) $('#digimonModalNextBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!activeDigimonModalPairId) return;
+    if (!activeDigimonModalPairId || !childhoodEncounters) return;
     const line = childhoodEncounters.nextDialogLine(activeDigimonModalPairId);
     if (line && $('#digimonModalText')) $('#digimonModalText').textContent = line;
   });
   if ($('#digimonModalFollowBtn')) $('#digimonModalFollowBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!activeDigimonModalPairId) return;
+    if (!activeDigimonModalPairId || !childhoodEncounters) return;
     const snap = childhoodEncounters.getSnapshot();
     if (snap.following && snap.following.pairId === activeDigimonModalPairId) {
       childhoodEncounters.stopFollowing(false);
@@ -8646,7 +8891,7 @@ function ensureParkourSystem() {
   });
   if ($('#digimonModalPhotoBtn')) $('#digimonModalPhotoBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!activeDigimonModalPairId) return;
+    if (!activeDigimonModalPairId || !childhoodEncounters) return;
     if (digimonModal) digimonModal.hidden = true;
     childhoodEncounters.startPairPhoto(activeDigimonModalPairId);
   });
@@ -8657,15 +8902,17 @@ function ensureParkourSystem() {
   });
   if ($('#digimonFollowPhotoBtn')) $('#digimonFollowPhotoBtn').addEventListener('click', (e) => {
     e.stopPropagation();
+    if (!childhoodEncounters) return;
     const snap = childhoodEncounters.getSnapshot();
     if (snap.following) childhoodEncounters.startPairPhoto(snap.following.pairId);
   });
   if ($('#digimonFollowStopBtn')) $('#digimonFollowStopBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    childhoodEncounters.stopFollowing(false);
+    if (childhoodEncounters) childhoodEncounters.stopFollowing(false);
   });
   if ($('#digimonPhotoToggleViewBtn')) $('#digimonPhotoToggleViewBtn').addEventListener('click', (e) => {
     e.stopPropagation();
+    if (!childhoodEncounters) return;
     const snap = childhoodEncounters.getSnapshot();
     if (snap.summerModalActive) {
       childhoodEncounters.setSummerViewMode(snap.summerViewMode === 'close' ? 'wide' : 'close');
@@ -8673,20 +8920,23 @@ function ensureParkourSystem() {
   });
   if ($('#digimonPhotoShootBtn')) $('#digimonPhotoShootBtn').addEventListener('click', (e) => {
     e.stopPropagation();
+    if (!childhoodEncounters) return;
     const snap = childhoodEncounters.getSnapshot();
     if (snap.summerModalActive) childhoodEncounters.captureSummerPostcard();
     else if (snap.pairPhoto) childhoodEncounters.capturePairPostcard();
   });
   if ($('#digimonPhotoExitBtn')) $('#digimonPhotoExitBtn').addEventListener('click', (e) => {
     e.stopPropagation();
+    if (!childhoodEncounters) return;
     const snap = childhoodEncounters.getSnapshot();
     if (snap.summerModalActive) childhoodEncounters.exitSummerEgg(true);
     else if (snap.pairPhoto) childhoodEncounters.exitPairPhoto(false);
   });
 
-  // v58 美乐后院「我们班那一盆」菜园面板渲染与绑定（仅昔日可用）
+  // v58/v93 美乐后院「我们班那一盆」菜园面板（按需动态加载）
   const renderGardenPanel = () => {
     if (gardenMenuBtn) gardenMenuBtn.hidden = !isOldEra;
+    if (!kinderGarden) return;
     const snap = kinderGarden.getSnapshot();
     const pillNm = $('#walkGardenPillName');
     if (pillNm) pillNm.textContent = `${snap.className}那一盆`;
@@ -8698,7 +8948,7 @@ function ensureParkourSystem() {
     if (!listEl) return;
     listEl.innerHTML = snap.pots.map((p) => {
       const title = p.isOurs ? `🌟 ${esc(snap.className)}那一盆 · ${p.icon} ${esc(p.cropName)}` : `第 ${p.idx + 1} 盆 · ${p.icon} ${esc(p.cropName)}`;
-      const optsHtml = GARDEN_CROPS.map((c) => `<option value="${c.id}"${c.id === p.crop ? ' selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join('');
+      const optsHtml = gardenCropsList.map((c) => `<option value="${c.id}"${c.id === p.crop ? ' selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join('');
       return `<div class="garden-pot-card${p.isOurs ? ' ours' : ''}">
         <div class="garden-pot-top">
           <span>${title}</span>
@@ -8713,23 +8963,24 @@ function ensureParkourSystem() {
     listEl.querySelectorAll('[data-gardenwater]').forEach((b) => {
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        kinderGarden.waterPot(Number(b.dataset.gardenwater));
+        if (kinderGarden) kinderGarden.waterPot(Number(b.dataset.gardenwater));
       });
     });
     listEl.querySelectorAll('[data-gardencrop]').forEach((sel) => {
       sel.addEventListener('change', (ev) => {
         ev.stopPropagation();
-        kinderGarden.setPotCrop(Number(sel.dataset.gardencrop), sel.value);
+        if (kinderGarden) kinderGarden.setPotCrop(Number(sel.dataset.gardencrop), sel.value);
       });
     });
   };
-  const openGardenPanel = (open = true) => {
+  const openGardenPanel = async (open = true) => {
     if (!gardenPanel) return;
     if (open && !isOldEra) {
       showWalkToast('🌱 美乐后院班级小菜园仅在「昔日盐外」开放，可切回昔日去看看～', 3200);
       return;
     }
     if (open) {
+      await ensureWalkExtrasAsync();
       closeAllWalkPanels(gardenPanel);
       gardenPanel.hidden = false;
       renderGardenPanel();
@@ -8748,21 +8999,24 @@ function ensureParkourSystem() {
     teleportWalkSpot('garden');
     openGardenPanel(true);
   });
-  if ($('#gardenClassSaveBtn')) $('#gardenClassSaveBtn').addEventListener('click', (e) => {
+  if ($('#gardenClassSaveBtn')) $('#gardenClassSaveBtn').addEventListener('click', async (e) => {
     e.stopPropagation();
+    await ensureWalkExtrasAsync();
+    if (!kinderGarden) return;
     const val = $('#gardenClassInput')?.value || '';
     const saved = kinderGarden.setClassName(val);
     showWalkToast(`🪧 小木牌已写上「${saved}那一盆」`, 2400);
   });
 
-  // v58 小卖部「帮我也带一根」贴底控制条渲染与按钮绑定
+  // v58/v93 小卖部「帮我也带一根」贴底控制条（按需动态加载）
   const renderPopsicleBar = () => {
     const bar = $('#popsicleBar');
     if (!bar) return;
+    if (!shopPopsicle) { bar.hidden = true; return; }
     const snap = shopPopsicle.getSnapshot();
     bar.hidden = !snap.active;
     if (!snap.active) return;
-    const cfg = POPSICLE_CHOICES[snap.choiceId] || POPSICLE_CHOICES.yw_pudding;
+    const cfg = popsicleChoicesMap[snap.choiceId] || popsicleChoicesMap.yw_pudding || { icon: '🍦', name: '小布丁', buddyLine: '' };
     if ($('#popsicleTitle')) $('#popsicleTitle').textContent = `${cfg.icon} 帮我也带一根 · ${cfg.name}（不扣金币）`;
     if ($('#popsicleLine')) $('#popsicleLine').textContent = snap.phase === 'posing'
       ? '并肩站好啦！身后就是小卖部，点击即可生成合影明信片～'
@@ -8775,28 +9029,29 @@ function ensureParkourSystem() {
   window.__renderPopsicleBar = renderPopsicleBar;
   if ($('#shopMemoryCard')) {
     $('#shopMemoryCard').querySelectorAll('[data-popsicle]').forEach((b) => {
-      b.addEventListener('click', (ev) => {
+      b.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         openShopPanel(false);
-        shopPopsicle.start(b.dataset.popsicle);
+        await ensureWalkExtrasAsync();
+        if (shopPopsicle) shopPopsicle.start(b.dataset.popsicle);
       });
     });
   }
   if ($('#popsiclePoseBtn')) $('#popsiclePoseBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    shopPopsicle.poseSideBySide();
+    if (shopPopsicle) shopPopsicle.poseSideBySide();
   });
   if ($('#popsiclePhotoBtn')) $('#popsiclePhotoBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    shopPopsicle.takeGroupPostcard();
+    if (shopPopsicle) shopPopsicle.takeGroupPostcard();
   });
   if ($('#popsicleSwapBtn')) $('#popsicleSwapBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    shopPopsicle.switchPopsicle();
+    if (shopPopsicle) shopPopsicle.switchPopsicle();
   });
   if ($('#popsicleExitBtn')) $('#popsicleExitBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    shopPopsicle.exit(false);
+    if (shopPopsicle) shopPopsicle.exit(false);
   });
 
   // 切年代时同步刷新菜园面板/入口可见性
@@ -8808,39 +9063,49 @@ function ensureParkourSystem() {
       if (gardenPill) gardenPill.hidden = true;
     }
     renderGardenPanel();
-    childhoodGuardians.syncVisibility();
-    if (!isOldEra && childhoodEncounters.summerModalActive) {
-      childhoodEncounters.exitSummerEgg(false);
-    } else {
-      childhoodEncounters._syncScenePlacement();
+    if (childhoodGuardians) childhoodGuardians.syncVisibility();
+    if (childhoodEncounters) {
+      if (!isOldEra && childhoodEncounters.summerModalActive) {
+        childhoodEncounters.exitSummerEgg(false);
+      } else {
+        childhoodEncounters._syncScenePlacement();
+      }
     }
     if (window.__renderDigimonUI) window.__renderDigimonUI();
   };
 
   const renderShopPanel = () => {
     if (!shopPanel) return;
-    const loc = campusShop.getLocation(isOldEra);
+    const loc = getShopLocationFast(isOldEra);
     const bal = readParkourCoinsNow();
-    const ownedTotal = campusShop.getOwnedTotalCount();
+    const ownedTotal = campusShop ? campusShop.getOwnedTotalCount() : 0;
     if ($('#shopPanelTitle')) $('#shopPanelTitle').textContent = `🏪 ${loc.name}`;
     if ($('#shopPanelSub')) $('#shopPanelSub').textContent = loc.subtitle;
     if ($('#shopBalCoins')) $('#shopBalCoins').textContent = String(bal);
     if ($('#shopPocketCnt')) $('#shopPocketCnt').textContent = String(ownedTotal);
-    if ($('#shopWelcomeBanner')) $('#shopWelcomeBanner').hidden = Boolean(campusShop.persisted.welcomeClaimed);
+    if ($('#shopWelcomeBanner')) $('#shopWelcomeBanner').hidden = Boolean(campusShop?.persisted?.welcomeClaimed);
 
     shopPanel.querySelectorAll('.shop-mode-tabs button').forEach((b) => {
       b.classList.toggle('active', b.dataset.shoptab === shopPanelTab);
     });
     if (shopPanel.hidden) return;
+    if (!campusShop || !shopDataMod) {
+      const bodyEl0 = $('#shopPanelBody');
+      if (bodyEl0) bodyEl0.innerHTML = '<div class="shop-empty-note">正在打开校园小卖部货架…</div>';
+      ensureWalkExtrasAsync().then(() => { if (!shopPanel.hidden) renderShopPanel(); });
+      return;
+    }
 
     const catEl = $('#shopCatTabs');
     const bodyEl = $('#shopPanelBody');
     if (!bodyEl) return;
+    const shopCategories = shopDataMod.SHOP_CATEGORIES || [];
+    const shopItems = shopDataMod.SHOP_ITEMS || [];
 
     if (catEl) {
       if (shopPanelTab === 'menu') {
         catEl.hidden = false;
-        catEl.innerHTML = SHOP_CATEGORIES.map((c) => (
+        catEl.innerHTML = shopCategories.map((c) => (
           `<button type="button" data-shopcat="${c.id}" class="${shopCatFilter === c.id ? 'active' : ''}">${c.icon} ${esc(c.label)}</button>`
         )).join('');
         catEl.querySelectorAll('button').forEach((b) => {
@@ -8856,7 +9121,7 @@ function ensureParkourSystem() {
     }
 
     if (shopPanelTab === 'menu') {
-      const list = shopCatFilter === 'all' ? SHOP_ITEMS : SHOP_ITEMS.filter((it) => it.cat === shopCatFilter);
+      const list = shopCatFilter === 'all' ? shopItems : shopItems.filter((it) => it.cat === shopCatFilter);
       bodyEl.innerHTML = list.map((it) => {
         const ownedQty = campusShop.persisted.owned[it.id] || 0;
         const canBuy = bal >= it.price;
@@ -8918,10 +9183,11 @@ function ensureParkourSystem() {
       }
     }
   };
-  const openShopPanel = (open = true, tab = null) => {
+  const openShopPanel = async (open = true, tab = null) => {
     if (!shopPanel) return;
     if (tab) shopPanelTab = tab;
     if (open) {
+      await ensureWalkExtrasAsync();
       closeAllWalkPanels(shopPanel);
       shopPanel.hidden = false;
       renderShopPanel();
@@ -8939,9 +9205,10 @@ function ensureParkourSystem() {
   });
   if (shopClose) shopClose.addEventListener('click', (e) => { e.stopPropagation(); openShopPanel(false); });
   if (shopPill) shopPill.addEventListener('click', (e) => { e.stopPropagation(); openShopPanel(true, 'menu'); });
-  if ($('#shopClaimWelcomeBtn')) $('#shopClaimWelcomeBtn').addEventListener('click', (e) => {
+  if ($('#shopClaimWelcomeBtn')) $('#shopClaimWelcomeBtn').addEventListener('click', async (e) => {
     e.stopPropagation();
-    campusShop.claimWelcomeBonus();
+    await ensureWalkExtrasAsync();
+    if (campusShop) campusShop.claimWelcomeBonus();
   });
   if (shopPanel) {
     shopPanel.querySelectorAll('.shop-mode-tabs button').forEach((b) => {
@@ -8956,14 +9223,14 @@ function ensureParkourSystem() {
     e.stopPropagation();
     shopCoinTipPill.hidden = true;
     clearTimeout(shopCoinTipTimer);
-    const loc = campusShop.getLocation(isOldEra);
+    const loc = getShopLocationFast(isOldEra);
     setActiveNav({ name: loc.name, x: loc.standX, z: loc.standZ });
     showWalkToast(`🧭 地面金线已指向「${loc.name}」，走过去即可点单买零食！`, 3400);
   });
   if ($('#pkGoShopBtn')) $('#pkGoShopBtn').addEventListener('click', (e) => {
     e.stopPropagation();
     if (pkPanel) pkPanel.hidden = true;
-    const loc = campusShop.getLocation(isOldEra);
+    const loc = getShopLocationFast(isOldEra);
     const dist = Math.hypot(walkPos.x - loc.standX, walkPos.z - loc.standZ);
     if (dist <= loc.interactRadius + 2.0) {
       openShopPanel(true, 'menu');
@@ -8989,8 +9256,15 @@ function ensureParkourSystem() {
 
   const renderParkourPanel = (focusItemId = null) => {
     if (!pkPanel) return;
+    if (!parkourDataMod) {
+      if ($('#pkDexList')) $('#pkDexList').innerHTML = '<div class="shop-empty-note">正在载入跑酷图鉴…</div>';
+      ensureParkourSystemAsync().then(() => { if (!pkPanel.hidden) renderParkourPanel(focusItemId); });
+      return;
+    }
+    const pkItems = parkourDataMod.PARKOUR_ITEMS || [];
+    const pkCats = parkourDataMod.PARKOUR_CATEGORIES || [];
     const pk = parkourSys;
-    const stats = pk ? pk.getHudStats() : { coins: 0, bestCombo: 0, collectedCount: 0, totalItems: PARKOUR_ITEMS.length };
+    const stats = pk ? pk.getHudStats() : { coins: 0, bestCombo: 0, collectedCount: 0, totalItems: pkItems.length };
     const collectedMap = pk ? pk.state.collected : {};
     if ($('#pkPanelCount')) $('#pkPanelCount').textContent = String(stats.collectedCount);
     if ($('#pkStatCoins')) $('#pkStatCoins').textContent = String(stats.coins);
@@ -9013,13 +9287,13 @@ function ensureParkourSystem() {
     const tabsEl = $('#pkCatTabs');
     if (tabsEl) {
       tabsEl.innerHTML = '';
-      PARKOUR_CATEGORIES.forEach((cat) => {
+      pkCats.forEach((cat) => {
         const cnt = cat.id === 'all'
           ? stats.collectedCount
-          : PARKOUR_ITEMS.filter((it) => it.cat === cat.id && Boolean(collectedMap[it.id])).length;
+          : pkItems.filter((it) => it.cat === cat.id && Boolean(collectedMap[it.id])).length;
         const tot = cat.id === 'all'
-          ? PARKOUR_ITEMS.length
-          : PARKOUR_ITEMS.filter((it) => it.cat === cat.id).length;
+          ? pkItems.length
+          : pkItems.filter((it) => it.cat === cat.id).length;
         const b = document.createElement('button');
         b.type = 'button';
         b.className = pkActiveCat === cat.id ? 'active' : '';
@@ -9035,7 +9309,7 @@ function ensureParkourSystem() {
     const listEl = $('#pkDexList');
     if (!listEl) return;
     listEl.innerHTML = '';
-    const items = pkActiveCat === 'all' ? PARKOUR_ITEMS : PARKOUR_ITEMS.filter((it) => it.cat === pkActiveCat);
+    const items = pkActiveCat === 'all' ? pkItems : pkItems.filter((it) => it.cat === pkActiveCat);
     let focusNode = null;
     items.forEach((it) => {
       const rec = collectedMap[it.id];
@@ -9073,10 +9347,10 @@ function ensureParkourSystem() {
   };
   window.__renderParkourPanel = renderParkourPanel;
 
-  const openParkourPanel = (open = true, focusItemId = null) => {
+  const openParkourPanel = async (open = true, focusItemId = null) => {
     if (!pkPanel) return;
     if (open) {
-      if (walkOn) ensureParkourSystem();
+      await ensureParkourSystemAsync();
       if (focusItemId) pkActiveCat = 'all';
       closeAllWalkPanels(pkPanel);
       pkPanel.hidden = false;
@@ -9386,9 +9660,8 @@ function ensureParkourSystem() {
   if (npcPhotoBtn) npcPhotoBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (activeNpcObj && activeNpcObj.filter) {
-      const list = activeNpcObj.filter();
       if (npcModal) npcModal.hidden = true;
-      openDrawer(getNpcDisplayName(activeNpcObj) + ' · 相关实拍', list, `共 ${list.length} 张实拍照片，点击可放大`);
+      openDrawerAsync(getNpcDisplayName(activeNpcObj) + ' · 相关实拍', activeNpcObj.filter);
     }
   });
   refreshNpcSprites();
@@ -9551,7 +9824,7 @@ function clampWalkGoal(gx, gz) {
 function teleportWalkSpot(key) {
   let sp = WALK_SPOTS[key] || WALK_SPOTS.avenue;
   if (key === 'shop') {
-    const loc = campusShop.getLocation(isOldEra);
+    const loc = getShopLocationFast(isOldEra);
     sp = { x: loc.standX, z: loc.standZ, yaw: loc.standYaw, pitch: -0.10, name: loc.name };
   }
   walkActiveSpot = key;
@@ -9625,16 +9898,19 @@ function setWalk(on, spotKey = null, opts = {}) {
       teleportWalkSpot(spotKey || 'avenue');
     }
     setWalkViewMode(walkThirdPerson);
+    ensureWalkExtrasAsync();
     if (parkourModeOn) {
-      const pk = ensureParkourSystem();
-      pk.syncFromStorage();
-      pk.setVisible(true, walkPos, walkYaw);
-      pk.ensureNearby(walkPos, walkYaw);
+      ensureParkourSystemAsync().then((pk) => {
+        if (!pk || !walkOn || !parkourModeOn) return;
+        pk.syncFromStorage();
+        pk.setVisible(true, walkPos, walkYaw);
+        pk.ensureNearby(walkPos, walkYaw);
+      });
     } else if (parkourSys) {
       parkourSys.setVisible(false);
     }
     syncParkourModeUI();
-    childhoodEncounters.onEnterWalk();
+    if (childhoodEncounters) childhoodEncounters.onEnterWalk();
     if (window.__renderDigimonUI) window.__renderDigimonUI();
     if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
     if (window.__setWalkMoreOpen) window.__setWalkMoreOpen(false);
@@ -9658,8 +9934,8 @@ function setWalk(on, spotKey = null, opts = {}) {
     if ($('#walkPoolPhotoPill')) $('#walkPoolPhotoPill').hidden = true;
     if ($('#walkDigimonPill')) $('#walkDigimonPill').hidden = true;
     if ($('#walkSummerEggPill')) $('#walkSummerEggPill').hidden = true;
-    shopPopsicle.exit(true);
-    childhoodEncounters.onExitWalk();
+    if (shopPopsicle) shopPopsicle.exit(true);
+    if (childhoodEncounters) childhoodEncounters.onExitWalk();
     if (window.__setWalkHelpOpen) window.__setWalkHelpOpen(false);
     if (window.__resetWalkJoy) window.__resetWalkJoy();
     setActiveNav(null);
@@ -9699,8 +9975,7 @@ if (walkNearbyEl) {
   walkNearbyEl.addEventListener('click', (e) => {
     e.stopPropagation();
     if (walkNearbyRef && walkNearbyRef.filter) {
-      const list = walkNearbyRef.filter();
-      openDrawer(walkNearbyRef.title, list, `共 ${list.length} 张实拍照片，点击可放大`);
+      openDrawerAsync(walkNearbyRef.title, walkNearbyRef.filter);
     }
   });
 }
@@ -10186,10 +10461,11 @@ const SEED_DANMU = [
 ];
 const USER_DANMU_KEY = 'yanwai-user-danmu-v1';
 let userDanmu = [];
-try {
-  const rawU = JSON.parse(localStorage.getItem(USER_DANMU_KEY) || '[]').filter((x) => typeof x === 'string' && x.trim());
+{
+  const rawArr = safeGetJSON(USER_DANMU_KEY, []);
+  const rawU = Array.isArray(rawArr) ? rawArr.filter((x) => typeof x === 'string' && x.trim()) : [];
   userDanmu = [...new Set(rawU)];
-} catch {}
+}
 let danmuEnabled = true, danmuQueueIdx = 0, userDanmuIdx = 0, danmuTick = 0, danmuLane = 0;
 const danmuLayer = $('#danmuLayer');
 // 仅占画布最顶上 2 排 + 最下面 2 排，中间大片 3D 校园视野完全留白不挡视线！
@@ -10264,11 +10540,11 @@ function syncDanmuUI() {
 }
 function setDanmuEnabled(on, persist = true) {
   danmuEnabled = Boolean(on);
-  if (persist) { try { localStorage.setItem('yanwai-danmu', danmuEnabled ? '1' : '0'); } catch {} }
+  if (persist) { safeSet('yanwai-danmu', danmuEnabled ? '1' : '0'); }
   syncDanmuUI();
 }
 {
-  const savedDm = localStorage.getItem('yanwai-danmu');
+  const savedDm = safeGet('yanwai-danmu', null);
   if (savedDm === '0') danmuEnabled = false;
   syncDanmuUI();
 }
@@ -10280,15 +10556,15 @@ if ($('#danmuTopToggle')) {
 {
   const nInp = $('#danmuNick');
   if (nInp) {
-    const savedN = localStorage.getItem('yanwai-nick') || '';
+    const savedN = safeGet('yanwai-nick', '') || '';
     if (savedN) nInp.value = savedN;
-    nInp.addEventListener('change', () => localStorage.setItem('yanwai-nick', nInp.value.trim().slice(0, 8)));
+    nInp.addEventListener('change', () => safeSet('yanwai-nick', nInp.value.trim().slice(0, 8)));
   }
   const gInp = $('#danmuGrade');
   if (gInp) {
-    const savedG = localStorage.getItem('yanwai-grade') || '';
+    const savedG = safeGet('yanwai-grade', '') || '';
     if (savedG) gInp.value = savedG;
-    gInp.addEventListener('change', () => localStorage.setItem('yanwai-grade', gInp.value.trim().slice(0, 10)));
+    gInp.addEventListener('change', () => safeSet('yanwai-grade', gInp.value.trim().slice(0, 10)));
   }
 }
 
@@ -10310,8 +10586,8 @@ $('#danmuForm').addEventListener('submit', (e) => {
     alert('内容包含不适宜词汇，请文明留言，给母校留下一段温暖的记忆吧。');
     return;
   }
-  localStorage.setItem('yanwai-nick', nick);
-  if (g) localStorage.setItem('yanwai-grade', g);
+  safeSet('yanwai-nick', nick);
+  if (g) safeSet('yanwai-grade', g);
   const label = g ? `${g} · ${nick}` : nick;
   const fullTxt = `【${label}】${txt}`;
   if (!danmuEnabled) {
@@ -10321,7 +10597,7 @@ $('#danmuForm').addEventListener('submit', (e) => {
   }
   userDanmu = [fullTxt, ...userDanmu.filter((x) => x !== fullTxt)];
   if (userDanmu.length > 40) userDanmu = userDanmu.slice(0, 40);
-  try { localStorage.setItem(USER_DANMU_KEY, JSON.stringify(userDanmu)); } catch {}
+  safeSetJSON(USER_DANMU_KEY, userDanmu);
   spawnDanmu(fullTxt, true, simMin >= 1140, true);
   inp.value = '';
 });
@@ -10444,7 +10720,7 @@ canvas.addEventListener('pointerup', (e) => {
     const bHits = raycaster.intersectObjects(active, false);
     if (bHits.length && bHits[0].distance < 22 && bHits[0].point.y > 2.8) {
       const { drawerTitle, drawerFilter } = bHits[0].object.userData;
-      if (drawerFilter) { const list = drawerFilter(); openDrawer(drawerTitle, list, `共 ${list.length} 张实拍照片，点击可放大`); return; }
+      if (drawerFilter) { openDrawerAsync(drawerTitle, drawerFilter); return; }
     }
     if (raycaster.ray.intersectPlane(walkGroundPlane, _hitW)) {
       campus.updateMatrixWorld(true);
@@ -10478,7 +10754,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!hits.length) return;
   if (tourOn) setTour(false, true);
   const { drawerTitle, drawerFilter } = hits[0].object.userData;
-  if (drawerFilter) { const list = drawerFilter(); openDrawer(drawerTitle, list, `共 ${list.length} 张实拍照片，点击可放大`); }
+  if (drawerFilter) { openDrawerAsync(drawerTitle, drawerFilter); }
 });
 
 // 细引线微标：按缩放距离分级显隐 + 零重叠碰撞避让！
@@ -10827,7 +11103,9 @@ function animate(now) {
   }
   _loopRunning = true;
   _rafId = requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+  const rawDt = (now - lastNow) / 1000;
+  const dt = Math.min(0.05, Math.max(0, rawDt)); lastNow = now;
+  stepDynamicQuality(rawDt, now, false);
   if (interiorCtrl && interiorCtrl.isActive()) {
     interiorCtrl.update(dt, { walkKeys, walkJoy });
     const interiorId = interiorCtrl.activeId;
@@ -12236,12 +12514,16 @@ function animate(now) {
       nr.ring.scale.set(s, s, 1);
     }
   }
-  // 全校行走师生实时迈腿摆臂动画（避让坐姿/躺姿/挥拍/跳绳等自定义姿势角色，停步平滑归位！）
+  // 全校行走师生实时迈腿摆臂动画（自动画质降档时阶梯降低远处人群更新频次，避让自定义姿势角色！）
   _invCampus.copy(campus.matrixWorld).invert();
   _camLocalP.copy(camera.position).applyMatrix4(_invCampus);
+  const farSkip = Math.max(1, dynamicQuality.farPeopleSkip || 1);
+  const farDistSq = (dynamicQuality.tier >= 2 ? 24 : 28) ** 2;
+  const dqTick = dynamicQuality.frameCounter;
   for (let i = 0; i < walkingPeople.length; i++) {
     const w = walkingPeople[i];
     if (!w.g.visible || w.g.userData.customPose) continue;
+    if (farSkip > 1 && w.g.position.distanceToSquared(_camLocalP) > farDistSq && ((dqTick + i) % farSkip !== 0)) continue;
     const gx = w.g.position.x, gz = w.g.position.z;
     const ds = Math.hypot(gx - w.lastX, gz - w.lastZ);
     w.lastX = gx; w.lastZ = gz;
@@ -12547,12 +12829,12 @@ function animate(now) {
       );
     }
 
-    // 校园小卖部左手手提袋轻摆动画 + 昔日小卖部阿姨轻微迎客动作 + v58 冰棍回忆同桌动画 + v59 童年奇遇搭档更新
-    campusShop.update(dt, walkOn, walkAnim.phase, walkAnim.move);
-    shopPopsicle.update(dt, animMs * 0.001);
-    childhoodGuardians.update(animMs * 0.001);
-    childhoodEncounters.update(dt, animMs * 0.001);
-    window.__yanwaiHidePoolDangler = Boolean(childhoodEncounters.summerGatherActive);
+    // 校园小卖部左手手提袋轻摆动画 + 昔日小卖部阿姨轻微迎客动作 + v58 冰棍回忆同桌动画 + v59 童年奇遇搭档更新（按需载入空安全）
+    if (campusShop) campusShop.update(dt, walkOn, walkAnim.phase, walkAnim.move);
+    if (shopPopsicle) shopPopsicle.update(dt, animMs * 0.001);
+    if (childhoodGuardians) childhoodGuardians.update(animMs * 0.001);
+    if (childhoodEncounters) childhoodEncounters.update(dt, animMs * 0.001);
+    window.__yanwaiHidePoolDangler = Boolean(childhoodEncounters && childhoodEncounters.summerGatherActive);
     if (window.__yanwaiShopAunt && isOldEra) {
       const distAunt = Math.hypot(walkPos.x - (-30.6), walkPos.z - (-43.25));
       const wave = distAunt < 8.0 ? Math.sin(now * 0.0065) * 0.14 : Math.sin(now * 0.0022) * 0.03;
@@ -12564,7 +12846,7 @@ function animate(now) {
 
     // 漫步/跑酷相机：若处于「帮我也带一根」或「童年奇遇/童年暑假」合影态则切正面暖距镜头，否则常规第三/第一人称
     const cp = Math.cos(walkPitch);
-    const poseCam = shopPopsicle.getActiveCameraPose() || childhoodEncounters.getActiveCameraPose();
+    const poseCam = (shopPopsicle && shopPopsicle.getActiveCameraPose()) || (childhoodEncounters && childhoodEncounters.getActiveCameraPose());
     if (poseCam) {
       _walkEye.set(poseCam.cam.x, poseCam.cam.y, poseCam.cam.z).applyMatrix4(campus.matrixWorld);
       _walkLook.set(poseCam.tgt.x, poseCam.tgt.y, poseCam.tgt.z).applyMatrix4(campus.matrixWorld);
@@ -12687,8 +12969,8 @@ function animate(now) {
         if (d < bestD) { bestD = d; best = p; }
       }
       walkNearbyRef = best;
-      const digiCtx = childhoodEncounters.getNearbyContext(walkPos);
-      const photoOverlayActive = shopPopsicle.active || Boolean(childhoodEncounters.pairPhoto) || childhoodEncounters.summerModalActive;
+      const digiCtx = childhoodEncounters ? childhoodEncounters.getNearbyContext(walkPos) : { nearEncounter: null, nearSummerEgg: false };
+      const photoOverlayActive = Boolean((shopPopsicle && shopPopsicle.active) || (childhoodEncounters && (childhoodEncounters.pairPhoto || childhoodEncounters.summerModalActive)));
       const nb = $('#walkNearby'), nm = $('#walkNearbyName');
       if (nb && nm) {
         if (best && !photoOverlayActive) { nm.textContent = best.title; nb.hidden = false; }
@@ -12701,8 +12983,8 @@ function animate(now) {
         if (d < bestNpcD) { bestNpcD = d; bestNpc = npc; }
       }
       if (window.__setNearbyNpc) window.__setNearbyNpc(photoOverlayActive ? null : bestNpc, bestNpcD, now);
-      const shopCtx = campusShop.getNearbyContext(walkPos, isOldEra);
-      const gardenCtx = kinderGarden.getNearbyContext(walkPos, isOldEra);
+      const shopCtx = campusShop ? campusShop.getNearbyContext(walkPos, isOldEra) : { nearShop: false, loc: getShopLocationFast(isOldEra) };
+      const gardenCtx = kinderGarden ? kinderGarden.getNearbyContext(walkPos, isOldEra) : { nearGarden: false };
       const spPill = $('#walkShopPill'), spNm = $('#walkShopPillName');
       const intPill = $('#walkInteriorPill'), intNm = $('#walkInteriorPillName');
       const gPill = $('#walkGardenPill');
@@ -12727,7 +13009,7 @@ function animate(now) {
       }
       if (dgPill && dgNm) {
         if (window.__nearbyDigimonEnc && !photoOverlayActive) {
-          dgNm.textContent = `${window.__nearbyDigimonEnc.meta.kidName} & ${window.__nearbyDigimonEnc.meta.monName}`;
+          dgNm.textContent = `${window.__nearbyDigimonEnc.meta.crest}童年伙伴`;
           dgPill.hidden = false;
         } else {
           dgPill.hidden = true;
@@ -12821,22 +13103,22 @@ function animate(now) {
     }
     if (memoryMoments && memoryMoments.isActive()) memoryMoments.update(dt);
     if (memoryRoutes && memoryRoutes.isActive()) memoryRoutes.update(dt);
-    childhoodGuardians.update(animMs * 0.001);
-    childhoodEncounters.update(dt, animMs * 0.001);
-    window.__yanwaiHidePoolDangler = Boolean(childhoodEncounters.summerGatherActive);
-    kinderGarden.update(dt, animMs * 0.001);
+    if (childhoodGuardians) childhoodGuardians.update(animMs * 0.001);
+    if (childhoodEncounters) childhoodEncounters.update(dt, animMs * 0.001);
+    window.__yanwaiHidePoolDangler = Boolean(childhoodEncounters && childhoodEncounters.summerGatherActive);
+    if (kinderGarden) kinderGarden.update(dt, animMs * 0.001);
     controls.update();
   }
 
   if ($('#view-campus').classList.contains('active')) {
-    animeCameos.update(dt, animMs * 0.001);
-    // 阴影贴图按设备频率节流更新；暂停且场景/太阳稳定时仅在首次变化重绘，彻底杜绝静止 10 秒阴影闪烁
+    if (animeCameos) animeCameos.update(dt, animMs * 0.001);
+    // 阴影贴图按设备与动态画质频率节流更新；暂停且场景/太阳稳定时仅在首次变化重绘，彻底杜绝静止 10 秒阴影闪烁
     const sunKey = `${sunLight.position.x.toFixed(2)},${sunLight.position.y.toFixed(2)},${sunLight.position.z.toFixed(2)}|${sunLight.target.position.x.toFixed(2)},${sunLight.target.position.z.toFixed(2)}|${weatherMode}|${isOldEra}|${isGateArch}`;
     if (sunKey !== window.__lastShadowKey) {
       window.__lastShadowKey = sunKey;
       renderer.shadowMap.needsUpdate = true;
     } else if (!paused && renderer.shadowMap.enabled) {
-      shadowFrameTick = (shadowFrameTick + 1) % (IS_MOBILE ? 8 : 3);
+      shadowFrameTick = (shadowFrameTick + 1) % Math.max(1, dynamicQuality.shadowInterval || (IS_MOBILE ? 8 : 3));
       if (shadowFrameTick === 0) renderer.shadowMap.needsUpdate = true;
     }
     buildingLOD.update(dusk, teachGlow / 1.4);
@@ -13118,7 +13400,9 @@ async function ensureInteriorController() {
           }
           if (payload.interiorId === 'shop' && payload.shopPickedItem) {
             const picked = payload.shopPickedItem;
-            shopPopsicle.start(picked === 'greenice' ? 'yw_greenice' : 'yw_pudding');
+            ensureWalkExtrasAsync().then(() => {
+              if (shopPopsicle) shopPopsicle.start(picked === 'greenice' ? 'yw_greenice' : 'yw_pudding');
+            });
             showWalkToast(picked === 'greenice' ? '🍏 手里拿着绿舌头冰棍走出了小卖部！' : '🍦 手里拿着小布丁走出了小卖部！', 3200);
           }
         },
@@ -13584,19 +13868,28 @@ window.__yanwaiDebug = {
   triggerToast: (msg) => showWalkToast(msg, 5000),
   spawnPlane: (progress = 0.46, routeIdx = 0) => { planeSys.spawn(progress, routeIdx); },
   getWalkState: () => ({ jumpCount: walkJump.count, flip: walkJump.flip, holdSec: walkJoy.holdSec, sprintReady: walkJoy.sprintReady, sprintEnabled: walkJoy.sprintEnabled, speedFactor: walkJoy.sprintReady && walkJoy.sprintEnabled ? 2 : 1, runBlend: Number(walkAnim.run.toFixed(3)), walkOn, walkThirdPerson, mapOpen, mapAutoOpened, role: walkRoleId, metNpcs: metNpcs.size, x: Number(walkPos.x.toFixed(2)), z: Number(walkPos.z.toFixed(2)), yaw: Number(walkYaw.toFixed(2)), avatarYaw: Number(walkAvatarYaw.toFixed(2)), pitch: Number(walkPitch.toFixed(2)), orbit: Boolean(walkOrbit), hasTarget: Boolean(walkTarget), nearby: walkNearbyRef?.title || null, stamps: unlockedStamps.size }),
-  getShopState: () => campusShop.getDebugSnapshot(),
-  getShopNearby: () => campusShop.getNearbyContext(walkPos, isOldEra),
+  getShopState: () => (campusShop ? campusShop.getDebugSnapshot() : null),
+  getShopNearby: () => (campusShop ? campusShop.getNearbyContext(walkPos, isOldEra) : { nearShop: false, loc: getShopLocationFast(isOldEra) }),
   openShopPanel: (open = true, tab = null) => { if (window.__openShopPanel) window.__openShopPanel(open, tab); },
-  claimShopWelcome: () => campusShop.claimWelcomeBonus(),
-  buyShopItem: (id) => campusShop.buyItem(id),
-  useShopItem: (id) => campusShop.useOwnedItem(id),
-  toggleShopBag: () => campusShop.toggleCarryBag(),
-  resetShop: () => campusShop.resetShopState(),
+  claimShopWelcome: async () => { await ensureWalkExtrasAsync(); return campusShop ? campusShop.claimWelcomeBonus() : null; },
+  buyShopItem: async (id) => { await ensureWalkExtrasAsync(); return campusShop ? campusShop.buyItem(id) : null; },
+  useShopItem: async (id) => { await ensureWalkExtrasAsync(); return campusShop ? campusShop.useOwnedItem(id) : null; },
+  toggleShopBag: async () => { await ensureWalkExtrasAsync(); return campusShop ? campusShop.toggleCarryBag() : null; },
+  resetShop: () => (campusShop ? campusShop.resetShopState() : null),
   triggerFirstCoinTip: () => triggerFirstCoinShopTip(),
-  getGuardians: () => childhoodGuardians.getDebugSnapshot(),
-  getAnimeCameos: () => animeCameos.getSnapshot(),
-  focusAnimeCameo: (id, dist = 2.6, sideOffset = 0.35) => {
-    const a = animeCameos.actors.find((x) => x.def.id === id);
+  getLazyModuleStatus: () => ({
+    parkourLoaded: Boolean(parkourSys || parkourDataMod),
+    shopLoaded: Boolean(campusShop),
+    gardenLoaded: Boolean(kinderGarden),
+    popsicleLoaded: Boolean(shopPopsicle),
+    childhoodLoaded: Boolean(childhoodGuardians || childhoodEncounters || animeCameos),
+    childhoodEnabled: childhoodModeEnabled,
+  }),
+  getGuardians: () => (childhoodGuardians ? childhoodGuardians.getDebugSnapshot() : { enabled: childhoodModeEnabled, loaded: false }),
+  getAnimeCameos: () => (animeCameos ? animeCameos.getSnapshot() : { enabled: childhoodModeEnabled, loaded: false, count: 0, actors: [] }),
+  focusAnimeCameo: async (id, dist = 2.6, sideOffset = 0.35) => {
+    await ensureChildhoodModulesAsync();
+    const a = animeCameos ? animeCameos.actors.find((x) => x.def.id === id) : null;
     if (!a) return null;
     if (walkOn) setWalk(false);
     setTour(false, true);
@@ -13611,18 +13904,29 @@ window.__yanwaiDebug = {
     controls.update();
     return { id, name: a.def.name, pos: [p.x, p.y, p.z] };
   },
-  setChildhoodMode: (on) => {
-    const res = childhoodGuardians.setEnabled(on);
-    childhoodEncounters.setEnabled(res);
-    animeCameos.setEnabled(res);
+  setChildhoodMode: async (on) => {
+    childhoodModeEnabled = Boolean(on);
+    safeSet(CHILDHOOD_STORAGE_KEY, childhoodModeEnabled ? '1' : '0');
+    if (childhoodModeEnabled) {
+      const mods = await ensureChildhoodModulesAsync();
+      if (mods) {
+        mods.childhoodGuardians.setEnabled(true);
+        mods.childhoodEncounters.setEnabled(true);
+        mods.animeCameos.setEnabled(true);
+      }
+    } else {
+      if (childhoodGuardians) childhoodGuardians.setEnabled(false);
+      if (childhoodEncounters) childhoodEncounters.setEnabled(false);
+      if (animeCameos) animeCameos.setEnabled(false);
+    }
     const btn = $('#walkChildhoodToggleBtn');
     if (btn) {
-      btn.setAttribute('aria-pressed', String(res));
-      btn.textContent = res ? '✨ 童年奇遇：开' : '✨ 童年奇遇：关';
+      btn.setAttribute('aria-pressed', String(childhoodModeEnabled));
+      btn.textContent = childhoodModeEnabled ? '✨ 童年奇遇：开' : '✨ 童年奇遇：关';
     }
     const menuBtn = $('#walkDigimonMenuBtn');
-    if (menuBtn) menuBtn.hidden = !res;
-    return res;
+    if (menuBtn) menuBtn.hidden = !childhoodModeEnabled;
+    return childhoodModeEnabled;
   },
   setWalkPose: (x, z, yaw = Math.PI, pitch = -0.08) => {
     walkPos.set(x, 0, z);
@@ -13632,30 +13936,30 @@ window.__yanwaiDebug = {
     walkTarget = null;
     walkMarker.visible = false;
   },
-  getDigimonState: () => childhoodEncounters.getSnapshot(),
-  rollDigimon: (n = null) => childhoodEncounters.rollEncounters(n),
-  revealAllDigimon: () => childhoodEncounters.revealAllEncountersForDebug(),
-  startDigimonFollow: (pairId) => childhoodEncounters.startFollowing(pairId),
-  stopDigimonFollow: (silent = true) => childhoodEncounters.stopFollowing(silent),
-  startDigimonPhoto: (pairId) => childhoodEncounters.startPairPhoto(pairId),
-  captureDigimonPostcard: () => childhoodEncounters.capturePairPostcard(),
-  exitDigimonPhoto: (silent = true) => childhoodEncounters.exitPairPhoto(silent),
-  enterSummerEgg: (autoSwitch = true) => childhoodEncounters.enterSummerEgg(autoSwitch),
-  setSummerView: (mode) => childhoodEncounters.setSummerViewMode(mode),
-  captureSummerPostcard: () => childhoodEncounters.captureSummerPostcard(),
-  exitSummerEgg: (restore = true) => childhoodEncounters.exitSummerEgg(restore),
+  getDigimonState: () => (childhoodEncounters ? childhoodEncounters.getSnapshot() : { enabled: childhoodModeEnabled, loaded: false, activeEncounters: [], seenIds: [], seenCount: 0, totalPairs: 8 }),
+  rollDigimon: async (n = null) => { await ensureChildhoodModulesAsync(); return childhoodEncounters ? childhoodEncounters.rollEncounters(n) : []; },
+  revealAllDigimon: async () => { await ensureChildhoodModulesAsync(); return childhoodEncounters ? childhoodEncounters.revealAllEncountersForDebug() : []; },
+  startDigimonFollow: async (pairId) => { await ensureChildhoodModulesAsync(); return childhoodEncounters ? childhoodEncounters.startFollowing(pairId) : false; },
+  stopDigimonFollow: (silent = true) => (childhoodEncounters ? childhoodEncounters.stopFollowing(silent) : false),
+  startDigimonPhoto: async (pairId) => { await ensureChildhoodModulesAsync(); return childhoodEncounters ? childhoodEncounters.startPairPhoto(pairId) : false; },
+  captureDigimonPostcard: () => (childhoodEncounters ? childhoodEncounters.capturePairPostcard() : false),
+  exitDigimonPhoto: (silent = true) => (childhoodEncounters ? childhoodEncounters.exitPairPhoto(silent) : false),
+  enterSummerEgg: async (autoSwitch = true) => { await ensureChildhoodModulesAsync(); return childhoodEncounters ? childhoodEncounters.enterSummerEgg(autoSwitch) : false; },
+  setSummerView: (mode) => (childhoodEncounters ? childhoodEncounters.setSummerViewMode(mode) : false),
+  captureSummerPostcard: () => (childhoodEncounters ? childhoodEncounters.captureSummerPostcard() : false),
+  exitSummerEgg: (restore = true) => (childhoodEncounters ? childhoodEncounters.exitSummerEgg(restore) : false),
   openDigimonPanel: (open = true) => { if (window.__openDigimonPanel) window.__openDigimonPanel(open); },
-  getGardenState: () => kinderGarden.getSnapshot(),
-  waterGarden: (idx = 0) => kinderGarden.waterPot(idx),
-  setGardenCrop: (idx, cropId) => kinderGarden.setPotCrop(idx, cropId),
-  setGardenClass: (name) => kinderGarden.setClassName(name),
+  getGardenState: () => (kinderGarden ? kinderGarden.getSnapshot() : null),
+  waterGarden: async (idx = 0) => { await ensureWalkExtrasAsync(); return kinderGarden ? kinderGarden.waterPot(idx) : null; },
+  setGardenCrop: async (idx, cropId) => { await ensureWalkExtrasAsync(); return kinderGarden ? kinderGarden.setPotCrop(idx, cropId) : null; },
+  setGardenClass: async (name) => { await ensureWalkExtrasAsync(); return kinderGarden ? kinderGarden.setClassName(name) : null; },
   openGardenPanel: (open = true) => { if (window.__openGardenPanel) window.__openGardenPanel(open); },
-  startPopsicleMemory: (id = 'yw_pudding') => shopPopsicle.start(id),
-  posePopsicleMemory: () => shopPopsicle.poseSideBySide(),
-  swapPopsicleMemory: (id) => shopPopsicle.switchPopsicle(id),
-  takePopsiclePostcard: () => shopPopsicle.takeGroupPostcard(),
-  exitPopsicleMemory: (silent = true) => shopPopsicle.exit(silent),
-  getPopsicleState: () => shopPopsicle.getSnapshot(),
+  startPopsicleMemory: async (id = 'yw_pudding') => { await ensureWalkExtrasAsync(); return shopPopsicle ? shopPopsicle.start(id) : null; },
+  posePopsicleMemory: () => (shopPopsicle ? shopPopsicle.poseSideBySide() : null),
+  swapPopsicleMemory: (id) => (shopPopsicle ? shopPopsicle.switchPopsicle(id) : null),
+  takePopsiclePostcard: () => (shopPopsicle ? shopPopsicle.takeGroupPostcard() : null),
+  exitPopsicleMemory: (silent = true) => (shopPopsicle ? shopPopsicle.exit(silent) : null),
+  getPopsicleState: () => (shopPopsicle ? shopPopsicle.getSnapshot() : { active: false }),
   setCam: (x, y, z, tx, ty, tz, fov = null) => {
     if (walkOn) setWalk(false);
     setTour(false, true);
@@ -13677,6 +13981,37 @@ window.__yanwaiDebug = {
   },
   setQuality: (mode) => applyQualityPreset(mode),
   getQuality: () => qualityMode,
+  getRendererCount: () => window.__yanwaiRendererCount || 0,
+  getQualityState: () => ({
+    mode: qualityMode,
+    locked: dynamicQuality.locked,
+    tier: dynamicQuality.tier,
+    emaFps: Number(dynamicQuality.emaFps.toFixed(1)),
+    farPeopleSkip: dynamicQuality.farPeopleSkip,
+    reflInterval: dynamicQuality.reflInterval,
+    shadowInterval: dynamicQuality.shadowInterval,
+    pixelRatio: Number(renderer.getPixelRatio().toFixed(3)),
+    shadowEnabled: Boolean(renderer.shadowMap.enabled),
+    useLiveRefl: waterReflectMats[0]?.uniforms?.uUseRefl?.value ?? 0,
+  }),
+  simulateFpsForTest: (fps = 18, frames = 40) => {
+    const dtSimFps = 1 / Math.max(5, Math.min(120, Number(fps) || 30));
+    let fakeNow = performance.now() + 5000;
+    for (let i = 0; i < Math.max(1, Number(frames) || 1); i++) {
+      fakeNow += dtSimFps * 1000;
+      stepDynamicQuality(dtSimFps, fakeNow, true);
+    }
+    return {
+      mode: qualityMode,
+      locked: dynamicQuality.locked,
+      tier: dynamicQuality.tier,
+      emaFps: Number(dynamicQuality.emaFps.toFixed(1)),
+      farPeopleSkip: dynamicQuality.farPeopleSkip,
+      reflInterval: dynamicQuality.reflInterval,
+      pixelRatio: Number(renderer.getPixelRatio().toFixed(3)),
+      useLiveRefl: waterReflectMats[0]?.uniforms?.uUseRefl?.value ?? 0,
+    };
+  },
   getLightingState: () => {
     const shadowDir = new THREE.Vector3().subVectors(sunLight.position, sunLight.target.position).normalize();
     const skyDir = skyUniforms.uSunDir.value.clone().normalize();
@@ -14378,6 +14713,7 @@ window.__yanwaiDebug = {
 
   async function renderPostcard() {
     const seq = ++renderSeq;
+    try { await ensureWenKaiFont(); } catch (_) {}
     if (document.fonts && document.fonts.ready) {
       try { await document.fonts.ready; } catch (_) {}
     }
@@ -14590,7 +14926,8 @@ window.__yanwaiDebug = {
 
   function openCardModal(defaultTo3d = false, opts = null) {
     if (!modal) return;
-    const savedG = localStorage.getItem('yanwai-grade');
+    ensureWenKaiFont().catch(() => {});
+    const savedG = safeGet('yanwai-grade', null);
     if (savedG && gradeInp && (!gradeInp.value || gradeInp.value === '盐外校友')) gradeInp.value = savedG;
     const dualChip = $('#cardDualChip');
     if (opts && opts.mode === 'dual' && opts.topUrl && opts.bottomUrl) {
@@ -14634,14 +14971,14 @@ window.__yanwaiDebug = {
   document.querySelectorAll('#cardSceneChips button').forEach((b) => b.addEventListener('click', () => setSceneChip(b.dataset.scene)));
   document.querySelectorAll('#cardGradePresets button').forEach((b) => b.addEventListener('click', () => {
     if (gradeInp) gradeInp.value = b.dataset.val;
-    localStorage.setItem('yanwai-grade', b.dataset.val);
+    safeSet('yanwai-grade', b.dataset.val);
     renderPostcard();
   }));
   document.querySelectorAll('#cardQuotePresets button').forEach((b) => b.addEventListener('click', () => {
     if (quoteInp) quoteInp.value = b.dataset.val;
     renderPostcard();
   }));
-  if (gradeInp) gradeInp.addEventListener('input', () => { localStorage.setItem('yanwai-grade', gradeInp.value.trim().slice(0, 14)); renderPostcard(); });
+  if (gradeInp) gradeInp.addEventListener('input', () => { safeSet('yanwai-grade', gradeInp.value.trim().slice(0, 14)); renderPostcard(); });
   if (quoteInp) quoteInp.addEventListener('input', renderPostcard);
 
   if (dlBtn) {

@@ -13,7 +13,8 @@ import {
   CARD_TEMPLATES,
   CARD_SIZES,
   renderPersonalMemoryCard,
-} from './yearbook-card.js?v=83';
+} from './yearbook-card.js?v=93';
+import { ensureWenKaiFont } from './font-loader.js?v=93';
 
 const STORAGE_KEY = 'yanwai_schoolbook_profile_v1';
 
@@ -271,6 +272,7 @@ export function createPersonalYearbookController(deps) {
 
   /* ---------- 2. 渲染个人专属校园回忆册视图 #view-schoolbook ---------- */
   function openSchoolbook(profile, opts = {}) {
+    ensureWenKaiFont().catch(() => {});
     bindSelectorUI();
     const photos = getPhotos();
     const data = buildPersonalYearbookData(photos, profile);

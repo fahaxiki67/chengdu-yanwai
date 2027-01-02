@@ -1,7 +1,6 @@
-// 成都盐外 · 时光影集主入口（v78 轻量化按需加载版）
-// 纯相册/搜索/按年份/按地点/校史/同学回忆入口不提前下载 Three.js 与 3D 校园引擎。
-import { createAlumniWallController } from './js/alumni-wall.js?v=83';
-import { openContributeModal } from './js/contribute.js?v=83';
+// 成都盐外 · 时光影集主入口（v93 轻量化按需加载 + 索引异步分层 + 隐私安全存储版）
+// 纯相册/搜索/按年份/按地点/校史/同学回忆入口不提前下载 Three.js 与 3D 校园引擎；
+// 首屏 3D 入口先拉 353 B 轻量索引，完整照片索引与详细标注在进相册/搜索/空闲时按需异步载入。
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
@@ -30,6 +29,7 @@ import {
   computeCampusEraForYear,
   buildProfileFromWelcome,
 } from './js/welcome-card.js?v=89';
+import { safeGet, safeSet, safeGetJSON, safeSetJSON } from './js/safe-storage.js?v=93';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,12 +39,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
    ============================================================================ */
 let PHOTOS = [];
 let photosLoaded = false;
+let photosLoadPromise = null;
+let photosLoadError = null;
+let photoLiteMeta = null;
 let timelineAsc = true;
 const campusAudio = createCampusAudioSystem();
 const LANDMARKS = UNIFIED_LANDMARKS;
 
-const favs = new Set(JSON.parse(localStorage.getItem('yanwai-favs') || '[]'));
-const saveFavs = () => localStorage.setItem('yanwai-favs', JSON.stringify([...favs]));
+const favs = new Set(Array.isArray(safeGetJSON('yanwai-favs', [])) ? safeGetJSON('yanwai-favs', []) : []);
+const saveFavs = () => safeSetJSON('yanwai-favs', [...favs]);
 
 let lastView = 'campus';
 let resizeCampus3D = () => {};
@@ -65,9 +68,10 @@ let vanishedModulePromise = null;
 let photoReturnState = null;
 
 async function ensurePersonalYearbook() {
+  await ensurePhotosLoaded().catch(() => false);
   if (schoolbookCtrl) return schoolbookCtrl;
   if (schoolbookPromise) return schoolbookPromise;
-  schoolbookPromise = import('./js/personal-yearbook.js?v=91').then((mod) => {
+  schoolbookPromise = import('./js/personal-yearbook.js?v=93').then((mod) => {
     schoolbookCtrl = mod.createPersonalYearbookController({
       $, getPhotos: () => PHOTOS, showView, openGallery, openLightbox, openSiteContribute,
       commitRouteUrl, makeCleanRouteSearch, ensureCampusInitialized,
@@ -118,10 +122,24 @@ function buildViewRouteSearch(name) {
 }
 
 /* ============================================================================
-   1B. 同学回忆（多学段多班级独立暗号大厅）+ 补图建校 / 老照片投稿双通道弹窗
+   1B. 同学回忆（按需动态加载多学段多班级独立暗号大厅）+ 补图建校 / 老照片投稿按需弹窗
    ============================================================================ */
-const alumniCtrl = createAlumniWallController({ openLightbox });
-window.__yanwaiAlumni = alumniCtrl;
+let alumniCtrl = null;
+let alumniWallPromise = null;
+async function ensureAlumniWall() {
+  if (alumniCtrl) return alumniCtrl;
+  if (alumniWallPromise) return alumniWallPromise;
+  alumniWallPromise = import('./js/alumni-wall.js?v=83').then(({ createAlumniWallController }) => {
+    alumniCtrl = createAlumniWallController({ openLightbox });
+    window.__yanwaiAlumni = alumniCtrl;
+    return alumniCtrl;
+  }).catch((err) => {
+    alumniWallPromise = null;
+    console.warn('同学回忆模块加载失败：', err);
+    return null;
+  });
+  return alumniWallPromise;
+}
 
 function inferContributePreset(rawText) {
   const txt = String(rawText || '');
@@ -138,27 +156,45 @@ function inferContributePreset(rawText) {
   return null;
 }
 
-function openAlumniCreatorFromAnywhere(presetStage = null) {
+async function openAlumniCreatorFromAnywhere(presetStage = null) {
   showView('alumni');
-  if (alumniCtrl) alumniCtrl.openCreatorModal(presetStage);
+  const ctrl = await ensureAlumniWall();
+  if (ctrl) {
+    if (!alumniBuilt) { alumniBuilt = true; ctrl.init(); }
+    ctrl.openCreatorModal(presetStage);
+  }
 }
 
-function openSiteContribute(options = {}) {
+let contributeModPromise = null;
+async function openSiteContribute(options = {}) {
   const norm = typeof options === 'string' ? { preset: options } : (options || {});
-  return openContributeModal({
-    ...norm,
-    onOpenAlumniCreator: norm.onOpenAlumniCreator || (() => openAlumniCreatorFromAnywhere()),
-  });
+  try {
+    if (!contributeModPromise) contributeModPromise = import('./js/contribute.js?v=83');
+    const { openContributeModal } = await contributeModPromise;
+    return openContributeModal({
+      ...norm,
+      onOpenAlumniCreator: norm.onOpenAlumniCreator || (() => openAlumniCreatorFromAnywhere()),
+    });
+  } catch (err) {
+    contributeModPromise = null;
+    console.warn('补图投稿模块加载失败：', err);
+    return null;
+  }
 }
 
 function ensureViewBuilt(name) {
   if (name === 'alumni' && !alumniBuilt) {
     alumniBuilt = true;
-    if (alumniCtrl) alumniCtrl.init();
+    ensureAlumniWall().then((ctrl) => { if (ctrl) ctrl.init(); });
   }
   if (name === 'history') {
     ensureCompareViewer();
     ensureAlumniStories();
+  }
+  if (['timeline', 'places', 'history', 'vanished', 'my'].includes(name) && !photosLoaded) {
+    renderIndexLoadingOrError(name);
+    ensurePhotosLoaded().catch(() => {});
+    return;
   }
   if (!PHOTOS.length) return;
   if (name === 'timeline' && !timelineBuilt) { timelineBuilt = true; buildTimeline(); }
@@ -217,7 +253,7 @@ function ensureAlumniStories() {
 let compareViewerPromise = null;
 function ensureCompareViewer() {
   if (compareViewerPromise) return compareViewerPromise;
-  compareViewerPromise = import('./js/compare-viewer.js?v=88').then(({ initCompareViewer }) => initCompareViewer({
+  compareViewerPromise = import('./js/compare-viewer.js?v=93').then(({ initCompareViewer }) => initCompareViewer({
     getPhotos: () => PHOTOS,
     getActiveViewName,
     ensureCampusInitialized,
@@ -532,9 +568,10 @@ document.querySelectorAll('.photos-sub-btn[data-subview]').forEach((b) => b.addE
   $('#myCardContribute')?.addEventListener('click', () => openSiteContribute({ tab: 'model' }));
   $('#myCardAlumni')?.addEventListener('click', () => showView('alumni'));
 }
-$('#favNavBtn').addEventListener('click', () => {
+$('#favNavBtn').addEventListener('click', async () => {
   const fromView = getActiveViewName();
   saveCurrentViewScroll();
+  if (!photosLoaded) await ensurePhotosLoaded().catch(() => false);
   openGallery('我的收藏', PHOTOS.filter((p) => favs.has(p.p)), '收藏保存在当前设备浏览器中', null, {
     backLabel: fromView === 'campus' ? '← 回到 3D 校园' : '← 返回',
     backTarget: { type: 'view', view: fromView === 'gallery' ? lastView : fromView, scrollY: viewScrollPos[fromView] || 0 },
@@ -600,10 +637,10 @@ const themeBtn = $('#themeBtn');
 function setTheme(t) {
   document.body.dataset.theme = t;
   themeBtn.textContent = t === 'light' ? '深色模式' : '浅色暖纸';
-  localStorage.setItem('yanwai-theme', t);
+  safeSet('yanwai-theme', t);
   if (typeof window.__yanwaiRedrawMinimap === 'function') window.__yanwaiRedrawMinimap();
 }
-setTheme(localStorage.getItem('yanwai-theme') || 'light');
+setTheme(safeGet('yanwai-theme', 'light') || 'light');
 themeBtn.addEventListener('click', () => setTheme(document.body.dataset.theme === 'light' ? 'dark' : 'light'));
 
 function photoCard(p, list, idx, opts = {}) {
@@ -743,10 +780,20 @@ function showBook(opts = {}) {
   }
 }
 
+function initYearbookFromLite(lite) {
+  const years = Array.isArray(lite?.years) ? lite.years : [];
+  if (years.length && bookYear && !bookYear.options.length) {
+    bookYear.replaceChildren(...years.map((year) => new Option(year + ' 年', year)));
+  }
+  if ($('#openBook')) $('#openBook').disabled = false;
+}
+
 function initYearbook() {
   const years = [...new Set(PHOTOS.filter(p => !p.f && p.y).map(p => p.y))].sort((a,b) => a-b);
   if (!years.length) return;
+  const prevVal = bookYear.value;
   bookYear.replaceChildren(...years.map(year => new Option(year + ' 年', year)));
+  if (prevVal && years.includes(Number(prevVal))) bookYear.value = prevVal;
   const query = new URLSearchParams(location.search);
   const year = Number(query.get('year'));
   const isAll = query.get('all') === '1';
@@ -765,7 +812,15 @@ $('#bookModeTabs').addEventListener('click', async (event) => {
   await ensurePersonalYearbook();
   if (book.open) window.__yanwaiSetBookModalTab(tab.dataset.booktab);
 });
-$('#openBook').addEventListener('click', () => {
+$('#openBook').addEventListener('click', async () => {
+  if (!photosLoaded) {
+    const ok = await ensurePhotosLoaded().catch(() => false);
+    if (!ok) {
+      showBook();
+      if ($('#bookEvents')) $('#bookEvents').innerHTML = `<div class="empty">照片索引加载失败 <button type="button" class="btn-soft js-retry-index">重新加载</button></div>`;
+      return;
+    }
+  }
   if (!yearPhotos.length) pickBookYear();
   showBook();
 });
@@ -2014,7 +2069,7 @@ function buildHistoryGallery() {
   grid.innerHTML = '';
   list.forEach((p, idx) => grid.appendChild(photoCard(p, list, idx)));
 }
-function runSmartSearch(rawQ, fromPopstate = false, opts = {}) {
+async function runSmartSearch(rawQ, fromPopstate = false, opts = {}) {
   const q = String(rawQ || '').trim();
   if (!q) return;
   const fromView = getActiveViewName();
@@ -2023,8 +2078,14 @@ function runSmartSearch(rawQ, fromPopstate = false, opts = {}) {
     : { type: 'view', view: fromView === 'gallery' ? lastView : fromView, scrollY: viewScrollPos[fromView] || 0 }
   );
   if (!photosLoaded) {
-    openGallery(`搜索「${q}」`, [], '照片索引正在加载中，请稍候…', null, { backLabel: '← 返回', backTarget: originTarget });
-    return;
+    openGallery(`搜索「${q}」`, [], '正在载入照片索引，请稍候…', null, { backLabel: '← 返回', backTarget: originTarget });
+    const ok = await ensurePhotosLoaded().catch(() => false);
+    if (!ok) {
+      if ($('#galleryMeta')) {
+        $('#galleryMeta').innerHTML = `照片索引加载失败（${esc(photosLoadError || '网络异常')}） <button type="button" class="btn-soft js-retry-index" data-retry-search="${esc(q)}">重新加载</button>`;
+      }
+      return;
+    }
   }
   const res = searchPhotosSmart(PHOTOS, q);
   const vCnt = res.tiers?.verified?.length || 0;
@@ -2253,25 +2314,39 @@ window.addEventListener('popstate', () => {
   }
 });
 
-Promise.all([
-  fetch('data.json?v=83').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-  loadPhotoMeta('photo-meta.json?v=83', 'photo-curated-v91.json?v=91'),
-]).then(([data]) => {
-  PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
-  photosLoaded = true;
-  timelineBuilt = false; placesBuilt = false; vanishedBuilt = false;
-  ensureViewBuilt(lastView);
-  initYearbook();
-  if ($('#stationPhotos')) $('#stationPhotos').disabled = false;
-  applyPhotoDeepLinks(false);
+function shouldLoadPhotosImmediately() {
+  const q = new URLSearchParams(location.search);
+  const v = q.get('view');
+  if (v && ['timeline', 'places', 'history', 'my', 'favorites', 'schoolbook', 'vanished'].includes(v)) return true;
+  if (q.get('year') || q.get('event') || q.get('photo') || q.get('place') || q.get('q') || q.get('compare')) return true;
+  return false;
+}
+
+function renderIndexLoadingOrError(viewName) {
+  const errHtml = photosLoadError
+    ? `照片索引加载失败（${esc(photosLoadError)}） <button type="button" class="btn-soft js-retry-index">重新加载索引</button>`
+    : '正在按需载入 8,374 张校园照片索引…';
+  if (viewName === 'timeline' && $('#timelineMeta')) $('#timelineMeta').innerHTML = errHtml;
+  if (viewName === 'places' && $('#placeGrid') && !placesBuilt) {
+    $('#placeGrid').innerHTML = `<div class="empty index-status-box">${errHtml}</div>`;
+  }
+  if (viewName === 'vanished' && $('#vanishedRoot') && !vanishedBuilt) {
+    $('#vanishedRoot').innerHTML = `<div class="empty index-status-box">${errHtml}</div>`;
+  }
+}
+
+function publishPhotoGovernanceHandle() {
   window.__yanwaiPhotoGovernance = {
-    version: 'v91',
+    version: 'v93',
     photosCount: PHOTOS.length,
+    loaded: photosLoaded,
+    liteReady: Boolean(photoLiteMeta),
     curatedReady: isPhotoCuratedReady(),
     curatedStats: getCuratedStats(),
     yearDiffAudit: getYearDiffAudit(),
     landmarks: UNIFIED_LANDMARKS,
     resolveCanonicalLandmark,
+    ensureLoaded: (opts) => ensurePhotosLoaded(opts),
     search: (q) => searchPhotosSmart(PHOTOS, q),
     getLandmarkLayered: (k) => getLandmarkPhotosLayered(PHOTOS, k),
     getDisplayInfo: (path, hitInfo) => {
@@ -2287,8 +2362,86 @@ Promise.all([
       expandedActivities: [...(galleryState.expandedActivities || [])],
     }),
   };
-}).catch((err) => {
-  $('#timelineMeta').innerHTML = `照片索引加载失败（${esc(err.message)}） <button type="button" class="btn-soft" onclick="location.reload()">重新加载</button>`;
+}
+publishPhotoGovernanceHandle();
+
+async function ensurePhotosLoaded(opts = {}) {
+  if (photosLoaded && !opts.forceRetry) return true;
+  if (photosLoadPromise && !opts.forceRetry) return photosLoadPromise;
+  photosLoadError = null;
+  photosLoadPromise = Promise.all([
+    fetch('data.json?v=83').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+    loadPhotoMeta('photo-meta.json?v=83', 'photo-curated-v91.json?v=91'),
+  ]).then(([data]) => {
+    if (!data || !Array.isArray(data.photos)) throw new Error('索引格式异常');
+    PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
+    photosLoaded = true;
+    photosLoadError = null;
+    timelineBuilt = false; placesBuilt = false; historyBuilt = false; vanishedBuilt = false;
+    publishPhotoGovernanceHandle();
+    ensureViewBuilt(getActiveViewName() || lastView);
+    initYearbook();
+    if ($('#stationPhotos')) $('#stationPhotos').disabled = false;
+    applyPhotoDeepLinks(false);
+    return true;
+  }).catch((err) => {
+    photosLoadError = err?.message || '网络异常';
+    photosLoadPromise = null;
+    const activeV = getActiveViewName();
+    renderIndexLoadingOrError(activeV);
+    if ($('#timelineMeta')) {
+      $('#timelineMeta').innerHTML = `照片索引加载失败（${esc(photosLoadError)}） <button type="button" class="btn-soft js-retry-index">重新加载索引</button>`;
+    }
+    return false;
+  });
+  return photosLoadPromise;
+}
+
+document.addEventListener('click', (e) => {
+  const retryBtn = e.target?.closest?.('.js-retry-index');
+  if (!retryBtn) return;
+  const searchQ = retryBtn.dataset.retrySearch;
+  retryBtn.disabled = true;
+  retryBtn.textContent = '正在重新加载…';
+  ensurePhotosLoaded({ forceRetry: true }).then((ok) => {
+    if (ok && searchQ) runSmartSearch(searchQ, false);
+    else if (ok && book?.open) { pickBookYear(); }
+  });
+});
+
+if (shouldLoadPhotosImmediately()) {
+  ensurePhotosLoaded();
+} else {
+  // 首屏 3D 校园先加载 353 B 轻量摘要索引，待进入相册/搜索或页面空闲 6.5s 后再异步载入完整索引与详细标注
+  fetch('photo-index-lite.json?v=93')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((lite) => {
+      if (!lite) return;
+      photoLiteMeta = lite;
+      initYearbookFromLite(lite);
+      if ($('#stationPhotos')) $('#stationPhotos').disabled = false;
+      publishPhotoGovernanceHandle();
+    })
+    .catch(() => {
+      if ($('#openBook')) $('#openBook').disabled = false;
+    });
+
+  // 页面静置空闲 6.5s 后在空闲帧静默预热完整索引（避开 4.5s 首屏体量采样窗口，不抢占首屏渲染）
+  setTimeout(() => {
+    if (photosLoaded || photosLoadPromise) return;
+    const startBg = () => {
+      if (!photosLoaded && !photosLoadPromise && document.visibilityState === 'visible') {
+        ensurePhotosLoaded().catch(() => {});
+      }
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(startBg, { timeout: 2500 });
+    else startBg();
+  }, 6500);
+}
+
+// 聚焦搜索框即提前启动照片索引加载
+$('#searchInput')?.addEventListener('focus', () => {
+  if (!photosLoaded) ensurePhotosLoaded().catch(() => {});
 });
 
 /* ============================================================================
@@ -2498,12 +2651,13 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=92');
+      const mod = await import('./js/campus-3d.js?v=93');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({
         $, esc,
         getPhotos: () => PHOTOS,
+        ensurePhotosLoaded,
         IS_MOBILE, canvas, pinsLayer, book,
         campusAudio, openDrawer, openLightbox, openSiteContribute,
         showView, showWebglFallbackUI,

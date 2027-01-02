@@ -13,9 +13,8 @@
 <meta property="og:image" content="https://fahaxiki67.github.io/chengdu-yanwai/og-cover.jpg">
 <meta property="og:url" content="https://fahaxiki67.github.io/chengdu-yanwai/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=83" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="fonts/yanwai-wenkai.woff?v=83" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=92">
+<link rel="preload" href="fonts/yanwai-serif-sb.woff?v=93" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=93">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -241,7 +240,7 @@
           <div id="walkMoreMenu" class="walk-more-menu" hidden>
             <button id="walkParkourToggleBtn" type="button" class="walk-menu-item walk-pk-toggle" aria-pressed="false" title="默认慢慢逛；开启后完整恢复金币、奇趣块、2× 自动快走与 18 件盐外图鉴（原进度保留）">🪙 跑酷彩蛋：关</button>
             <button id="walkChildhoodToggleBtn" type="button" class="walk-menu-item" aria-pressed="true" title="独立童年奇遇开关：关闭后恢复 100% 写实校园（隐藏小卖部门卫、校园偶遇搭档与童年暑假彩蛋）">✨ 童年奇遇：开</button>
-            <button id="walkDigimonMenuBtn" type="button" class="walk-menu-item" title="查看校园里偶遇的八位被选召的孩子与数码宝贝伙伴图鉴，以及隐藏彩蛋线索">🌟 奇遇图鉴 0/8</button>
+            <button id="walkDigimonMenuBtn" type="button" class="walk-menu-item" title="查看校园里偶遇的八组童年奇遇伙伴图鉴，以及隐藏彩蛋线索">🌟 奇遇图鉴 0/8</button>
             <button id="walkShopMenuBtn" type="button" class="walk-menu-item" title="打开校园小卖部菜单，用跑酷金币买零食饮品，或体验「帮我也带一根」回忆合影">🏪 校园小卖部</button>
             <button id="walkInteriorMenuBtn" type="button" class="walk-menu-item" title="走进老教室、学生寝室、老食堂、校园小卖部与音乐厅三维室内">🚪 走进建筑室内</button>
             <button id="walkGardenMenuBtn" type="button" class="walk-menu-item" title="去昔日美乐幼儿园后院看看「我们班那一盆」班级小菜园">🌱 美乐小菜园</button>
@@ -332,7 +331,7 @@
               <strong>✨ 童年奇遇图鉴（<span id="digimonSeenCount">0</span>/8）</strong>
               <button id="walkDigimonClose" type="button" class="walk-panel-x" aria-label="关闭童年奇遇图鉴">✕</button>
             </div>
-            <p class="walk-panel-note">每次漫步都会在校园里随机偶遇 1～3 组被选召的孩子和数码宝贝，走近可聊天、短同行逛校园或拍合影明信片。</p>
+            <p class="walk-panel-note">每次漫步都会在校园里随机偶遇 1～3 组童年老朋友，走近可聊天、短同行逛校园或拍合影明信片。</p>
             <div id="digimonActiveBox" class="digimon-active-box"></div>
             <div class="digimon-egg-card">
               <div class="digimon-egg-head">
@@ -435,7 +434,7 @@
             <div class="walk-npc-head">
               <div class="walk-npc-title-wrap">
                 <span id="digimonModalBadge" class="walk-npc-badge digimon-badge">勇气搭档</span>
-                <strong id="digimonModalTitle">八神太一 & 亚古兽</strong>
+                <strong id="digimonModalTitle">勇气伙伴</strong>
               </div>
               <button id="digimonModalClose" type="button" class="walk-panel-x" aria-label="收起搭档对话">✕</button>
             </div>
@@ -478,7 +477,7 @@
         <!-- v59 童年奇遇：短同行轻条 & 单组合影 / 「童年的某个暑假」老泳池毕业照贴底控制条 -->
         <section id="digimonFollowBar" class="moment-bar digimon-follow-bar" hidden aria-label="搭档短同行控制条">
           <div class="moment-bar-head">
-            <strong id="digimonFollowTitle">🚶 正和八神太一 & 亚古兽同行</strong>
+            <strong id="digimonFollowTitle">🚶 正和童年伙伴同行</strong>
             <span>慢慢走，他们会跟在你身后逛盐外～</span>
           </div>
           <div class="moment-bar-acts">
@@ -1341,7 +1340,7 @@
         <button id="sheetAutoFadeBtn" type="button" class="sheet-chip active">漫游控件淡出：开</button>
         <button id="sheetReducedMotionBtn" type="button" class="sheet-chip">减弱动态：关</button>
         <button id="sheetQualityBtn" type="button" class="sheet-chip">画质：自动</button>
-        <button id="sheetChildhoodBtn" type="button" class="sheet-chip active">童年奇遇：开</button>
+        <button id="sheetChildhoodBtn" type="button" class="sheet-chip">童年奇遇：关</button>
         <button id="sheetParkourBtn" type="button" class="sheet-chip">跑酷彩蛋：关</button>
         <button id="sheetAmbientBtn" type="button" class="sheet-chip" title="模拟校园声景（纯原创程序化合成）">校园原声：关</button>
         <button id="sheetAllMuteBtn" type="button" class="sheet-chip">全部静音：关</button>
@@ -1352,6 +1351,6 @@
   </div>
 </aside>
 
-<script type="module" src="app.js?v=92"></script>
+<script type="module" src="app.js?v=93"></script>
 </body>
 </html>

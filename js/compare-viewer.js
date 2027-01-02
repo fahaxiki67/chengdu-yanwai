@@ -9,6 +9,7 @@ import {
   resolveComparePairGrade,
   resolveCompareCamera,
 } from './compare-data.js?v=88';
+import { ensureWenKaiFont } from './font-loader.js?v=93';
 
 const MAX_3D_CACHE = 8;
 const COMPARE_MODEL_VERSION = 'v88';
@@ -833,6 +834,7 @@ class CompareViewerController {
     const fR = this.resolvedFrames.right;
     if (!fL?.src || !fR?.src) return null;
 
+    try { await ensureWenKaiFont(); } catch (_) {}
     try { if (document.fonts?.ready) await document.fonts.ready; } catch (_) {}
     const [imL, imR] = await Promise.all([loadImg(fL.src), loadImg(fR.src)]);
 

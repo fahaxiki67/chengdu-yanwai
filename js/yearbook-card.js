@@ -1,5 +1,6 @@
-// 成都盐外 · 个人专属校园回忆册 · 高清纪念卡绘制器（v79）
+// 成都盐外 · 个人专属校园回忆册 · 高清纪念卡绘制器（v93 按需注入霞鹜文楷）
 // 纯 Canvas 2D 绘制，不依赖 Three.js，不加载 3D 场景，默认使用校园建筑实景避免未经授权个人肖像。
+import { ensureWenKaiFont } from './font-loader.js?v=93';
 
 export const CARD_TEMPLATES = [
   {
@@ -228,7 +229,8 @@ export async function renderPersonalMemoryCard({
   sizeId = '3x4',
   customNote = '',
 } = {}) {
-  // 等待中文字体完整加载，避免回退乱码或字宽错算
+  // 按需动态注入霞鹜文楷并等待字体就绪，避免首屏加载负担与回退错算
+  try { await ensureWenKaiFont(); } catch {}
   if (document.fonts && document.fonts.ready) {
     try { await document.fonts.ready; } catch {}
   }
