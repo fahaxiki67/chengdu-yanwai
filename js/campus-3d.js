@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=85';
 import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=83';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './building-lod.js?v=83';
+import { installBuildingLOD } from './building-lod.js?v=88';
 import {
   makePerson as makeSculptPerson,
   makeFootShadow,
@@ -38,7 +38,7 @@ import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=83';
+} from './photo-meta.js?v=88';
 
 export function mountCampus3D(ctx) {
   const {
@@ -3260,7 +3260,7 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   gateOldGroup.add(og);
   campus.add(gateOldGroup);
   window.__gateOldGroup = gateOldGroup;
-  buildingLOD.registerTarget('yw_gate_old', { lowProxies: oldGateLowProxies, clickMeta: { title: '老校门', filter: F.gate } });
+  buildingLOD.registerTarget('yw_gate_old', { lowProxies: oldGateLowProxies, parentGroup: gateOldGroup, clickMeta: { title: '老校门', filter: F.gate } });
   registerClickable(og, { title: '老校门', filter: F.gate, pinName: '老校门', pinPos: [20, 14.5, 126], pinColor: '#8C624A', priority: 10, tier: 1, era: 'gate_old' });
 
   // (b) 1:1 复原露天老泳池（向北延展贴满至北双柱蓝拱走廊南沿 z=-44.82，零空档！盛夏满池碧波倒影 / 春樱浅浅春水飘花瓣 / 秋叶水漂金黄落叶 / 冬雪彻底抽干露出褪色瓷砖池底与池底积雪！）
@@ -3956,7 +3956,7 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   gateNewGroup.visible = false;
   campus.add(gateNewGroup);
   window.__gateNewGroup = gateNewGroup;
-  buildingLOD.registerTarget('yw_gate_new', { lowProxies: newGateLowProxies, clickMeta: { title: '东南门 · 孔子广场', filter: F.gate } });
+  buildingLOD.registerTarget('yw_gate_new', { lowProxies: newGateLowProxies, parentGroup: gateNewGroup, clickMeta: { title: '东南门 · 孔子广场', filter: F.gate } });
   registerClickable(ng, { title: '东南门 · 孔子广场', filter: F.gate, pinName: '东南门 · 孔子广场', pinPos: [20, 13.5, 118], pinColor: '#8C624A', priority: 10, tier: 1, era: 'gate_new' });
 
   // (a2) 今日盐外专属：行政楼 2023 翻新顶部大跨度浅灰彩钢拱顶礼堂结构（仅今日版可见，昔日老图书馆蓝底招牌原貌不动！）
@@ -6563,6 +6563,7 @@ function setGateMode(mode) {
   isGateArch = arch;
   if (window.__gateOldGroup) window.__gateOldGroup.visible = !arch;
   if (window.__gateNewGroup) window.__gateNewGroup.visible = arch;
+  if (typeof buildingLOD?.syncEraVisibility === 'function') buildingLOD.syncEraVisibility();
   renderer.shadowMap.needsUpdate = true;
   const gBtn = $('#gateToggleBtn');
   if (gBtn) {
@@ -6576,6 +6577,8 @@ function setEra(old, opts = {}) {
   isOldEra = old; eraOld.visible = old; eraNew.visible = !old;
   if (!opts.keepGate) {
     setGateMode(opts.gate ? opts.gate : (old ? 'old' : 'arch'));
+  } else if (typeof buildingLOD?.syncEraVisibility === 'function') {
+    buildingLOD.syncEraVisibility();
   }
   $('#eraOld').classList.toggle('active', old);
   $('#eraNew').classList.toggle('active', !old);
@@ -13439,7 +13442,7 @@ window.__yanwaiDebug = {
   const _cmpTargetTgt = new THREE.Vector3();
   const _cmpPrevSize = new THREE.Vector2();
 
-  function captureCompareFrame(spec = {}) {
+  async function captureCompareFrame(spec = {}) {
     if (!renderer || !scene || !camera) return null;
     // 1. 快照当前全部 3D 与界面状态，保证拍摄后 100% 无损恢复
     const prevOldEra = isOldEra;
@@ -13496,6 +13499,7 @@ window.__yanwaiDebug = {
       const m = targetMin;
       const sky = skyAt(m);
       const dusk = clamp01((m - 1100) / 65);
+      const studyGlow = (m >= 1110 && m <= 1350) ? 1 : 0;
       const sunK = clamp01((m - 435) / (1170 - 435));
       const ang = Math.PI * (0.14 + sunK * 0.72);
       const sunRelX = Math.cos(ang) * 180;
@@ -13520,7 +13524,7 @@ window.__yanwaiDebug = {
       skyUniforms.uCloudAlpha.value = 0.42;
       skyUniforms.uCloudTint.value.setHex(0xFFFFFF);
 
-      // 4. 固定 3:2 稳定画幅渲染（updateStyle=false 不触碰画布 DOM 尺寸，0 拉伸变形、0 新建渲染器）
+      // 4. 先就位目标相机，再同步门型/年代 LOD 并等待目标近景模型就绪，彻底根除跨年代串景
       const capW = 960;
       const capH = 640;
       campus.updateMatrixWorld(true);
@@ -13533,8 +13537,20 @@ window.__yanwaiDebug = {
       camera.position.copy(_cmpTargetPos);
       camera.lookAt(_cmpTargetTgt);
       camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
       skyDome.position.copy(camera.position);
       nightSkyGroup.position.copy(camera.position);
+
+      if (typeof buildingLOD?.prepareForCapture === 'function') {
+        await buildingLOD.prepareForCapture(dusk, studyGlow, { timeoutMs: 2500 });
+      } else if (typeof buildingLOD?.update === 'function') {
+        buildingLOD.update(dusk, studyGlow);
+      }
+      // 再次强锁门型与年代显隐，防等待期间主循环或外部状态变动
+      setEra(wantOld, { gate: wantGate });
+      camera.position.copy(_cmpTargetPos);
+      camera.lookAt(_cmpTargetTgt);
+      camera.updateMatrixWorld(true);
 
       renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
@@ -13544,7 +13560,7 @@ window.__yanwaiDebug = {
         dataUrl = null;
       }
     } finally {
-      // 5. 100% 无损恢复全部校园状态、相机与画布尺寸
+      // 5. 100% 无损恢复全部校园状态、相机、LOD 与画布尺寸
       if (parkourSys) parkourSys.group.visible = prevPkVis;
       if (danmuLayer) danmuLayer.style.visibility = prevDanmuVis;
       for (const [obj, vis] of savedBadgeVis) obj.visible = vis;
@@ -13571,6 +13587,12 @@ window.__yanwaiDebug = {
       controls.update();
       skyDome.position.copy(camera.position);
       nightSkyGroup.position.copy(camera.position);
+      if (typeof buildingLOD?.update === 'function') {
+        const prevDusk = clamp01((prevSimMin - 1100) / 65);
+        const prevStudy = (prevSimMin >= 1110 && prevSimMin <= 1350) ? 1 : 0;
+        buildingLOD.syncEraVisibility?.();
+        buildingLOD.update(prevDusk, prevStudy);
+      }
       renderer.shadowMap.needsUpdate = true;
       if ($('#view-campus')?.classList.contains('active')) {
         renderer.render(scene, camera);

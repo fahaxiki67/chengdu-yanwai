@@ -195,7 +195,8 @@ export function installBuildingLOD({
   const rootBoth = new THREE.Group(); rootBoth.name = 'yanwaiLodBoth'; campus.add(rootBoth);
   const rootOld = new THREE.Group(); rootOld.name = 'yanwaiLodOld'; eraOld.add(rootOld);
   const rootNew = new THREE.Group(); rootNew.name = 'yanwaiLodNew'; eraNew.add(rootNew);
-  const getEraRoot = (era, id = '') => {
+  const getEraRoot = (era, id = '', entry = null) => {
+    if (entry?.parentGroup) return entry.parentGroup;
     if (id === 'yw_gate_old' || id === 'yw_gate_new') return rootBoth;
     return era === 'old' ? rootOld : (era === 'new' ? rootNew : rootBoth);
   };
@@ -237,9 +238,11 @@ export function installBuildingLOD({
       cfg,
       lowProxies: [],
       nearExtras: [],
+      parentGroup: null,
       clickMeta: null,
       group: null,
       meshes: [],
+      loadPromise: null,
       retryAt: 0,
       lastUsed: 0,
       state: {
@@ -253,12 +256,16 @@ export function installBuildingLOD({
     });
   }
 
-  function registerTarget(id, { lowProxies = [], nearExtras = [], clickMeta = null } = {}) {
+  function registerTarget(id, { lowProxies = [], nearExtras = [], clickMeta = null, parentGroup = null } = {}) {
     const entry = entries.get(id);
     if (!entry) return;
     entry.lowProxies = lowProxies.filter(Boolean);
     entry.nearExtras = nearExtras.filter(Boolean);
     entry.clickMeta = clickMeta;
+    entry.parentGroup = parentGroup || null;
+    if (entry.group && entry.parentGroup && entry.group.parent !== entry.parentGroup) {
+      entry.parentGroup.add(entry.group);
+    }
     for (const ex of entry.nearExtras) ex.visible = false;
   }
 
@@ -314,7 +321,7 @@ export function installBuildingLOD({
   function disposeEntryModel(entry) {
     if (!entry.group) return;
     setEntryVisible(entry, false);
-    const parent = getEraRoot(entry.cfg.era);
+    const parent = entry.group.parent || getEraRoot(entry.cfg.era, entry.id, entry);
     parent.remove(entry.group);
     for (const m of entry.meshes) {
       if (onUnregisterMesh) onUnregisterMesh(m);
@@ -322,6 +329,7 @@ export function installBuildingLOD({
     }
     entry.group = null;
     entry.meshes = [];
+    entry.loadPromise = null;
     entry.state.status = 'idle';
   }
 
@@ -336,83 +344,103 @@ export function installBuildingLOD({
     }
   }
 
-  async function loadEntry(entry) {
+  function loadEntry(entry) {
+    if (entry.loadPromise) return entry.loadPromise;
     entry.state.status = 'loading';
-    try {
-      const loader = await getLoader();
-      const gltf = await loader.loadAsync(new URL(entry.cfg.url, import.meta.url).href);
-      const parts = [];
-      gltf.scene.traverse((obj) => {
-        if (obj.isInstancedMesh && obj.instanceColor && obj.count > 0) parts.push(obj);
-      });
-      if (!parts.length) throw new Error('empty GLB instanced meshes');
+    entry.loadPromise = (async () => {
+      try {
+        const loader = await getLoader();
+        const gltf = await loader.loadAsync(new URL(entry.cfg.url, import.meta.url).href);
+        const parts = [];
+        gltf.scene.traverse((obj) => {
+          if (obj.isInstancedMesh && obj.instanceColor && obj.count > 0) parts.push(obj);
+        });
+        if (!parts.length) throw new Error('empty GLB instanced meshes');
 
-      const opaqueParts = [];
-      const glassParts = [];
-      const shaped = [];
-      for (const p of parts) {
-        if (p.name === 'Glass') glassParts.push(p);
-        else if (['Round', 'Rib', 'Arcade'].includes(p.name)) {
-          if (!profiles.has(p.name)) profiles.set(p.name, p.geometry.clone());
-          shaped.push(p);
-        } else opaqueParts.push(p);
-      }
-
-      const origin = new THREE.Matrix4().makeTranslation(entry.cfg.x, entry.cfg.y, entry.cfg.z);
-      if (entry.cfg.rotY) {
-        origin.multiply(new THREE.Matrix4().makeRotationY(entry.cfg.rotY));
-      }
-      const tmpMat = new THREE.Matrix4();
-      const tmpColor = new THREE.Color();
-      const grp = new THREE.Group();
-      grp.name = 'LOD_' + entry.id;
-      grp.visible = false;
-      const created = [];
-
-      const buildMerged = (list, mat, castShadow, suffix, geometry = unitBoxGeo) => {
-        const total = list.reduce((s, p) => s + p.count, 0);
-        if (!total) return;
-        const im = new THREE.InstancedMesh(geometry, mat, total);
-        im.name = `LOD_${entry.id}_${suffix}`;
-        im.castShadow = castShadow;
-        im.receiveShadow = true;
-        let dst = 0;
-        for (const p of list) {
-          for (let j = 0; j < p.count; j++) {
-            p.getMatrixAt(j, tmpMat);
-            p.getColorAt(j, tmpColor);
-            im.setMatrixAt(dst, tmpMat.premultiply(origin));
-            im.setColorAt(dst++, tmpColor);
-          }
+        const opaqueParts = [];
+        const glassParts = [];
+        const shaped = [];
+        for (const p of parts) {
+          if (p.name === 'Glass') glassParts.push(p);
+          else if (['Round', 'Rib', 'Arcade'].includes(p.name)) {
+            if (!profiles.has(p.name)) profiles.set(p.name, p.geometry.clone());
+            shaped.push(p);
+          } else opaqueParts.push(p);
         }
-        im.instanceMatrix.needsUpdate = true;
-        if (im.instanceColor) im.instanceColor.needsUpdate = true;
-        im.computeBoundingSphere();
-        if (entry.clickMeta && onRegisterMesh) onRegisterMesh(im, entry.clickMeta);
-        grp.add(im);
-        created.push(im);
-      };
 
-      buildMerged(opaqueParts, sharedOpaqueMat, !isMobile, 'opaque');
-      for (const p of shaped) buildMerged([p], sharedOpaqueMat, !isMobile, p.name, profiles.get(p.name));
-      buildMerged(glassParts, sharedGlassMat, false, 'glass');
+        const origin = new THREE.Matrix4().makeTranslation(entry.cfg.x, entry.cfg.y, entry.cfg.z);
+        if (entry.cfg.rotY) {
+          origin.multiply(new THREE.Matrix4().makeRotationY(entry.cfg.rotY));
+        }
+        const tmpMat = new THREE.Matrix4();
+        const tmpColor = new THREE.Color();
+        const grp = new THREE.Group();
+        grp.name = 'LOD_' + entry.id;
+        grp.visible = false;
+        const created = [];
 
-      for (const p of parts) {
-        p.geometry?.dispose?.();
-        p.material?.dispose?.();
-        p.dispose?.();
+        const buildMerged = (list, mat, castShadow, suffix, geometry = unitBoxGeo) => {
+          const total = list.reduce((s, p) => s + p.count, 0);
+          if (!total) return;
+          const im = new THREE.InstancedMesh(geometry, mat, total);
+          im.name = `LOD_${entry.id}_${suffix}`;
+          im.castShadow = castShadow;
+          im.receiveShadow = true;
+          let dst = 0;
+          for (const p of list) {
+            for (let j = 0; j < p.count; j++) {
+              p.getMatrixAt(j, tmpMat);
+              p.getColorAt(j, tmpColor);
+              im.setMatrixAt(dst, tmpMat.premultiply(origin));
+              im.setColorAt(dst++, tmpColor);
+            }
+          }
+          im.instanceMatrix.needsUpdate = true;
+          if (im.instanceColor) im.instanceColor.needsUpdate = true;
+          im.computeBoundingSphere();
+          if (entry.clickMeta && onRegisterMesh) onRegisterMesh(im, entry.clickMeta);
+          grp.add(im);
+          created.push(im);
+        };
+
+        buildMerged(opaqueParts, sharedOpaqueMat, !isMobile, 'opaque');
+        for (const p of shaped) buildMerged([p], sharedOpaqueMat, !isMobile, p.name, profiles.get(p.name));
+        buildMerged(glassParts, sharedGlassMat, false, 'glass');
+
+        for (const p of parts) {
+          p.geometry?.dispose?.();
+          p.material?.dispose?.();
+          p.dispose?.();
+        }
+
+        getEraRoot(entry.cfg.era, entry.id, entry).add(grp);
+        entry.group = grp;
+        entry.meshes = created;
+        entry.lastUsed = ++useSeq;
+        entry.state.status = 'ready';
+        pruneCacheIfNeeded();
+      } catch (err) {
+        entry.state.status = 'fallback';
+        entry.retryAt = performance.now() + 30000;
+        console.warn(`建筑 ${entry.id} 近景保留原模型`, err);
+      } finally {
+        entry.loadPromise = null;
       }
+    })();
+    return entry.loadPromise;
+  }
 
-      getEraRoot(entry.cfg.era, entry.id).add(grp);
-      entry.group = grp;
-      entry.meshes = created;
-      entry.lastUsed = ++useSeq;
-      entry.state.status = 'ready';
-      pruneCacheIfNeeded();
-    } catch (err) {
-      entry.state.status = 'fallback';
-      entry.retryAt = performance.now() + 30000;
-      console.warn(`建筑 ${entry.id} 近景保留原模型`, err);
+  function syncEraVisibility() {
+    for (const entry of entries.values()) {
+      if (!isEraVisible(entry.cfg.era, entry.id)) {
+        entry.state.distance = Infinity;
+        if (entry.group) {
+          setEntryVisible(entry, false);
+        } else {
+          for (const lp of entry.lowProxies) lp.visible = true;
+          for (const ex of entry.nearExtras) ex.visible = false;
+        }
+      }
     }
   }
 
@@ -460,6 +488,27 @@ export function installBuildingLOD({
         setEntryVisible(entry, wantActive);
       }
     }
+    return selected;
+  }
+
+  async function prepareForCapture(dusk = 0, studyGlow = 0, { timeoutMs = 2500 } = {}) {
+    syncEraVisibility();
+    const selected = update(dusk, studyGlow) || [];
+    const pending = selected
+      .map((e) => e.loadPromise)
+      .filter(Boolean);
+    let timedOut = false;
+    if (pending.length) {
+      const timer = new Promise((resolve) => setTimeout(() => { timedOut = true; resolve(); }, timeoutMs));
+      await Promise.race([Promise.allSettled(pending), timer]);
+    }
+    syncEraVisibility();
+    update(dusk, studyGlow);
+    return {
+      timedOut,
+      activeIds: selected.filter((e) => e.state.near).map((e) => e.id),
+      selectedIds: selected.map((e) => e.id),
+    };
   }
 
   function setMode(mode, id = null) {
@@ -496,6 +545,8 @@ export function installBuildingLOD({
   return {
     registerTarget,
     update,
+    syncEraVisibility,
+    prepareForCapture,
     setMode,
     getStats,
   };

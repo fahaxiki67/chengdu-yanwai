@@ -8,7 +8,7 @@ import {
   suggestRangeForStage,
   buildPersonalYearbookData,
   buildSchoolbookShareParams,
-} from './yearbook-matcher.js?v=83';
+} from './yearbook-matcher.js?v=88';
 import {
   CARD_TEMPLATES,
   CARD_SIZES,

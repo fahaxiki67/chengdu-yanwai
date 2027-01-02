@@ -9,9 +9,10 @@ import {
   searchPhotosSmart,
   groupPhotosByEvent,
   getPhotosForUnifiedLandmark,
+  getUnifiedLandmarkCover,
   getPhoto3DTarget,
   formatPhotoEvidenceNote,
-} from './js/photo-meta.js?v=83';
+} from './js/photo-meta.js?v=88';
 import { createCampusAudioSystem } from './js/campus-audio.js?v=83';
 import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=83';
 
@@ -48,7 +49,7 @@ let schoolbookOriginSnapshot = null;
 async function ensurePersonalYearbook() {
   if (schoolbookCtrl) return schoolbookCtrl;
   if (schoolbookPromise) return schoolbookPromise;
-  schoolbookPromise = import('./js/personal-yearbook.js?v=86').then((mod) => {
+  schoolbookPromise = import('./js/personal-yearbook.js?v=88').then((mod) => {
     schoolbookCtrl = mod.createPersonalYearbookController({
       $, getPhotos: () => PHOTOS, showView, openGallery, openLightbox, openSiteContribute,
       commitRouteUrl, makeCleanRouteSearch, ensureCampusInitialized,
@@ -159,7 +160,7 @@ function ensureAlumniStories() {
 let compareViewerPromise = null;
 function ensureCompareViewer() {
   if (compareViewerPromise) return compareViewerPromise;
-  compareViewerPromise = import('./js/compare-viewer.js?v=83').then(({ initCompareViewer }) => initCompareViewer({
+  compareViewerPromise = import('./js/compare-viewer.js?v=88').then(({ initCompareViewer }) => initCompareViewer({
     getPhotos: () => PHOTOS,
     getActiveViewName,
     ensureCampusInitialized,
@@ -1470,7 +1471,8 @@ function buildPlaces() {
     const card = document.createElement('button'); card.className = 'place-card';
     const countLabel = list.length ? `${list.length} 张相关照片` : '待校友补图';
     const eraTag = info.era === 'old' ? '昔日 · ' : (info.era === 'new' ? '今日 · ' : '');
-    card.innerHTML = `${list[0] ? `<img loading="lazy" decoding="async" src="${esc(list[0].p)}" alt="">` : ''}
+    const coverSrc = getUnifiedLandmarkCover(info, list);
+    card.innerHTML = `${coverSrc ? `<img loading="lazy" decoding="async" src="${esc(coverSrc)}" alt="">` : ''}
       <span class="place-info"><span class="pn2">${esc(info.name)}</span>
       <span class="pm">${esc(eraTag + info.desc)}</span></span>
       <span class="place-count">${countLabel}</span>`;
@@ -1946,7 +1948,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=87');
+      const mod = await import('./js/campus-3d.js?v=88');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

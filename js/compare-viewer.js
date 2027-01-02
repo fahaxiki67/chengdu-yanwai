@@ -8,9 +8,10 @@ import {
   isValidCompareSource,
   resolveComparePairGrade,
   resolveCompareCamera,
-} from './compare-data.js?v=83';
+} from './compare-data.js?v=88';
 
 const MAX_3D_CACHE = 8;
+const COMPARE_MODEL_VERSION = 'v88';
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -418,7 +419,8 @@ class CompareViewerController {
         const act = mv.id === this.state.viewId ? ' active' : '';
         return `<button type="button" class="cmp-sub-btn${act}" data-view-id="${mv.id}">${escapeHtml(mv.label)}</button>`;
       }).join('');
-      parts.push(`<div class="cmp-sub-group"><span class="cmp-sub-lbl">校门多机位：</span>${btns}</div>`);
+      const mvLabel = lm.multiViewsLabel || '机位切换：';
+      parts.push(`<div class="cmp-sub-group"><span class="cmp-sub-lbl">${escapeHtml(mvLabel)}</span>${btns}</div>`);
     }
     if (lm.supportsGateDecouple) {
       const checked = this.state.gateDecouple ? ' checked' : '';
@@ -456,10 +458,10 @@ class CompareViewerController {
     }
   }
 
-  _cacheKey(lm, src, cam) {
+  _cacheKey(lm, src, cam, partnerSrc = '') {
     const pos = cam.pos.map((n) => Number(n).toFixed(2)).join(',');
     const tgt = cam.tgt.map((n) => Number(n).toFixed(2)).join(',');
-    return `${lm.id}|${src}|${this.state.viewId}|${cam.era}|${cam.gate}|${pos}|${tgt}|${cam.fov || 46}|${cam.simMin || 615}`;
+    return `${COMPARE_MODEL_VERSION}|${lm.id}|${src}|${partnerSrc || '-'}|${this.state.viewId}|${cam.era}|${cam.gate}|${cam.weather || 'sunny'}|${pos}|${tgt}|${cam.fov || 46}|${cam.simMin || 615}`;
   }
 
   _getCached3d(key) {
@@ -519,7 +521,7 @@ class CompareViewerController {
     const eraText = src === 'old3d'
       ? (this.state.gateDecouple && lm.supportsGateDecouple ? '昔日校园＋牌坊校门（3D 校园还原）' : '昔日 3D 校园还原')
       : '今日 3D 校园还原';
-    const key = this._cacheKey(lm, src, cam);
+    const key = this._cacheKey(lm, src, cam, partnerSrc);
     const cached = this._getCached3d(key);
     if (cached) {
       return { missing: false, src: cached, label: eraText, caption: `${lm.name} · ${eraText}`, year: src === 'old3d' ? '昔日盐外（2011–2020）' : '今日盐外（2021–2026）', yearBasis: '由本站唯一 3D 渲染器固定同机位实时捕获静态帧', is3d: true, cam };
