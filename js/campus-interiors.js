@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import {buildWing} from './school-wing.js?v=85';
-import { makePerson, poseWalk } from './people.js?v=85';
+import { makePerson, poseWalk } from './people.js?v=89';
 import { fitCabinets, buildOutlook } from './window-view.js?v=85';
 import {
   INTERIORS,

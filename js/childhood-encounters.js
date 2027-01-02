@@ -1,8 +1,8 @@
 // 成都盐外 · 时光影集 v59「童年奇遇」校园随机偶遇、短同行、合影与隐藏彩蛋「童年的某个暑假」引擎
 // 严格 0 新增 WebGL 纹理、按需惰性构建单例复用（冷启 0 实例化开销）、受独立「童年奇遇」开关 100% 控制
 import * as T from 'three';
-import { DIGIMON_PAIRS, buildDigimonPair } from './digimon-cast.js?v=83';
-import { buildPikachuSculpt } from './childhood-mascots.js?v=83';
+import { DIGIMON_PAIRS, buildDigimonPair } from './digimon-cast.js?v=89';
+import { buildPikachuSculpt } from './childhood-mascots.js?v=89';
 
 export const DIGIMON_SEEN_KEY = 'yanwai_digimon_seen_v1';
 export const SUMMER_EGG_QUOTE = '那年我们还小，以为暑假很长，以为永远都不会长大。';

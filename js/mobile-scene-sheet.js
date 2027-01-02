@@ -1,5 +1,7 @@
-// 成都盐外 · 手机端「场景设置」底部抽屉面板控制器（v78）
-// 双向代理联动既有 3D 校园工具栏控件，确保全部原有功能完整保留、零状态丢失、零菜单裁切。
+// 成都盐外 · 「场景」二级设置抽屉面板控制器（v89 升级版）
+// 收纳天气、作息、画质、弹幕、彩蛋、模式切换、自动淡出与减弱动态，收起后记住用户选择，不覆盖分享直链参数。
+
+const PREFS_STORAGE_KEY = 'yanwai_scene_prefs_v89';
 
 const PERIOD_DEFS_FALLBACK = [
   { label: '早自习', min: 455 },
@@ -12,15 +14,43 @@ const PERIOD_DEFS_FALLBACK = [
   { label: '熄灯夜色', min: 1300 },
 ];
 
-export function initMobileSceneSheet({ ensureCampus } = {}) {
+export function loadScenePrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return {};
+    const obj = JSON.parse(raw);
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveScenePref(patch) {
+  try {
+    const cur = loadScenePrefs();
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...cur, ...patch }));
+  } catch {}
+}
+
+export function applySavedReducedMotion() {
+  const prefs = loadScenePrefs();
+  const sysReduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const effective = prefs.reducedMotion !== undefined ? Boolean(prefs.reducedMotion) : sysReduced;
+  document.body.classList.toggle('reduce-motion', effective);
+  return effective;
+}
+
+export function initMobileSceneSheet({ ensureCampus, onOpenBook } = {}) {
   const triggerBtn = document.getElementById('mobileSceneSettingsBtn');
   const backdrop = document.getElementById('sceneSettingsBackdrop');
   const sheet = document.getElementById('sceneSettingsSheet');
   const closeBtn = document.getElementById('sceneSheetClose');
-  if (!triggerBtn || !backdrop || !sheet) return { open: () => {}, close: () => {}, sync: () => {} };
+  if (!triggerBtn || !backdrop || !sheet) return { open: () => {}, close: () => {}, sync: () => {}, applyPrefsToCampus: () => {} };
 
   let isOpen = false;
   let syncTimer = null;
+
+  applySavedReducedMotion();
 
   const ensureReady = async () => {
     if (typeof ensureCampus === 'function') {
@@ -48,7 +78,6 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
         btn.type = 'button';
         btn.className = 'sheet-chip sheet-period-chip';
         if (it.srcBtn.classList.contains('active')) btn.classList.add('active');
-        // 拆出「时间段」与「作息名称」，避免 4 列按钮文字截断
         const m = it.label.match(/^(\d{2}:\d{2}(?:[–—-]\d{2}:\d{2})?)\s*(.+)$/);
         if (m) {
           const shortTime = m[1].split(/[–—-]/)[0];
@@ -87,6 +116,14 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
   }
 
   function syncState() {
+    // 0) 浏览模式同步（导览 / 自由漫游 / 全景）
+    const activeMode = document.querySelector('#campusModeGroup .mode-btn.active')?.dataset.mode || 'tour';
+    sheet.querySelectorAll('[data-sheet-mode]').forEach((b) => {
+      const on = b.dataset.sheetMode === activeMode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+
     // 1) 校门双态
     const gateBtn = document.getElementById('gateToggleBtn');
     const gateIsArch = gateBtn ? (gateBtn.getAttribute('aria-pressed') === 'true' || /牌坊/.test(gateBtn.textContent || '')) : false;
@@ -129,7 +166,7 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
       b.classList.toggle('active', b.dataset.sheetSpeed === activeSpeed);
     });
 
-    // 6) 地标标签与画质
+    // 6) 地标标签、弹幕与画质
     const pinsSrc = document.getElementById('pinsBtn');
     const sheetPins = document.getElementById('sheetPinsBtn');
     if (pinsSrc && sheetPins) {
@@ -137,12 +174,49 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
       sheetPins.classList.toggle('active', on);
       sheetPins.textContent = on ? '地标标签：开' : '地标标签：关';
     }
+    const danmuSrc = document.getElementById('danmuTopToggle') || document.getElementById('danmuToggle');
+    const sheetDanmu = document.getElementById('sheetDanmuBtn');
+    if (danmuSrc && sheetDanmu) {
+      const on = danmuSrc.classList.contains('active');
+      sheetDanmu.classList.toggle('active', on);
+      sheetDanmu.textContent = on ? '校友弹幕：开' : '校友弹幕：关';
+    }
     const qSrc = document.getElementById('qualityBtn');
     const sheetQ = document.getElementById('sheetQualityBtn');
     if (qSrc && sheetQ) {
       sheetQ.textContent = qSrc.textContent.trim() || '画质：自动';
     }
-    // 7) v83 校园空间声景与全部静音同步
+
+    // 7) 彩蛋与减弱动态 / 漫游自动淡出
+    const pkSrc = document.getElementById('walkParkourToggleBtn');
+    const sheetPk = document.getElementById('sheetParkourBtn');
+    if (pkSrc && sheetPk) {
+      const on = pkSrc.getAttribute('aria-pressed') === 'true';
+      sheetPk.classList.toggle('active', on);
+      sheetPk.textContent = on ? '跑酷彩蛋：开' : '跑酷彩蛋：关';
+    }
+    const chSrc = document.getElementById('walkChildhoodToggleBtn');
+    const sheetCh = document.getElementById('sheetChildhoodBtn');
+    if (chSrc && sheetCh) {
+      const on = chSrc.getAttribute('aria-pressed') !== 'false';
+      sheetCh.classList.toggle('active', on);
+      sheetCh.textContent = on ? '童年奇遇：开' : '童年奇遇：关';
+    }
+    const prefs = loadScenePrefs();
+    const sheetFade = document.getElementById('sheetAutoFadeBtn');
+    if (sheetFade) {
+      const on = prefs.autoFadeHud !== false;
+      sheetFade.classList.toggle('active', on);
+      sheetFade.textContent = on ? '漫游控件淡出：开' : '漫游控件淡出：关';
+    }
+    const sheetRm = document.getElementById('sheetReducedMotionBtn');
+    if (sheetRm) {
+      const on = document.body.classList.contains('reduce-motion');
+      sheetRm.classList.toggle('active', on);
+      sheetRm.textContent = on ? '减弱动态：开' : '减弱动态：关';
+    }
+
+    // 8) 校园空间声景与全部静音同步
     const audioSt = window.__yanwaiAudio?.getState?.();
     const sAmb = document.getElementById('sheetAmbientBtn');
     const sMute = document.getElementById('sheetAllMuteBtn');
@@ -151,9 +225,30 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
       sAmb.classList.toggle('active', Boolean(audioSt.ambientEnabled));
     }
     if (audioSt && sMute) {
-      sMute.textContent = audioSt.allMuted ? '🔇 全部静音：已锁定' : '🔇 全部静音：关';
+      sMute.textContent = audioSt.allMuted ? '全部静音：已锁定' : '全部静音：关';
       sMute.classList.toggle('active', Boolean(audioSt.allMuted));
     }
+  }
+
+  function applyPrefsToCampus() {
+    const q = new URLSearchParams(location.search);
+    const prefs = loadScenePrefs();
+    if (!q.has('danmu') && typeof prefs.danmu === 'boolean') {
+      const dt = document.getElementById('danmuTopToggle');
+      if (dt && dt.classList.contains('active') !== prefs.danmu) dt.click();
+    }
+    if (!q.has('pins') && typeof prefs.pins === 'boolean') {
+      const pb = document.getElementById('pinsBtn');
+      if (pb && pb.classList.contains('active') !== prefs.pins) pb.click();
+    }
+    if (!q.has('weather') && !q.has('moment') && !q.has('route') && prefs.weather) {
+      const wb = document.querySelector(`#weatherBar button[data-weather="${prefs.weather}"]`);
+      if (wb && !wb.classList.contains('active')) wb.click();
+    }
+    if (typeof window.__yanwaiSetWalkAutoFade === 'function') {
+      window.__yanwaiSetWalkAutoFade(prefs.autoFadeHud !== false);
+    }
+    syncState();
   }
 
   function open() {
@@ -200,6 +295,33 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
     if (e.key === 'Escape' && isOpen) close();
   });
 
+  // 浏览模式切换
+  sheet.querySelectorAll('[data-sheet-mode]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      close();
+      await ensureReady();
+      const target = document.querySelector(`#campusModeGroup .mode-btn[data-mode="${b.dataset.sheetMode}"]`);
+      if (target) target.click();
+      setTimeout(syncState, 80);
+    });
+  });
+
+  // 快捷时光与回忆路线入口
+  sheet.querySelectorAll('[data-sheet-scene]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const sc = b.dataset.sheetScene;
+      close();
+      if (sc === 'yearbook') {
+        if (typeof onOpenBook === 'function') onOpenBook();
+        else document.getElementById('openBook')?.click();
+        return;
+      }
+      await ensureReady();
+      const src = document.querySelector(`[data-quick-scene="${sc}"]`);
+      if (src) src.click();
+    });
+  });
+
   // 校门切换
   sheet.querySelectorAll('[data-sheet-gate]').forEach((b) => {
     b.addEventListener('click', async () => {
@@ -213,12 +335,13 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
     });
   });
 
-  // 天气切换
+  // 天气切换（记忆用户选择）
   sheet.querySelectorAll('[data-sheet-weather]').forEach((b) => {
     b.addEventListener('click', async () => {
       await ensureReady();
       const target = document.querySelector(`#weatherBar button[data-weather="${b.dataset.sheetWeather}"]`);
       if (target) target.click();
+      saveScenePref({ weather: b.dataset.sheetWeather });
       setTimeout(syncState, 50);
     });
   });
@@ -253,15 +376,70 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
     });
   });
 
-  // 地标标签
+  // 弹幕开关（记忆用户选择）
+  const sheetDanmu = document.getElementById('sheetDanmuBtn');
+  if (sheetDanmu) {
+    sheetDanmu.addEventListener('click', async () => {
+      await ensureReady();
+      const dt = document.getElementById('danmuTopToggle') || document.getElementById('danmuToggle');
+      if (dt) {
+        dt.click();
+        saveScenePref({ danmu: dt.classList.contains('active') });
+      }
+      setTimeout(syncState, 50);
+    });
+  }
+
+  // 地标标签（记忆用户选择）
   const sheetPins = document.getElementById('sheetPinsBtn');
   if (sheetPins) {
     sheetPins.addEventListener('click', async () => {
       await ensureReady();
-      document.getElementById('pinsBtn')?.click();
+      const pb = document.getElementById('pinsBtn');
+      if (pb) {
+        pb.click();
+        saveScenePref({ pins: pb.classList.contains('active') });
+      }
       setTimeout(syncState, 50);
     });
   }
+
+  // 漫游控件自动淡出开关
+  const sheetFade = document.getElementById('sheetAutoFadeBtn');
+  if (sheetFade) {
+    sheetFade.addEventListener('click', () => {
+      const cur = loadScenePrefs().autoFadeHud !== false;
+      const next = !cur;
+      saveScenePref({ autoFadeHud: next });
+      if (typeof window.__yanwaiSetWalkAutoFade === 'function') {
+        window.__yanwaiSetWalkAutoFade(next);
+      }
+      syncState();
+    });
+  }
+
+  // 减弱动态效果开关
+  const sheetRm = document.getElementById('sheetReducedMotionBtn');
+  if (sheetRm) {
+    sheetRm.addEventListener('click', () => {
+      const next = !document.body.classList.contains('reduce-motion');
+      document.body.classList.toggle('reduce-motion', next);
+      saveScenePref({ reducedMotion: next });
+      syncState();
+    });
+  }
+
+  // 跑酷与童年奇遇彩蛋开关
+  document.getElementById('sheetParkourBtn')?.addEventListener('click', async () => {
+    await ensureReady();
+    document.getElementById('walkParkourToggleBtn')?.click();
+    setTimeout(syncState, 60);
+  });
+  document.getElementById('sheetChildhoodBtn')?.addEventListener('click', async () => {
+    await ensureReady();
+    document.getElementById('walkChildhoodToggleBtn')?.click();
+    setTimeout(syncState, 60);
+  });
 
   // 拍照 / 制作明信片
   const sheetSnap = document.getElementById('sheetSnapBtn');
@@ -293,7 +471,7 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
     });
   }
 
-  // v83 校园原声与全部静音抽屉按钮
+  // 校园原声与全部静音抽屉按钮
   const sheetAmb = document.getElementById('sheetAmbientBtn');
   if (sheetAmb) {
     sheetAmb.addEventListener('click', () => {
@@ -313,5 +491,5 @@ export function initMobileSceneSheet({ ensureCampus } = {}) {
     });
   }
 
-  return { open, close, sync: syncState };
+  return { open, close, sync: syncState, applyPrefsToCampus };
 }

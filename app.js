@@ -14,7 +14,14 @@ import {
   formatPhotoEvidenceNote,
 } from './js/photo-meta.js?v=88';
 import { createCampusAudioSystem } from './js/campus-audio.js?v=83';
-import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=83';
+import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=89';
+import {
+  initWelcomeCard,
+  getSavedSchoolProfile,
+  formatYearsAgoGreeting,
+  computeCampusEraForYear,
+  buildProfileFromWelcome,
+} from './js/welcome-card.js?v=89';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +43,7 @@ let resizeCampus3D = () => {};
 let timelineBuilt = false, placesBuilt = false, historyBuilt = false, alumniBuilt = false;
 
 /* 统一路由、滚动快照与历史栈管理（v77 + v79 个人回忆册） */
-const viewScrollPos = { campus: 0, timeline: 0, places: 0, history: 0, alumni: 0, gallery: 0, schoolbook: 0 };
+const viewScrollPos = { campus: 0, timeline: 0, places: 0, history: 0, alumni: 0, my: 0, gallery: 0, schoolbook: 0 };
 const timelineExpandedState = new Map(); // year -> { open: bool, month: string | null }
 let currentViewName = 'campus';
 let isHandlingPopstate = false;
@@ -286,13 +293,46 @@ function syncResponsiveHeaderAndSearch(activeViewName) {
   }
 }
 
+function resolveMainNavKey(viewName) {
+  if (viewName === 'campus') return 'campus';
+  if (viewName === 'places' || viewName === 'timeline') return 'photos';
+  if (viewName === 'history') return 'history';
+  if (viewName === 'my' || viewName === 'alumni' || viewName === 'schoolbook') return 'my';
+  return '';
+}
+
+function renderMyHubView() {
+  const prof = getSavedSchoolProfile();
+  const titleEl = $('#myTimeTitle');
+  const greetEl = $('#myTimeGreeting');
+  const editBtn = $('#myEditTimeBtn');
+  const favBadge = $('#myFavCountBadge');
+  if (favBadge) favBadge.textContent = String(favs.size);
+  if (prof && prof.from && prof.to) {
+    const sy = Number(String(prof.from).slice(0, 4)) || 2014;
+    const ey = Number(String(prof.to).slice(0, 4)) || (sy + 3);
+    if (titleEl) titleEl.textContent = `我的盐外时光（${sy} — ${ey}）`;
+    if (greetEl) greetEl.textContent = formatYearsAgoGreeting(sy);
+    if (editBtn) editBtn.textContent = '修改入学年份';
+  } else {
+    if (titleEl) titleEl.textContent = '好久不见，盐外人。';
+    if (greetEl) greetEl.textContent = '选下你走进机场路土桥段 76 号的那一年，一键回到对应年代校门，或生成个人盐外回忆册。';
+    if (editBtn) editBtn.textContent = '设置入学年份';
+  }
+}
+
 function showView(name, restoreTo = null, opts = {}) {
   const prevView = getActiveViewName();
   if (prevView && prevView !== name) saveCurrentViewScroll();
   currentViewName = name;
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
-  document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+  const navKey = resolveMainNavKey(name);
+  document.querySelectorAll('#mainNav button[data-view]').forEach((b) => {
+    const active = navKey ? b.dataset.nav === navKey : b.dataset.view === name;
+    b.classList.toggle('active', active);
+  });
   $('#favNavBtn').classList.toggle('active', name === 'gallery' && $('#galleryTitle').textContent === '我的收藏');
+  if (name === 'my') renderMyHubView();
   if (name !== 'gallery') { lastView = name; backToBook = false; }
   ensureViewBuilt(name);
   syncResponsiveHeaderAndSearch(name);
@@ -389,6 +429,51 @@ document.querySelectorAll('#mainNav button[data-view]').forEach((b) => b.addEven
   if ($('#returnToPhotoBtn')) $('#returnToPhotoBtn').hidden = true;
   showView(b.dataset.view);
 }));
+document.querySelectorAll('.photos-sub-btn[data-subview]').forEach((b) => b.addEventListener('click', () => {
+  showView(b.dataset.subview);
+}));
+
+/* 「我的盐外」独立个人入口绑定（保留班级暗房严格隔离） */
+{
+  $('#myOpenSchoolbookBtn')?.addEventListener('click', async () => {
+    const prof = getSavedSchoolProfile();
+    if (prof) {
+      const ctrl = await ensurePersonalYearbook();
+      ctrl.openSchoolbook(prof, { fromPopstate: false });
+    } else {
+      welcomeCtrl?.open?.();
+    }
+  });
+  $('#myGoEraCampusBtn')?.addEventListener('click', async () => {
+    const prof = getSavedSchoolProfile() || buildProfileFromWelcome(2014, 'middle');
+    const sy = Number(String(prof.from).slice(0, 4)) || 2014;
+    const ey = Number(String(prof.to).slice(0, 4)) || (sy + 3);
+    const eraInfo = computeCampusEraForYear(sy, ey);
+    showView('campus');
+    const ok = await ensureCampusInitialized({ isInitialCampusEntry: false });
+    if (ok && window.__yanwaiDebug?.setEra) {
+      window.__yanwaiDebug.setEra(eraInfo.eraOld, { gate: eraInfo.gate });
+    }
+  });
+  $('#myEditTimeBtn')?.addEventListener('click', () => {
+    welcomeCtrl?.open?.();
+  });
+  $('#myCardFavs')?.addEventListener('click', () => $('#favNavBtn')?.click());
+  $('#myCardYearbook')?.addEventListener('click', () => {
+    if (!yearPhotos.length && photosLoaded) pickBookYear();
+    showBook();
+  });
+  $('#myCardPostcard')?.addEventListener('click', () => $('#postcardNavBtn')?.click());
+  $('#myCardRoutes')?.addEventListener('click', async () => {
+    showView('campus');
+    const ok = await ensureCampusInitialized({ isInitialCampusEntry: false });
+    if (ok && typeof window.__yanwaiOpenMemoryRoute === 'function') {
+      window.__yanwaiOpenMemoryRoute('friday');
+    }
+  });
+  $('#myCardContribute')?.addEventListener('click', () => openSiteContribute({ tab: 'model' }));
+  $('#myCardAlumni')?.addEventListener('click', () => showView('alumni'));
+}
 $('#favNavBtn').addEventListener('click', () => {
   const fromView = getActiveViewName();
   saveCurrentViewScroll();
@@ -1567,7 +1652,7 @@ $('#searchForm').addEventListener('submit', (e) => {
   if (earlyQ.get('compare')) {
     showView('history', null, { skipHistory: true, scrollToId: 'thenNowSection' });
     ensureCompareViewer().then((ctrl) => { if (ctrl) ctrl.applyFromUrlParams(earlyQ); });
-  } else if (v && ['campus', 'timeline', 'places', 'history', 'alumni', 'schoolbook'].includes(v)) {
+  } else if (v && ['campus', 'timeline', 'places', 'history', 'alumni', 'my', 'schoolbook'].includes(v)) {
     showView(v, null, { skipHistory: true });
   } else if (earlyQ.get('album')) {
     showView('alumni', null, { skipHistory: true });
@@ -1718,7 +1803,7 @@ window.addEventListener('popstate', () => {
     } else {
       if (book?.open) book.close();
       const v = q.get('view');
-      if (v && ['campus', 'timeline', 'places', 'history', 'alumni'].includes(v)) {
+      if (v && ['campus', 'timeline', 'places', 'history', 'alumni', 'my'].includes(v)) {
         showView(v, null, { skipHistory: true, scrollY: viewScrollPos[v] || 0 });
       } else if (q.get('album')) {
         showView('alumni', null, { skipHistory: true });
@@ -1841,7 +1926,12 @@ function showWebglFallbackUI(err) {
       const bMute = $('#bgmMute');
       if (bMute) {
         bMute.classList.toggle('muted', st.allMuted);
-        bMute.innerHTML = st.allMuted ? '🔇 <span class="bgm-mute-txt">已静音</span>' : '🔇 <span class="bgm-mute-txt">静音</span>';
+        const icon = st.allMuted
+          ? '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'
+          : '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+        bMute.innerHTML = st.allMuted
+          ? `${icon}<span class="bgm-mute-txt">已静音</span>`
+          : `${icon}<span class="bgm-mute-txt">静音</span>`;
       }
     }
     window.__yanwaiSyncAudioUI = syncAudioPanelUI;
@@ -1927,7 +2017,7 @@ function shouldSkipInitial3D() {
     return true;
   }
   const v = q.get('view');
-  if (v && ['timeline', 'places', 'history', 'alumni', 'favorites', 'schoolbook'].includes(v)) return true;
+  if (v && ['timeline', 'places', 'history', 'alumni', 'my', 'favorites', 'schoolbook'].includes(v)) return true;
   if (q.get('year') || q.get('event') || q.get('photo') || q.get('place') || q.get('q') || q.get('album')) return true;
   return false;
 }
@@ -1948,7 +2038,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=88');
+      const mod = await import('./js/campus-3d.js?v=89');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({
@@ -1961,7 +2051,7 @@ async function ensureCampusInitialized(opts = {}) {
         isInitialCampusEntry: Boolean(opts.isInitialCampusEntry),
         onReady: () => {
           campus3dState = 'ready';
-          if (mobileSceneSheet) mobileSceneSheet.sync();
+          if (mobileSceneSheet) mobileSceneSheet.applyPrefsToCampus();
         },
       });
       if (window.__yanwaiWebglFailed) {
@@ -2007,11 +2097,29 @@ if ($('#loadingPhotosBtn')) {
   $('#loadingPhotosBtn').addEventListener('click', () => showView('places'));
 }
 
-// 手机端场景设置抽屉（状态双向联动）
+// 手机端场景设置抽屉（状态双向联动与偏好记忆）
 const mobileSceneSheet = initMobileSceneSheet({
   ensureCampus: () => ensureCampusInitialized({ isInitialCampusEntry: false }),
+  onOpenBook: () => {
+    if (!yearPhotos.length && photosLoaded) pickBookYear();
+    showBook();
+  },
 });
 window.__yanwaiMobileSceneSheet = mobileSceneSheet;
+
+// v89 首访「我的在校时光」轻量欢迎卡（直链进站自动免打扰，跳过后记入 localStorage）
+const welcomeCtrl = initWelcomeCard({
+  ensureCampusInitialized: () => ensureCampusInitialized({ isInitialCampusEntry: false }),
+  openPersonalSchoolbook: async (prof) => {
+    const ctrl = await ensurePersonalYearbook();
+    ctrl.openSchoolbook(prof, { fromPopstate: false });
+  },
+  onProfileUpdated: () => {
+    renderMyHubView();
+  },
+});
+window.__yanwaiWelcome = welcomeCtrl;
+renderMyHubView();
 
 // 导航栏「领明信片」与 3D 模式按钮在 3D 尚未初始化时先按需加载
 if ($('#postcardNavBtn')) {

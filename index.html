@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/yanwai-serif-sb.woff?v=83" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/yanwai-wenkai.woff?v=83" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=86">
+<link rel="stylesheet" href="style.css?v=89">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -58,11 +58,10 @@
       </div>
     </div>
     <nav id="mainNav" class="main-tabs" aria-label="主视图">
-      <button data-view="campus" class="active"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>3D 校园</button>
-      <button data-view="timeline"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.3-6M2 3v5h5M12 7v5l3 2"/></svg>按年份</button>
-      <button data-view="places"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg>按地点</button>
-      <button data-view="history"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"/></svg>校史今昔</button>
-      <button data-view="alumni"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 20a8 6 0 0 1 16 0M18 5a4 4 0 0 1 0 7M19 15q3 1 3 5"/></svg>同学回忆</button>
+      <button type="button" data-view="campus" data-nav="campus" class="active"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></svg>逛校园</button>
+      <button type="button" data-view="places" data-nav="photos"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-4 4-2-2-7 6"/></svg>找照片</button>
+      <button type="button" data-view="history" data-nav="history"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M12 5v14M8 9h2M14 9h2M8 13h2M14 13h2"/></svg>看今昔</button>
+      <button type="button" data-view="my" data-nav="my"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 6 0 0 1 16 0"/></svg>我的盐外</button>
     </nav>
   </div>
 </header>
@@ -95,9 +94,9 @@
         </nav>
       </div>
       <div class="bgm-bar" id="bgmBar" aria-label="背景轻音乐与校园声景控制">
-        <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）">▶ <span class="bgm-play-prefix">播放 · </span><span id="bgmTrackName">水边的阿狄丽娜</span></button>
-        <button id="bgmMute" type="button" class="bgm-mute" title="一键全部静音或恢复声音（严格锁定防复响）" aria-label="全部静音开关">🔇 <span class="bgm-mute-txt">静音</span></button>
-        <button id="bgmNext" type="button" class="bgm-next" title="切换下一首轻音乐" aria-label="切换下一首">⏭</button>
+        <button id="bgmToggle" type="button" class="bgm-btn" title="点击暂停或播放背景轻音乐（优先《水边的阿狄丽娜》《起风了》，随后交替循环）"><span class="bgm-play-prefix">播放 · </span><span id="bgmTrackName">水边的阿狄丽娜</span></button>
+        <button id="bgmMute" type="button" class="bgm-mute" title="一键全部静音或恢复声音（严格锁定防复响）" aria-label="全部静音开关"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span class="bgm-mute-txt">静音</span></button>
+        <button id="bgmNext" type="button" class="bgm-next" title="切换下一首轻音乐" aria-label="切换下一首"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l9 6-9 6Z"/><path d="M19 6v12"/></svg></button>
         <button id="audioPanelToggle" type="button" class="bgm-next audio-panel-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="audioControlPanel" aria-label="音乐与声音设置" title="音乐与声音设置"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg></button>
         <div id="audioControlPanel" class="audio-panel" hidden role="dialog" aria-label="声音与校园空间声景设置">
           <div class="audio-panel-head">
@@ -185,7 +184,7 @@
           <button id="speedCycleBtn" type="button" class="btn-pill speed-cycle-btn" title="点击循环切换 1× / 2× / 5× 倍速">1×</button>
           <button id="pinsBtn" type="button" class="btn-pill active">标签</button>
           <button id="danmuTopToggle" type="button" class="btn-pill active" aria-pressed="true" title="首屏快捷开关校友弹幕">弹幕</button>
-          <button id="mobileSceneSettingsBtn" type="button" class="btn-pill mobile-scene-settings-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sceneSettingsSheet" title="展开校园风貌、校园时光与显示操作设置">⚙ 场景设置</button>
+          <button id="mobileSceneSettingsBtn" type="button" class="btn-pill mobile-scene-settings-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sceneSettingsSheet" title="展开场景设置（天气、作息、画质、弹幕与彩蛋）"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span>场景</span></button>
           <button id="snap3dBtn" type="button" class="btn-pill btn-snap" title="把当前 3D 校园视角拍成盐外纪念明信片"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg>拍照</button>
           <button id="btnReset" type="button" class="btn-pill btn-reset" title="回到默认全景">归位</button>
           <button id="campusExpandBtn" type="button" class="btn-pill campus-expand-btn" aria-pressed="false" title="宽景/纯净展示 3D 校园（Esc 退出）"><span>宽景</span><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></svg></button>
@@ -585,10 +584,16 @@
             <button id="tourDeckPrev" type="button" aria-label="上一站" title="上一站">‹</button>
             <button id="tourDeckPause" aria-label="暂停或继续自动导览" title="暂停或继续自动导览" type="button">暂停导览</button>
             <button id="tourDeckNext" type="button" aria-label="下一站" title="下一站">›</button>
-            <button id="tourDeckSkip" type="button">漫游 →</button>
+            <button id="tourDeckSkip" type="button" title="落到地面自己逛校园">自己走</button>
           </div>
           <div class="tour-meter" aria-hidden="true"><i id="tourDeckFill"></i></div>
         </section>
+        <!-- 欢迎卡完成后浮现的轻暖纸问候条（数秒自动隐去） -->
+        <div id="welcomeEchoToast" class="welcome-echo-toast" role="status" aria-live="polite" hidden>
+          <span id="welcomeEchoText"></span>
+          <button id="welcomeEchoBookBtn" type="button" class="welcome-echo-link">看回忆册</button>
+          <button id="welcomeEchoCloseBtn" type="button" class="welcome-echo-x" aria-label="关闭问候">×</button>
+        </div>
         <!-- 从老照片点「回到这里」跳入 3D 校园后的快捷返回胶囊 -->
         <button id="returnToPhotoBtn" type="button" class="return-to-photo-btn" hidden>← 返回原照片</button>
         <div id="loading" class="campus-loading-overlay" role="status" aria-live="polite">
@@ -668,11 +673,15 @@
     </div>
   </section>
 
-  <!-- 时光轴 -->
+  <!-- 时光轴（归属「找照片」一级导航） -->
   <section id="view-timeline" class="view">
+    <div class="photos-subnav" role="tablist" aria-label="找照片方式">
+      <button type="button" class="photos-sub-btn" data-subview="places" role="tab" aria-selected="false">按地点（16 处）</button>
+      <button type="button" class="photos-sub-btn active" data-subview="timeline" role="tab" aria-selected="true">按年份（2014–2026）</button>
+    </div>
     <div class="section-head section-head-row">
       <div>
-        <h2>时光轴</h2>
+        <h2>按年份找照片</h2>
         <p id="timelineMeta">按年份回顾校园活动，点开拼贴看那一场的完整照片。</p>
       </div>
       <button id="orderToggle" class="btn-soft">正序 2014→2026</button>
@@ -682,10 +691,14 @@
     <div id="timelineBody"></div>
   </section>
 
-  <!-- 逛地方 -->
+  <!-- 逛地方（归属「找照片」一级导航） -->
   <section id="view-places" class="view">
+    <div class="photos-subnav" role="tablist" aria-label="找照片方式">
+      <button type="button" class="photos-sub-btn active" data-subview="places" role="tab" aria-selected="true">按地点（16 处）</button>
+      <button type="button" class="photos-sub-btn" data-subview="timeline" role="tab" aria-selected="false">按年份（2014–2026）</button>
+    </div>
     <div class="section-head">
-      <h2>逛地方</h2>
+      <h2>按地点找照片</h2>
       <p>点照片翻相册，也可以去 3D 校园看看同一个地方。</p>
     </div>
     <div id="placesSearchSlot" class="view-search-slot"></div>
@@ -837,6 +850,70 @@
       </div>
 
       <div id="alumniWall" class="alumni-wall" aria-label="本班老合照拍立得墙"></div>
+    </div>
+  </section>
+
+  <!-- 我的盐外（v89 四项一级导航个人记忆入口；班级暗房独立隔离） -->
+  <section id="view-my" class="view" aria-label="我的盐外个人入口">
+    <div class="section-head">
+      <h2>我的盐外</h2>
+      <p>在校时光、个人回忆册、收藏照片、纪念明信片与独立隔离的同学班级暗房。</p>
+    </div>
+    <div id="myTimeHeroCard" class="my-time-hero">
+      <div class="my-time-hero-text">
+        <span class="my-time-badge">我的在校时光</span>
+        <h3 id="myTimeTitle">好久不见，盐外人。</h3>
+        <p id="myTimeGreeting">选下你走进机场路土桥段 76 号的那一年，一键回到对应年代校门，或生成个人盐外回忆册。</p>
+      </div>
+      <div class="my-time-hero-acts">
+        <button id="myOpenSchoolbookBtn" type="button" class="my-btn-primary">翻开我的回忆册</button>
+        <button id="myGoEraCampusBtn" type="button" class="my-btn-soft">回到那年的校园</button>
+        <button id="myEditTimeBtn" type="button" class="my-btn-soft">设置入学年份</button>
+      </div>
+    </div>
+    <div class="my-hub-grid">
+      <button id="myCardFavs" type="button" class="my-hub-card">
+        <span class="my-hub-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24"><path d="M12 21 3.6 12.4C-1 7 6 0 12 6.5 18 0 25 7 20.4 12.4Z"/></svg></span>
+        <div class="my-hub-copy">
+          <strong>我的收藏 <em id="myFavCountBadge">0</em></strong>
+          <span>本机收藏的校园照片，随时直接翻看。</span>
+        </div>
+      </button>
+      <button id="myCardYearbook" type="button" class="my-hub-card">
+        <span class="my-hub-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24"><path d="M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
+        <div class="my-hub-copy">
+          <strong>回到那年 · 按年份翻影集</strong>
+          <span>逐年浏览 2014–2026 公开活动照片与分享页。</span>
+        </div>
+      </button>
+      <button id="myCardPostcard" type="button" class="my-hub-card">
+        <span class="my-hub-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m2 7 10 7 10-7"/></svg></span>
+        <div class="my-hub-copy">
+          <strong>领盐外纪念明信片</strong>
+          <span>填写届别与寄语，生成 3:4 暖纸竖版纪念卡。</span>
+        </div>
+      </button>
+      <button id="myCardRoutes" type="button" class="my-hub-card">
+        <span class="my-hub-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+        <div class="my-hub-copy">
+          <strong>重走放学路 · 探索校园彩蛋</strong>
+          <span>周五拖箱回家、老泳池今昔与校园自由漫步。</span>
+        </div>
+      </button>
+      <button id="myCardContribute" type="button" class="my-hub-card">
+        <span class="my-hub-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg></span>
+        <div class="my-hub-copy">
+          <strong>补图投稿 · 共建盐外记忆</strong>
+          <span>补充缺失年份老照片或写下一段校园故事。</span>
+        </div>
+      </button>
+      <button id="myCardAlumni" type="button" class="my-hub-card is-isolated">
+        <span class="my-hub-icon" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg></span>
+        <div class="my-hub-copy">
+          <strong>同学回忆 · 班级暗房</strong>
+          <span>一班一暗号独立隔离专区，守护同学老合照隐私。</span>
+        </div>
+      </button>
     </div>
   </section>
 
@@ -1134,6 +1211,39 @@
   <p class="footer-disclaimer">成都盐外 · 时光影集（知而获智，智达高远，修身立德，德识双馨）由校友自发公益制作，3D 校园为公益艺术还原不作官方测绘依据；如涉版权、肖像权或异议，请点<button type="button" class="footer-btn-link js-open-disclaimer">免责与联系站长</button>或前往<a class="footer-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">投稿与联系通道</a>（备选：<a class="footer-link" href="https://github.com/fahaxiki67/chengdu-yanwai/issues" target="_blank" rel="noopener">GitHub Issues</a>），核实后第一时间配合处理。</p>
 </footer>
 
+<!-- v89 首访「我的在校时光」轻量暖纸欢迎卡（位于页眉下方不遮挡顶部搜索与导航，分享直链不弹出，可一键跳过） -->
+<div id="welcomeOverlay" class="welcome-overlay" hidden role="dialog" aria-labelledby="welcomeCardTitle" aria-modal="false">
+  <div class="welcome-card">
+    <div class="welcome-card-head">
+      <span class="welcome-seal" aria-hidden="true">盐</span>
+      <span class="welcome-loc">机场路土桥段 76 号 · 2002 建校</span>
+      <button id="welcomeCloseBtn" type="button" class="welcome-close-btn" aria-label="关闭欢迎卡">×</button>
+    </div>
+    <h2 id="welcomeCardTitle" class="welcome-title">好久不见，盐外人。</h2>
+    <p class="welcome-question">你是哪一年走进机场路土桥段 76 号的？</p>
+    <div class="welcome-form">
+      <div class="welcome-field">
+        <label for="welcomeEnrollYear">入学年份</label>
+        <select id="welcomeEnrollYear" aria-label="选择入学年份"></select>
+      </div>
+      <div class="welcome-field">
+        <span class="welcome-field-lbl">在校学段</span>
+        <div id="welcomeStageGrid" class="wc-stage-grid" role="group" aria-label="选择在校学段"></div>
+      </div>
+    </div>
+    <div class="welcome-preview">
+      <p id="welcomePreviewLine" class="welcome-preview-line">2014 年第一次走进这里…如今已过去 13 年。</p>
+      <small id="welcomeEraHint" class="welcome-era-hint">初中（2014—2017）· 为你切换至「昔日盐外」红瓦老校门与露天六泳道老泳池。</small>
+    </div>
+    <div class="welcome-actions">
+      <button id="welcomeGoCampusBtn" type="button" class="welcome-btn-primary">走进那年的校园</button>
+      <button id="welcomeGoBookBtn" type="button" class="welcome-btn-secondary">翻开我的回忆册</button>
+      <button id="welcomeSkipBtn" type="button" class="welcome-btn-skip">随便逛逛</button>
+    </div>
+    <p class="welcome-privacy">仅保存在本机浏览器，不收集或上传任何个人信息</p>
+  </div>
+</div>
+
 <!-- 手机端「场景设置」底部抽屉面板（收纳原多排场景工具栏，全部功能完整保留、零裁切、适配安全区与深色模式） -->
 <div id="sceneSettingsBackdrop" class="scene-sheet-backdrop" hidden></div>
 <aside id="sceneSettingsSheet" class="scene-sheet" role="dialog" aria-modal="true" aria-label="3D 校园场景设置" hidden>
@@ -1147,17 +1257,32 @@
   </div>
   <div class="scene-sheet-body">
     <section class="scene-sheet-sec">
+      <h4>浏览方式与快捷时光</h4>
+      <div class="sheet-grid cols-3">
+        <button type="button" class="sheet-chip active" data-sheet-mode="tour" aria-pressed="true">自动导览</button>
+        <button type="button" class="sheet-chip" data-sheet-mode="walk" aria-pressed="false">自己走</button>
+        <button type="button" class="sheet-chip" data-sheet-mode="overview" aria-pressed="false">校园全景</button>
+      </div>
+      <div class="sheet-grid cols-2">
+        <button type="button" class="sheet-chip warm" data-sheet-scene="yearbook">回到那年 · 我的盐外</button>
+        <button type="button" class="sheet-chip" data-sheet-scene="friday_home">重走放学路（周五）</button>
+        <button type="button" class="sheet-chip" data-sheet-scene="old_pool">老泳池今昔</button>
+        <button type="button" class="sheet-chip" data-sheet-scene="break_time">课间十分钟</button>
+      </div>
+    </section>
+
+    <section class="scene-sheet-sec">
       <h4>校园风貌</h4>
       <div class="sheet-grid cols-2">
         <button type="button" class="sheet-chip" data-sheet-gate="old">红瓦老校门</button>
         <button type="button" class="sheet-chip" data-sheet-gate="arch">牌坊校门</button>
       </div>
       <div class="sheet-grid cols-5">
-        <button type="button" class="sheet-chip" data-sheet-weather="blossom">🌸 春樱</button>
-        <button type="button" class="sheet-chip active" data-sheet-weather="sunny">☀ 盛夏</button>
-        <button type="button" class="sheet-chip" data-sheet-weather="autumn">🍂 秋叶</button>
-        <button type="button" class="sheet-chip" data-sheet-weather="snow">❄ 冬雪</button>
-        <button type="button" class="sheet-chip" data-sheet-weather="rain">⛈ 雷雨</button>
+        <button type="button" class="sheet-chip" data-sheet-weather="blossom">春樱</button>
+        <button type="button" class="sheet-chip active" data-sheet-weather="sunny">盛夏</button>
+        <button type="button" class="sheet-chip" data-sheet-weather="autumn">秋叶</button>
+        <button type="button" class="sheet-chip" data-sheet-weather="snow">冬雪</button>
+        <button type="button" class="sheet-chip" data-sheet-weather="rain">雷雨</button>
       </div>
     </section>
 
@@ -1184,19 +1309,24 @@
     </section>
 
     <section class="scene-sheet-sec">
-      <h4>显示与操作</h4>
+      <h4>显示、弹幕与探索控制</h4>
       <div class="sheet-grid cols-2">
+        <button id="sheetDanmuBtn" type="button" class="sheet-chip active">校友弹幕：开</button>
         <button id="sheetPinsBtn" type="button" class="sheet-chip active">地标标签：开</button>
-        <button id="sheetSnapBtn" type="button" class="sheet-chip warm">📷 拍照 / 明信片</button>
-        <button id="sheetResetBtn" type="button" class="sheet-chip">↩ 视角归位</button>
+        <button id="sheetAutoFadeBtn" type="button" class="sheet-chip active">漫游控件淡出：开</button>
+        <button id="sheetReducedMotionBtn" type="button" class="sheet-chip">减弱动态：关</button>
         <button id="sheetQualityBtn" type="button" class="sheet-chip">画质：自动</button>
+        <button id="sheetChildhoodBtn" type="button" class="sheet-chip active">童年奇遇：开</button>
+        <button id="sheetParkourBtn" type="button" class="sheet-chip">跑酷彩蛋：关</button>
         <button id="sheetAmbientBtn" type="button" class="sheet-chip" title="模拟校园声景（纯原创程序化合成）">校园原声：关</button>
-        <button id="sheetAllMuteBtn" type="button" class="sheet-chip">🔇 全部静音：关</button>
+        <button id="sheetAllMuteBtn" type="button" class="sheet-chip">全部静音：关</button>
+        <button id="sheetSnapBtn" type="button" class="sheet-chip warm">拍照 / 明信片</button>
+        <button id="sheetResetBtn" type="button" class="sheet-chip">视角归位</button>
       </div>
     </section>
   </div>
 </aside>
 
-<script type="module" src="app.js?v=88"></script>
+<script type="module" src="app.js?v=89"></script>
 </body>
 </html>

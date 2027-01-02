@@ -9,7 +9,7 @@ import {
   loftBone,
   SculptBatch,
   makeSoftFootShadow,
-} from './childhood-mascots.js?v=83';
+} from './childhood-mascots.js?v=89';
 
 export const DIGIMON_PAIRS = [
   {

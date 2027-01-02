@@ -1,7 +1,7 @@
 // 成都盐外 · 3D 双年代校园核心引擎模块（v78 按需动态加载拆分版）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=85';
+import { schoolDay, breakAt, prepareWalker, posePupil, pullCase } from './school-day.js?v=89';
 import { makeCrown, makeBoughs, avenueSurface } from './campus-light.js?v=83';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { installBuildingLOD } from './building-lod.js?v=88';
@@ -13,7 +13,7 @@ import {
   poseStaffIdle,
   guideProxy,
   makeCrowdSmoothGeos,
-} from './people.js?v=85';
+} from './people.js?v=89';
 import { YanwaiParkourSystem } from './parkour.js?v=83';
 import { PARKOUR_CATEGORIES, PARKOUR_ITEMS, PARKOUR_ITEM_MAP, PARKOUR_ROADS } from './parkour-data.js?v=83';
 import { YanwaiCampusShopSystem } from './campus-shop.js?v=83';
@@ -28,12 +28,12 @@ import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-mom
 import { YanwaiMemoryRoutesController } from './memory-routes.js?v=83';
 import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=83';
 import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=85';
-import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=83';
+import { YanwaiChildhoodGuardians } from './childhood-mascots.js?v=89';
 import { YanwaiKinderGarden, KINDER_GARDEN_ANCHOR, GARDEN_CROPS } from './kinder-garden.js?v=83';
-import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=85';
-import { DIGIMON_PAIRS } from './digimon-cast.js?v=83';
-import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=83';
-import { YanwaiAnimeCameos } from './anime-cameos.js?v=87';
+import { YanwaiShopPopsicleMemory, POPSICLE_CHOICES } from './shop-popsicle.js?v=89';
+import { DIGIMON_PAIRS } from './digimon-cast.js?v=89';
+import { YanwaiChildhoodEncounters, SUMMER_EGG_QUOTE } from './childhood-encounters.js?v=89';
+import { YanwaiAnimeCameos } from './anime-cameos.js?v=89';
 import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
@@ -9294,6 +9294,11 @@ function setWalk(on, spotKey = null, opts = {}) {
   if (dock) dock.hidden = !on;
   const stg = $('#stage');
   if (stg) stg.classList.toggle('is-walking', on);
+  if (on) {
+    if (window.__yanwaiMarkWalkActive) window.__yanwaiMarkWalkActive();
+  } else {
+    if (window.__yanwaiClearWalkIdle) window.__yanwaiClearWalkIdle();
+  }
   if (!on) {
     if (window.__setWalkMoreOpen) window.__setWalkMoreOpen(false);
     if (window.__setWalkClean) window.__setWalkClean(false);
@@ -12671,7 +12676,7 @@ let interiorLoadPromise = null;
 async function ensureInteriorController() {
   if (interiorCtrl) return interiorCtrl;
   if (!interiorLoadPromise) {
-    interiorLoadPromise = import('./campus-interiors.js?v=85').then(({ YanwaiInteriorController }) => {
+    interiorLoadPromise = import('./campus-interiors.js?v=89').then(({ YanwaiInteriorController }) => {
       interiorCtrl = new YanwaiInteriorController({
         renderer,
         camera,
@@ -12893,7 +12898,7 @@ controls.addEventListener('start', () => {
     if (danmuLayer) danmuLayer.innerHTML = '';
   }
   if (isInitialCampusEntry) {
-    if (q.get('view') && ['campus', 'timeline', 'places', 'history', 'alumni'].includes(q.get('view'))) {
+    if (q.get('view') && ['campus', 'timeline', 'places', 'history', 'alumni', 'my'].includes(q.get('view'))) {
       showView(q.get('view'), null, { skipHistory: true });
     } else if (q.get('album')) {
       showView('alumni', null, { skipHistory: true });
@@ -12919,12 +12924,92 @@ controls.addEventListener('start', () => {
     const shortLandscape = vh <= 500 && window.innerWidth >= 560;
     const normalMin = isDesktop ? (vh <= 640 ? 340 : 400) : 240;
     const minH = shortLandscape ? (isDesktop ? 200 : 170) : normalMin;
-    const maxH = document.body.classList.contains('campus-wide') ? 920 : (isDesktop ? 820 : 700);
+    const maxH = document.body.classList.contains('campus-wide') ? 920 : (isDesktop ? 820 : 760);
     const h = Math.round(Math.max(minH, Math.min(maxH, vh - top - reserve)));
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
     resize();
   };
   window.__syncStageHeight = syncStageHeight;
+
+  // v89：漫游模式下数秒无操作自动轻淡出非必要控件，触屏/移动/按键即恢复
+  {
+    let walkAutoFadeEnabled = true;
+    let walkIdleTimer = null;
+    let walkIdleFaded = false;
+    let lastPtrX = -999, lastPtrY = -999;
+
+    const hasWalkPanelOpen = () => {
+      const sels = [
+        '#walkMoreMenu', '#walkShopPanel', '#walkQuestPanel', '#walkParkourPanel',
+        '#walkRoutePanel', '#walkStampPanel', '#walkGardenPanel', '#walkDigimonPanel',
+        '#walkNpcModal', '#walkDigimonModal', '#walkHelpCard', '#walkMinimapBox',
+      ];
+      return sels.some((s) => {
+        const el = $(s);
+        return Boolean(el && !el.hidden);
+      });
+    };
+
+    const setWalkIdleVisual = (faded) => {
+      walkIdleFaded = Boolean(faded);
+      const stg = $('#stage');
+      if (stg) stg.classList.toggle('walk-hud-idle', walkIdleFaded);
+    };
+
+    const clearWalkIdle = () => {
+      if (walkIdleTimer) { clearTimeout(walkIdleTimer); walkIdleTimer = null; }
+      setWalkIdleVisual(false);
+    };
+
+    const scheduleWalkIdle = () => {
+      if (walkIdleTimer) { clearTimeout(walkIdleTimer); walkIdleTimer = null; }
+      if (!walkOn || !walkAutoFadeEnabled) return;
+      const delay = Math.max(200, Number(window.__yanwaiWalkIdleMs) || 4000);
+      walkIdleTimer = setTimeout(() => {
+        walkIdleTimer = null;
+        if (!walkOn || !walkAutoFadeEnabled) return;
+        const moving = walkJoy.active || Object.values(walkKeys).some(Boolean);
+        if (moving || hasWalkPanelOpen() || $('#stage')?.classList.contains('hud-clean')) {
+          scheduleWalkIdle();
+          return;
+        }
+        setWalkIdleVisual(true);
+      }, delay);
+    };
+
+    const markWalkActive = () => {
+      if (walkIdleFaded) setWalkIdleVisual(false);
+      if (walkOn && walkAutoFadeEnabled) scheduleWalkIdle();
+    };
+
+    window.__yanwaiSetWalkAutoFade = (on) => {
+      walkAutoFadeEnabled = Boolean(on);
+      if (!walkAutoFadeEnabled) clearWalkIdle();
+      else if (walkOn) scheduleWalkIdle();
+    };
+    window.__yanwaiMarkWalkActive = markWalkActive;
+    window.__yanwaiClearWalkIdle = clearWalkIdle;
+    window.__yanwaiGetWalkIdleState = () => ({
+      walkOn,
+      enabled: walkAutoFadeEnabled,
+      faded: walkIdleFaded,
+    });
+
+    const stageEl = $('#stage');
+    if (stageEl) {
+      stageEl.addEventListener('pointerdown', markWalkActive, { passive: true });
+      stageEl.addEventListener('touchstart', markWalkActive, { passive: true });
+      stageEl.addEventListener('pointermove', (e) => {
+        if (!walkOn) return;
+        if (Math.hypot(e.clientX - lastPtrX, e.clientY - lastPtrY) >= 5) {
+          lastPtrX = e.clientX; lastPtrY = e.clientY;
+          markWalkActive();
+        }
+      }, { passive: true });
+      stageEl.addEventListener('wheel', markWalkActive, { passive: true });
+    }
+    window.addEventListener('keydown', () => { if (walkOn) markWalkActive(); }, { passive: true });
+  }
   if (typeof ResizeObserver !== 'undefined') {
     const ro = new ResizeObserver(() => requestAnimationFrame(syncStageHeight));
     ['.site-header', '.campus-head', '.campus-toolbar'].forEach((sel) => {
@@ -13282,7 +13367,10 @@ window.__yanwaiDebug = {
     }
     if (btnMute) {
       btnMute.classList.toggle('muted', bgmMuted);
-      btnMute.innerHTML = bgmMuted ? '🔇 <span class="bgm-mute-txt">已静音</span>' : '🔇 <span class="bgm-mute-txt">静音</span>';
+      const mIcon = bgmMuted
+        ? '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'
+        : '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+      btnMute.innerHTML = bgmMuted ? `${mIcon}<span class="bgm-mute-txt">已静音</span>` : `${mIcon}<span class="bgm-mute-txt">静音</span>`;
       btnMute.title = bgmMuted ? '点击恢复声音' : '一键静音（同步静音雷声）';
     }
   }
