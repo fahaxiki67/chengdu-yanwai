@@ -2337,7 +2337,7 @@ function renderIndexLoadingOrError(viewName) {
 
 function publishPhotoGovernanceHandle() {
   window.__yanwaiPhotoGovernance = {
-    version: 'v93',
+    version: 'v94',
     photosCount: PHOTOS.length,
     loaded: photosLoaded,
     liteReady: Boolean(photoLiteMeta),
@@ -2651,7 +2651,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=93');
+      const mod = await import('./js/campus-3d.js?v=94');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

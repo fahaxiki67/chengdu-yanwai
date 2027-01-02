@@ -1,6 +1,7 @@
-// 成都盐外 · 3D 双年代校园核心引擎模块（v93 轻量化按需动态导入 + 四档动态画质自适应 + 安全存储兜底）
+// 成都盐外 · 3D 双年代校园核心引擎模块（v94 全校写实镂空真树冠/返潮雨痕/湿路水洼反光 + v93 轻量化动态画质与兜底）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
+import { buildRealismLeafTextureV94, buildRealismCanopyGeoV94, installCampusRealismV94 } from './realism-v94.js?v=94';
 import { schoolDay, breakAt, prepareWalker, posePupil, pullCase, createDismissalDemo } from './school-day.js?v=92';
 import {
   makeCrown,
@@ -552,6 +553,9 @@ const surfGrass = makeSurfaceTex('grass');
 surfGrass.map.repeat.set(16, 24); if (surfGrass.bumpMap) surfGrass.bumpMap.repeat.set(16, 24);
 const surfLeaf = makeSurfaceTex('leaf');
 surfLeaf.map.repeat.set(2, 2); if (surfLeaf.bumpMap) surfLeaf.bumpMap.repeat.set(2, 2);
+// v94 专属镂空枝叶簇图集（仅用于 leafClusterGeo 交叉扇面树冠，保留原 surfLeaf 给爬山虎/灌木/外围树冠，杜绝黑底穿帮！）
+const canopyLeafTexV94 = buildRealismLeafTextureV94(IS_MOBILE);
+let realismV94 = null;
 
 // 动态微水波凹凸贴图 + 实时平面镜面水面倒影系统（桌面保留；手机跳过未用凹凸图省显存）
 const waterBumpTex = IS_MOBILE ? null : (() => {
@@ -844,6 +848,19 @@ function makeFacadeMat({ floors = 5, cols = 10, wall = '#F3EFE6', win = '#7697AF
           ctx.fillRect(0, f * fh + 4, W, 9);
         }
       }
+      // v94 全校写实细节（+0 新增纹理）：檐口向下细微淡雨痕 + 底层墙根柔和返潮暗带
+      const dampGrad = ctx.createLinearGradient(0, H * 0.86, 0, H);
+      dampGrad.addColorStop(0, 'rgba(68,62,52,0)');
+      dampGrad.addColorStop(1, 'rgba(54,50,42,0.22)');
+      ctx.fillStyle = dampGrad;
+      ctx.fillRect(0, H * 0.86, W, H * 0.14);
+      const streakGrad = ctx.createLinearGradient(0, 0, 0, fh * 0.42);
+      streakGrad.addColorStop(0, 'rgba(72,68,60,0.12)');
+      streakGrad.addColorStop(1, 'rgba(72,68,60,0)');
+      ctx.fillStyle = streakGrad;
+      for (let sx = 18; sx < W; sx += 56) {
+        ctx.fillRect(sx, 0, 6 + ((sx * 7) % 10), fh * 0.40);
+      }
     } else if (isBump) {
       ctx.fillStyle = '#929292';
       for (let y = 0; y < H; y += 14) ctx.fillRect(0, y, W, 1.5);
@@ -861,10 +878,12 @@ function makeFacadeMat({ floors = 5, cols = 10, wall = '#F3EFE6', win = '#7697AF
         if (isEmissive) {
           const lit = ((f * 7 + i * 11) % 5) !== 0;
           if (lit) {
-            ctx.fillStyle = (f + i) % 3 === 0 ? '#FFE6A6' : '#FFCC72';
+            // v94 三色温错落夜景暖灯（暖黄/米白/淡琥珀）
+            const toneIdx = (f * 3 + i * 5) % 3;
+            ctx.fillStyle = toneIdx === 0 ? '#FFE9B2' : (toneIdx === 1 ? '#FFCA6E' : '#F6B862');
             ctx.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
             // 隐约室内灯管亮条
-            ctx.fillStyle = '#FFF8DC';
+            ctx.fillStyle = '#FFF9E4';
             ctx.fillRect(wx + ww * 0.2, wy + wh * 0.16, ww * 0.6, 5);
           }
         } else if (isRough) {
@@ -1211,7 +1230,7 @@ function addWalkCollider(minX, maxX, minZ, maxZ, era = 'both') {
   walkColliders.push({ minX, maxX, minZ, maxZ, era });
 }
 const leafMatOpts = { map: surfLeaf.map, bumpMap: surfLeaf.bumpMap, bumpScale: 0.22, roughness: 0.84 };
-const leafVCMatOpts = { ...leafMatOpts, vertexColors: true };
+const leafVCMatOpts = { map: canopyLeafTexV94.map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, vertexColors: true };
 const springLeafMats = [0x86C96A, 0x97D477, 0x78BA61].map((c) => MAT(c, leafMatOpts));
 const summerLeafMats = [0x578B56, 0x679A60, 0x76A667, 0x4C7E4E].map((c) => MAT(c, leafMatOpts));
 const autumnLeafMats = [0xEBC042, 0xDF9134, 0xF3D05C, 0xCE7236, 0xBE5036].map((c) => MAT(c, leafMatOpts));
@@ -1283,31 +1302,8 @@ function applyPeopleSeason(season) {
   if (window.__applySculptPeopleSeason) window.__applySculptPeopleSeason(season);
 }
 const swingPivots = [];
-// 柔顺平滑有机叶云几何 + 3D 顶亮底荫微 AO 顶点色（索引球面无缝扰动消除硬切三角棱面，0 新增纹理！）
-const leafClusterGeo = (() => {
-  const g = new THREE.SphereGeometry(1, 16, 12);
-  const pos = g.attributes.position;
-  const cols = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    // 严格以 3D 空间坐标 (x,y,z) 驱动扰动，保证 UV 接缝处重合零裂缝
-    const wave = 0.12 * Math.sin(x * 4.5 + y * 3.2) * Math.cos(z * 4.4 - y * 2.4) + 0.065 * Math.sin(z * 6.8 + x * 5.6);
-    const n = 1 + wave;
-    const yShape = y < 0 ? y * 0.88 : y * 1.04;
-    pos.setXYZ(i, x * n, yShape * n, z * n);
-    const h01 = clamp01(y * 0.5 + 0.5);
-    const bumpAO = clamp01(0.5 + wave * 2.4);
-    const r = (0.64 + 0.46 * h01) * (0.91 + 0.16 * bumpAO);
-    const gr = (0.72 + 0.42 * h01) * (0.92 + 0.15 * bumpAO);
-    const b = (0.74 + 0.28 * h01) * (0.91 + 0.13 * bumpAO);
-    cols[i * 3] = Math.min(1.18, r);
-    cols[i * 3 + 1] = Math.min(1.18, gr);
-    cols[i * 3 + 2] = Math.min(1.06, b);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  g.computeVertexNormals();
-  return g;
-})();
+// v94 交叉微拱真枝叶扇面几何体（替代 384 面实心球壳，面数直降 70%+、真叶缝透天光 + 顶亮底荫 AO，0 新增纹理！）
+const leafClusterGeo = buildRealismCanopyGeoV94(IS_MOBILE);
 let foliageSeed = 0, vineSeed = 0;
 function registerFoliage(mesh, keepInWinter = false) {
   const idx = foliageSeed++;
@@ -1718,7 +1714,7 @@ function tree(p, x, z, o = {}) {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + rnd() * 0.4;
       const d = r * (0.42 + rnd() * 0.35);
-      const bm = new THREE.Mesh(leafClusterGeo, MAT(o.blossom, { ...leafMatOpts, roughness: 0.82 }));
+      const bm = new THREE.Mesh(leafClusterGeo, MAT(o.blossom, { ...leafVCMatOpts, vertexColors: false, roughness: 0.82 }));
       bm.position.set(Math.cos(a) * d, th + r * 0.76 + (rnd() - 0.45) * 0.85, Math.sin(a) * d);
       const br = r * (0.36 + rnd() * 0.14);
       bm.scale.set(br, br * 0.82, br);
@@ -1870,12 +1866,19 @@ const F = {
   // 校内柔和石灰主干道与广场（挂程序化沥青颗粒/石材方砖凹凸肌理 + 主干道路缘石与斑马线，人眼近看零塑料感！）
   const rMat = MAT(0xE0D9CB, { map: surfAsphalt.map, bumpMap: surfAsphalt.bumpMap, bumpScale: 0.08, roughness: 0.90 });
   const pMat = MAT(0xEAE3D6, { map: surfPaver.map, bumpMap: surfPaver.bumpMap, bumpScale: 0.11, roughness: 0.86 });
+  const planeRoad = rMat.clone();
+  avenueDay = avenueSurface(planeRoad);
+  realismV94 = installCampusRealismV94({
+    leafMats: [
+      ...springLeafVCMats, ...summerLeafVCMats, ...autumnLeafVCMats, ...winterLeafVCMats,
+    ],
+    roadMats: [rMat, pMat],
+    isMobile: IS_MOBILE,
+  });
   const curbMat = MAT(0xCFC7B8, { roughness: 0.88 });
   const road = (x, z, w, d, mat = rMat) => box(campus, x, 0.57, z, w, 0.08, d, 0, { mat, cast: false });
   road(20, 118, 34, 16, pMat);       // 校门内广场
   road(19.2, 106, 6.8, 26);          // 进校主大道（连大花园）
-  const planeRoad = rMat.clone();
-  avenueDay = avenueSurface(planeRoad);
   road(17.5, 72, 6.4, 56, planeRoad);           // 梧桐林荫大道（紧贴女生公寓西墙笔直贯通向北，直望老图书馆广场与操场东侧，绝不撞中学部背面！）
   // 示范段（中学部东台阶边 / 梧桐大道两侧排水沟 / 校门门槛）克制排水篦子与台阶底微暗线（0 新增纹理、仅 1 次 InstancedMesh）
   {
@@ -5797,7 +5800,8 @@ const buildingDoors = [];
 
   const gShrubMat = MAT(0x5A8E50, { ...vineTexOpts, vertexColors: true, roughness: 0.86 });
   const gFlowerMat = MAT(0xF4B6C2, { roughness: 0.78 });
-  const shrubIM = new THREE.InstancedMesh(leafClusterGeo, gShrubMat, Math.max(1, shrubSpots.length));
+  const shrubSolidGeo = new THREE.IcosahedronGeometry(0.92, 1);
+  const shrubIM = new THREE.InstancedMesh(shrubSolidGeo, gShrubMat, Math.max(1, shrubSpots.length));
   const flowerIM = new THREE.InstancedMesh(UNIT_SPHERE_GEO, gFlowerMat, Math.max(1, flowerSpots.length));
   const dm = new THREE.Object3D();
   const cTmp = new THREE.Color();
@@ -11265,6 +11269,7 @@ function animate(now) {
     cloudy ? 1.0 : 0.0
   );
   avenueDay.skyCol.copy(lit.horizon);
+  if (realismV94) realismV94.update({ nowSec: now * 0.001, weatherMode, nightK: dusk });
   if (dtSim > 0) {
     if (waterBumpTex) {
       waterBumpTex.offset.x = (waterBumpTex.offset.x + dt * 0.045) % 1;
@@ -14997,6 +15002,14 @@ window.__yanwaiDebug = {
 setResizeCampus3D(resize);
 resize();
 if (window.__yanwaiDebug) {
+  window.__yanwaiDebug.v94 = () => ({
+    ...(realismV94 ? realismV94.getAudit() : {}),
+    doors: buildingDoors.length,
+    snow: snowMeshes.length,
+    win: openWindows.length,
+    textures: renderer.info.memory.textures,
+    geometries: renderer.info.memory.geometries,
+  });
   window.__yanwaiDebug.getRenderLoopState = () => ({
     rafRunning: _rafId !== 0,
     loopRunning: _loopRunning,
