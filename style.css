@@ -9932,3 +9932,120 @@ body[data-theme="dark"] .mm-story-meta { color: #8cd4c3; }
   .campus-head #bgmBar .bgm-mute-txt { display: none !important; }
   .campus-head #bgmBar .bgm-btn { max-width: 108px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ============================================================================
+   v97：微信群寻图征集海报弹窗与投稿条样式（暖纸/深色双主题自适应、0 溢出）
+   ============================================================================ */
+.contrib-poster-strip {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(168, 70, 44, 0.38);
+  background: rgba(168, 70, 44, 0.06);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.seek-poster-dialog {
+  max-width: 900px !important;
+  width: min(900px, 95vw) !important;
+}
+.seek-poster-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 12px;
+}
+.seek-poster-preview-wrap {
+  background: var(--paper-2, #EFECE2);
+  border: 1px solid var(--line, rgba(20, 76, 66, 0.16));
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+}
+.seek-poster-canvas {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 1080 / 1680;
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(20, 52, 44, 0.14);
+  display: block;
+}
+.seek-poster-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.poster-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.poster-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.poster-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.poster-opt-chip {
+  border: 1px solid var(--line, rgba(20, 76, 66, 0.22));
+  background: var(--surface, #FFFDF8);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s, background .15s;
+}
+.poster-opt-chip.active {
+  background: #144C42;
+  color: #F7F5ED;
+  border-color: #144C42;
+}
+.poster-field input,
+.poster-field textarea {
+  width: 100%;
+  border: 1px solid var(--line, rgba(20, 76, 66, 0.22));
+  border-radius: 8px;
+  background: var(--surface, #FFFDF8);
+  color: var(--ink);
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+.seek-poster-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seek-poster-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--brand, #144C42);
+  min-height: 18px;
+}
+body[data-theme="dark"] .seek-poster-status {
+  color: #8cd4c3;
+}
+@media (max-width: 720px) {
+  .seek-poster-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seek-poster-canvas {
+    max-width: 240px;
+  }
+}

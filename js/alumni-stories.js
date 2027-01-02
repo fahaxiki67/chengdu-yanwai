@@ -1,7 +1,7 @@
 // 成都盐外 · 时光影集 v83 经审核校友记忆故事区与「一起补全盐外的记忆」实盘缺口面板
 // 严禁虚构任何假投稿、假署名、假点赞或假评论；所有文本纯文本安全转义防 XSS。
 
-import { REAL_GAP_YEARS, CONTRIBUTE_PRIORITY_SPOTS } from './contribute.js?v=83';
+import { REAL_GAP_YEARS, CONTRIBUTE_PRIORITY_SPOTS } from './contribute.js?v=97';
 import {
   renderMemoryMapBoard,
   openMemorySpotModal,

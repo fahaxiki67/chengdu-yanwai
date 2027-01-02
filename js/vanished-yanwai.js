@@ -206,6 +206,7 @@ export function renderVanishedView({
       <p class="early-appeal-policy">审核机制：全部投稿走既有腾讯文档收集表（仅站长可见），经人工核实年代、剥离隐私元数据后才离线入库，绝不直接发布未经审核的图片。</p>
       <div class="early-appeal-acts">
         <button type="button" id="vanEarlyContribBtn" class="my-btn-primary">打开补图投稿引导</button>
+        <button type="button" id="vanSeekPosterBtn" class="my-btn-soft">📣 生成微信群寻图海报</button>
         <a class="my-btn-soft" href="${CONTRIBUTE_FORM_URL}" target="_blank" rel="noopener">直连腾讯文档收集表 →</a>
       </div>
     </section>
@@ -215,6 +216,9 @@ export function renderVanishedView({
   root.querySelector('#vanBackBtn')?.addEventListener('click', () => onBack?.());
   root.querySelector('#vanContributeTopBtn')?.addEventListener('click', () => onOpenContribute?.({ tab: 'photo', preset: '消失的盐外早期老照片（2002–2013）' }));
   root.querySelector('#vanEarlyContribBtn')?.addEventListener('click', () => onOpenContribute?.({ tab: 'photo', preset: '2002–2013早期盐外老照片' }));
+  root.querySelector('#vanSeekPosterBtn')?.addEventListener('click', () => {
+    if (typeof window.__yanwaiOpenSeekPoster === 'function') window.__yanwaiOpenSeekPoster({ coverId: 'pool', qrTargetId: 'form' });
+  });
 
   const copyShare = async (topicId = null, btnEl = null) => {
     const u = new URL(location.pathname, location.origin);

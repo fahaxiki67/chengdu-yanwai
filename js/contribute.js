@@ -247,6 +247,10 @@ export function createContributeModal(opts = {}) {
           <div class="contrib-sec-title">2. 实盘缺口直达（基于站内 8,374 张照片真实统计：2003–2013 为 0 张缺口，点选自动带入）</div>
           <div class="contrib-year-strip" id="contribGapYears">${gapYearHtml}</div>
           <div id="contribPriorityList" class="contrib-spots">${priorityHtml}</div>
+          <div class="contrib-poster-strip">
+            <span>想发校友群一起翻老相册？一键生成带二维码的高清征集海报</span>
+            <button type="button" id="contribOpenPosterBtn" class="btn-soft">📣 生成微信群寻图海报</button>
+          </div>
         </div>
 
         <div class="contrib-card">
@@ -533,6 +537,13 @@ export function createContributeModal(opts = {}) {
   mask.querySelector('#contribGoAlumniCreateBtn').addEventListener('click', () => {
     closeModal();
     if (typeof opts.onOpenAlumniCreator === 'function') opts.onOpenAlumniCreator();
+  });
+
+  mask.querySelector('#contribOpenPosterBtn')?.addEventListener('click', () => {
+    closeModal();
+    if (typeof window.__yanwaiOpenSeekPoster === 'function') {
+      window.__yanwaiOpenSeekPoster({ qrTargetId: 'form' });
+    }
   });
 
   mask.querySelector('#contribCloseBtn').addEventListener('click', closeModal);

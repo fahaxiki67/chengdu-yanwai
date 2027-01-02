@@ -129,7 +129,7 @@ let alumniWallPromise = null;
 async function ensureAlumniWall() {
   if (alumniCtrl) return alumniCtrl;
   if (alumniWallPromise) return alumniWallPromise;
-  alumniWallPromise = import('./js/alumni-wall.js?v=83').then(({ createAlumniWallController }) => {
+  alumniWallPromise = import('./js/alumni-wall.js?v=97').then(({ createAlumniWallController }) => {
     alumniCtrl = createAlumniWallController({ openLightbox });
     window.__yanwaiAlumni = alumniCtrl;
     return alumniCtrl;
@@ -169,7 +169,7 @@ let contributeModPromise = null;
 async function openSiteContribute(options = {}) {
   const norm = typeof options === 'string' ? { preset: options } : (options || {});
   try {
-    if (!contributeModPromise) contributeModPromise = import('./js/contribute.js?v=83');
+    if (!contributeModPromise) contributeModPromise = import('./js/contribute.js?v=97');
     const { openContributeModal } = await contributeModPromise;
     return openContributeModal({
       ...norm,
@@ -181,6 +181,20 @@ async function openSiteContribute(options = {}) {
     return null;
   }
 }
+
+let seekPosterModPromise = null;
+async function openSiteSeekPoster(options = {}) {
+  try {
+    if (!seekPosterModPromise) seekPosterModPromise = import('./js/seek-poster.js?v=97');
+    const { openSeekPosterModal } = await seekPosterModPromise;
+    return openSeekPosterModal(options || {});
+  } catch (err) {
+    seekPosterModPromise = null;
+    console.warn('微信群寻图征集海报模块加载失败：', err);
+    return null;
+  }
+}
+window.__yanwaiOpenSeekPoster = openSiteSeekPoster;
 
 function ensureViewBuilt(name) {
   if (name === 'alumni' && !alumniBuilt) {
@@ -208,7 +222,7 @@ function buildVanishedTopicView(topicId = null) {
   if (!root) return;
   vanishedActiveTopic = topicId || null;
   if (!vanishedModulePromise) {
-    vanishedModulePromise = import('./js/vanished-yanwai.js?v=91');
+    vanishedModulePromise = import('./js/vanished-yanwai.js?v=97');
   }
   vanishedModulePromise.then(({ renderVanishedView }) => {
     renderVanishedView({
@@ -245,7 +259,7 @@ let alumniStoriesLoaded = false;
 function ensureAlumniStories() {
   if (alumniStoriesLoaded) return;
   alumniStoriesLoaded = true;
-  import('./js/alumni-stories.js?v=92').then(({ renderAlumniStoriesSection }) => {
+  import('./js/alumni-stories.js?v=97').then(({ renderAlumniStoriesSection }) => {
     renderAlumniStoriesSection({ openSiteContribute });
   }).catch(() => { alumniStoriesLoaded = false; });
 }
@@ -566,6 +580,7 @@ document.querySelectorAll('.photos-sub-btn[data-subview]').forEach((b) => b.addE
     }
   });
   $('#myCardContribute')?.addEventListener('click', () => openSiteContribute({ tab: 'model' }));
+  $('#myCardSeekPoster')?.addEventListener('click', () => openSiteSeekPoster({ coverId: 'gate', qrTargetId: 'form' }));
   $('#myCardAlumni')?.addEventListener('click', () => showView('alumni'));
 }
 $('#favNavBtn').addEventListener('click', async () => {
@@ -1805,12 +1820,16 @@ function buildTimeline() {
     <p>如果你还留着 2002–2013 年的红瓦老校门、露天老泳池、彩钢板房小卖部、美乐幼儿园、旧校刊、老饭卡或军训运动会旧照，欢迎一起补全盐外最早的十年。</p>
     <div class="early-appeal-acts">
       <button type="button" class="btn-soft js-tl-early-contrib">补充 2002–2013 老照片（审核后入库）</button>
+      <button type="button" class="btn-soft js-tl-seek-poster">📣 生成微信群寻图海报</button>
       <a class="btn-soft" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">直连腾讯文档收集表 →</a>
       <button type="button" class="btn-soft js-tl-open-vanished">看看「消失的盐外」专题 →</button>
     </div>
   `;
   earlyCard.querySelector('.js-tl-early-contrib')?.addEventListener('click', () => {
     openSiteContribute({ tab: 'photo', preset: '2002–2013早期盐外老照片' });
+  });
+  earlyCard.querySelector('.js-tl-seek-poster')?.addEventListener('click', () => {
+    openSiteSeekPoster({ coverId: 'gate', qrTargetId: 'form' });
   });
   earlyCard.querySelector('.js-tl-open-vanished')?.addEventListener('click', () => {
     vanishedBuilt = false; vanishedActiveTopic = null; showView('vanished');
@@ -2371,7 +2390,7 @@ async function ensurePhotosLoaded(opts = {}) {
   photosLoadError = null;
   photosLoadPromise = Promise.all([
     fetch('data.json?v=83').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-    loadPhotoMeta('photo-meta.json?v=83', 'photo-curated-v91.json?v=91'),
+    loadPhotoMeta('photo-meta.json?v=97', 'photo-curated-v91.json?v=91'),
   ]).then(([data]) => {
     if (!data || !Array.isArray(data.photos)) throw new Error('索引格式异常');
     PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
