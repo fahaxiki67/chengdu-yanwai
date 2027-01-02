@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dressFacades } from './campus-light.js?v=83';
+import { dressFacades } from './campus-light.js?v=90';
 
 // 成都盐外 3D 校园 · 双年代 / 四季兼容型轻量化近景 LOD 引擎
 // 0 新增纹理：全局共享单位立方体、圆柱和拱券截面 + 1 份不透明 PBR 材质 + 1 份玻璃反光材质

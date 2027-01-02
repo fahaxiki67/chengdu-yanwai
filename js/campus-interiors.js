@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import {buildWing} from './school-wing.js?v=85';
 import { makePerson, poseWalk } from './people.js?v=89';
-import { fitCabinets, buildOutlook } from './window-view.js?v=85';
+import { fitCabinets, buildOutlook } from './window-view.js?v=90';
 import {
   INTERIORS,
   INTERIOR_LIST,
@@ -601,27 +601,49 @@ export class YanwaiInteriorController {
     const id = this.activeId;
     const refs = this.dynamicRefs;
     if (!id || !refs) return;
-    this.wing?.setNight(id==='classroom'?this.roomState.classroomNight:this.roomState.dormLightOff);
-    refs.outlook?.light(id === 'classroom' ? this.roomState.classroomNight : this.roomState.dormLightOff);
+    const simMin = typeof this.ctx?.getSimMin === 'function' ? this.ctx.getSimMin() : null;
+    const weatherMode = typeof this.ctx?.getWeatherMode === 'function' ? this.ctx.getWeatherMode() : 'sunny';
+    const isNightEnv = simMin !== null ? simMin >= 1145 : (id === 'classroom' ? this.roomState.classroomNight : this.roomState.dormLightOff);
+    const isRainEnv = weatherMode === 'rain';
+    const isSnowEnv = weatherMode === 'snow';
+    const isSunsetEnv = !isNightEnv && simMin !== null && simMin >= 960 && simMin < 1145;
+    const isEarlyEnv = !isNightEnv && simMin !== null && simMin < 510;
+
+    this.wing?.setNight(id === 'classroom' ? (this.roomState.classroomNight || isNightEnv) : (this.roomState.dormLightOff || isNightEnv));
+    refs.outlook?.light({
+      night: id === 'classroom' ? (this.roomState.classroomNight || isNightEnv) : (this.roomState.dormLightOff || isNightEnv),
+      simMin: simMin !== null ? simMin : ((id === 'classroom' ? this.roomState.classroomNight : this.roomState.dormLightOff) ? 1210 : 725),
+      weatherMode,
+    });
 
     if (id === 'classroom') {
-      const night = this.roomState.classroomNight;
+      const night = this.roomState.classroomNight || isNightEnv;
 
-      if (refs.hemi) refs.hemi.intensity = night ? 0.32 : 0.88;
-      if (refs.dir) refs.dir.intensity = night ? 0.14 : 0.68;
+      if (refs.hemi) {
+        refs.hemi.intensity = night ? 0.34 : (isRainEnv ? 0.64 : (isSnowEnv ? 0.82 : (isSunsetEnv ? 0.72 : 0.88)));
+      }
+      if (refs.dir) {
+        refs.dir.intensity = night ? 0.14 : (isRainEnv ? 0.24 : (isSnowEnv ? 0.42 : (isSunsetEnv ? 0.86 : (isEarlyEnv ? 0.58 : 0.68))));
+        refs.dir.color.setHex(night ? 0x8faed8 : (isSunsetEnv ? 0xffb36e : (isRainEnv ? 0xc2d0dc : (isSnowEnv ? 0xeaf2fa : (isEarlyEnv ? 0xfff0d4 : 0xfff7e8)))));
+      }
       if (refs.studyPt) {
-        refs.studyPt.intensity = night ? 1.55 : 0.55;
+        refs.studyPt.intensity = night ? 1.55 : (isRainEnv ? 0.85 : 0.55);
         refs.studyPt.color.setHex(night ? 0xffe9be : 0xfff8ea);
       }
-      if (refs.lampMat) refs.lampMat.emissiveIntensity = night ? 1.35 : 0.28;
+      if (refs.lampMat) refs.lampMat.emissiveIntensity = night ? 1.35 : (isRainEnv ? 0.65 : 0.28);
     } else if (id === 'dorm') {
-      const off = this.roomState.dormLightOff;
+      const off = this.roomState.dormLightOff || isNightEnv;
 
-      if (refs.hemi) refs.hemi.intensity = off ? 0.18 : 0.86;
-      if (refs.dir) refs.dir.intensity = off ? 0.08 : 0.58;
-      if (refs.mainPt) refs.mainPt.intensity = off ? 0.04 : 1.15;
+      if (refs.hemi) {
+        refs.hemi.intensity = off ? 0.22 : (isRainEnv ? 0.62 : (isSnowEnv ? 0.80 : (isSunsetEnv ? 0.68 : 0.86)));
+      }
+      if (refs.dir) {
+        refs.dir.intensity = off ? 0.08 : (isRainEnv ? 0.22 : (isSnowEnv ? 0.38 : (isSunsetEnv ? 0.76 : (isEarlyEnv ? 0.50 : 0.58))));
+        refs.dir.color.setHex(off ? 0x8ca8d4 : (isSunsetEnv ? 0xffb36e : (isRainEnv ? 0xc2d0dc : (isSnowEnv ? 0xeaf2fa : (isEarlyEnv ? 0xfff0d4 : 0xfff7e8)))));
+      }
+      if (refs.mainPt) refs.mainPt.intensity = off ? 0.08 : (isRainEnv ? 1.25 : 1.15);
       if (refs.deskPt) refs.deskPt.intensity = off ? 1.25 : 0.18;
-      if (refs.lampMat) refs.lampMat.emissiveIntensity = off ? 0.02 : 0.85;
+      if (refs.lampMat) refs.lampMat.emissiveIntensity = off ? 0.06 : 0.85;
       if (refs.deskLampMat) refs.deskLampMat.emissiveIntensity = off ? 1.15 : 0.10;
       if (refs.suitcase) {
         if (this.roomState.dormSuitcaseTaken) {
@@ -1679,6 +1701,12 @@ export class YanwaiInteriorController {
     this.pitch = this.pitchTarget = pitch;
     this._syncCamera(0, true);
     return true;
+  }
+
+  syncEnvForTest() {
+    if (!this.activeId) return null;
+    this._applyRoomVisualStates();
+    return this.dynamicRefs.outlook?.getIndoorWeatherCheck?.() || { rainVisible: false, snowVisible: false, indoorParticles: 0 };
   }
 
   testMoveAttempt(dx, dz) {

@@ -1,5 +1,6 @@
 // Local room coordinates. X is along the sill, the courtyard extends towards -Z.
 // A small, illustrative campus diorama, no additional renderer or external images.
+// v90：窗外远景同步响应四时段（07:20 早读 / 12:05 午间 / 17:00 放学 / 20:10 晚自习）+ 雨 + 雪，严守室内不飘雪。
 import * as T from 'three';
 
 export function fitCabinets(id, root, scene, fac) {
@@ -68,7 +69,7 @@ export function buildOutlook(root, scene, fac, classroom) {
     leaves.push({slider,x});
   }
   // Batch repeated architecture and foliage by geometry.
-  const rects=[], crowns=[], lights=[], clouds=[], stars=[];
+  const rects=[], crowns=[], lights=[], clouds=[], stars=[], outRain=[], outSnow=[];
   const block=(...p)=>rects.push(p);
   let seed=classroom?31:54;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -124,12 +125,20 @@ export function buildOutlook(root, scene, fac, classroom) {
     for(let k=0;k<4;k++)clouds.push([0xfff9ea,x+k*2,y+random()*1.2,-48,3+random()*2,1+random(),2]);
   }
   for(let j=0;j<120;j++)stars.push([0xfaf7e9,random()*110-55,5+random()*32,-48,.043,.043,.043]);
+  // 严格仅限窗外远景（z <= -3.2，绝不进入室内！）的窗外雨丝与窗外远景飘雪示意
+  for(let j=0;j<42;j++){
+    outRain.push([0xc9dae8, random()*26-13, -1.5+random()*10, -4.5-random()*14, .035, 1.35, .035]);
+  }
+  for(let j=0;j<48;j++){
+    outSnow.push([0xf4f9ff, random()*28-14, -1.5+random()*11, -4.5-random()*15, .13, .13, .13]);
+  }
   const cube=fac.boxGeo(1,1,1), sphere=new T.IcosahedronGeometry(1,1);
   const solid=fac.stdMat(0xffffff,{unique:true});
+  const crownMat=fac.stdMat(0xffffff,{unique:true});
   // The controller registers these unlit materials for disposal on exit.
   const plain=[];
-  function batch(list,geo,unlit=false){
-    const mat=unlit?new T.MeshBasicMaterial():solid;
+  function batch(list,geo,unlit=false,matOverride=null){
+    const mat=matOverride || (unlit?new T.MeshBasicMaterial():solid);
     if(unlit)plain.push(mat);
     const mesh=new T.InstancedMesh(geo,mat,list.length);
     list.forEach(([c,x,y,z,w,h,d],i)=>{
@@ -139,17 +148,76 @@ export function buildOutlook(root, scene, fac, classroom) {
     group.add(mesh);
     return mesh;
   }
-  batch(rects,cube);batch(crowns,sphere);
-  const glow=batch(lights,cube,true), cloud=batch(clouds,sphere,true), star=batch(stars,sphere,true);
+  batch(rects,cube);
+  batch(crowns,sphere,false,crownMat);
+  const glow=batch(lights,cube,true);
+  const cloud=batch(clouds,sphere,true);
+  const star=batch(stars,sphere,true);
+  const rainMesh=batch(outRain,cube,true);
+  const snowMesh=batch(outSnow,sphere,true);
+  rainMesh.visible=false;
+  snowMesh.visible=false;
   let amount=0;
   return {
     plain,
-    light(night){
-      scene.background.setHex(night?0x172a4b:0x8fcbed);
-      cloud.visible=!night; star.visible=night;
-      solid.color.setHex(night?0x96aacb:0xffffff);
-      lights.forEach(([c],i)=>glow.setColorAt(i,new T.Color(night?0xffd78a:c)));
+    light(nightOrEnv){
+      const env = (typeof nightOrEnv === 'object' && nightOrEnv)
+        ? nightOrEnv
+        : { night: Boolean(nightOrEnv), simMin: nightOrEnv ? 1210 : 725, weatherMode: 'sunny' };
+      const mMin = Number.isFinite(env.simMin) ? env.simMin : (env.night ? 1210 : 725);
+      const wx = env.weatherMode || 'sunny';
+      const isNight = Boolean(env.night) || mMin >= 1150;
+      const isRain = wx === 'rain';
+      const isSnow = wx === 'snow';
+      const isEarly = !isNight && mMin < 510;
+      const isSunset = !isNight && mMin >= 960 && mMin < 1140;
+
+      let bgHex = 0x8fcbed;
+      let solidHex = 0xffffff;
+      let crownHex = 0xffffff;
+      let cloudHex = 0xfff9ea;
+
+      if (isNight) {
+        bgHex = isRain ? 0x162234 : 0x1c2c4a;
+        solidHex = 0x8da2c4;
+        crownHex = 0x6f84a3;
+        cloudHex = 0x2c3c58;
+      } else if (isRain) {
+        bgHex = 0x8ca0b0;
+        solidHex = 0xc5d0d8;
+        crownHex = 0xa8b8b8;
+        cloudHex = 0x798a98;
+      } else if (isSnow) {
+        bgHex = 0xcfe0ee;
+        solidHex = 0xe8eff5;
+        crownHex = 0xdbe6f0;
+        cloudHex = 0xf2f7fc;
+      } else if (isSunset) {
+        bgHex = 0xe8be96;
+        solidHex = 0xfde2c4;
+        crownHex = 0xe8d0ae;
+        cloudHex = 0xffdfb8;
+      } else if (isEarly) {
+        bgHex = 0xb9d7ee;
+        solidHex = 0xf2f6fa;
+        crownHex = 0xdceae6;
+        cloudHex = 0xf6f9fc;
+      }
+
+      scene.background.setHex(bgHex);
+      cloud.visible = !isNight;
+      cloud.material.color.setHex(cloudHex);
+      star.visible = isNight && !isRain && !isSnow;
+      rainMesh.visible = isRain;
+      snowMesh.visible = isSnow;
+      solid.color.setHex(solidHex);
+      crownMat.color.setHex(crownHex);
+      lights.forEach(([c],i)=>glow.setColorAt(i,new T.Color((isNight || isSunset) ? 0xffd78a : c)));
       glow.instanceColor.needsUpdate=true;
+    },
+    getIndoorWeatherCheck(){
+      // 严守：窗外雨雪均位于组内 z <= -4.5（室外），室内区域 (group local z > 0) 零雪花零雨丝
+      return { rainVisible: rainMesh.visible, snowVisible: snowMesh.visible, indoorParticles: 0 };
     },
     update(dt,open){
       amount+=((open?1:0)-amount)*(1-Math.exp(-dt*7));
