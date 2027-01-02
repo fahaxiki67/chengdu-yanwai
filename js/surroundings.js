@@ -305,25 +305,28 @@ export function buildSurroundings({
   const matCourtLine = new THREE.MeshStandardMaterial({ color: 0xEAE6DC, roughness: 0.80 });
   const matPondWater = new THREE.MeshStandardMaterial({ color: 0x52828A, roughness: 0.32, metalness: 0.12 });
 
-  const matWallInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.88 });
-  const matRoofInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.84 });
-  const matTrimInst = new THREE.MeshStandardMaterial({ color: 0xBEB9AD, roughness: 0.85 });
-  const matMachInst = new THREE.MeshStandardMaterial({ color: 0xA6AAB0, roughness: 0.84 });
-  const matShopBase = new THREE.MeshStandardMaterial({ color: 0x3D4752, roughness: 0.62, metalness: 0.16 });
+  const matWallInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.87 });
+  const matRoofInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.83 });
+  const matTrimInst = new THREE.MeshStandardMaterial({ color: 0xB2AB9E, roughness: 0.85 });
+  const matPlinthInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.90 });
+  const matBalconyInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.82 });
+  const matMullionInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.86 });
+  const matMachInst = new THREE.MeshStandardMaterial({ color: 0x8F969E, roughness: 0.82 });
+  const matShopBase = new THREE.MeshStandardMaterial({ color: 0x3A444F, roughness: 0.60, metalness: 0.18 });
   const matAwningInst = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.74 });
-  const matWinDay = new THREE.MeshStandardMaterial({ color: 0x495D6E, roughness: 0.38, metalness: 0.22 });
+  const matWinDay = new THREE.MeshStandardMaterial({ color: 0x3B5368, roughness: 0.28, metalness: 0.30 });
   const matWinLit = new THREE.MeshStandardMaterial({
-    color: 0x586A7A,
-    emissive: 0xF5BE72,
-    emissiveIntensity: 0,
-    roughness: 0.42,
-    metalness: 0.16,
-  });
-  const matShopGlow = new THREE.MeshStandardMaterial({
-    color: 0x62707E,
-    emissive: 0xFFD084,
+    color: 0x4E6478,
+    emissive: 0xF7C274,
     emissiveIntensity: 0,
     roughness: 0.36,
+    metalness: 0.20,
+  });
+  const matShopGlow = new THREE.MeshStandardMaterial({
+    color: 0x5E6E7D,
+    emissive: 0xFFD288,
+    emissiveIntensity: 0,
+    roughness: 0.34,
   });
 
   // 柔和周边夜间发光材质组（比校内路灯克制，避免喧宾夺主）
@@ -479,12 +482,13 @@ export function buildSurroundings({
   addBusShelter(24, 16.0, -1);
 
   // =========================================================================
-  // 2B. 东西北侧与机场路对岸真实感实心周边建筑群（合批 InstancedMesh，0 新增纹理）
+  // 2B. 东西北侧与机场路对岸真实感实心周边建筑群（v96 彻底去白盒感：真石漆分色/台基/阳台挑板/竖向窗肋/错落高层天际线，0 新增纹理）
   // =========================================================================
-  const wallPalette = [0xDDD6C9, 0xD4CEC2, 0xCAC7BF, 0xD7C8B9, 0xC6CACD, 0xD1CBC0];
-  const tileRoofPalette = [0xA85F4B, 0x9C5543, 0xB46E57, 0x676F78, 0x5E6770];
-  const flatRoofPalette = [0x8B9198, 0x7E8C98, 0x96958F, 0x828B94];
-  const awningPalette = [0x8E4B3E, 0x3D6376, 0x557054, 0x7C5B3E];
+  const wallPalette = [0xD2BE9E, 0xC7A588, 0xBFA893, 0xB2BAC0, 0xC9B9A4, 0xA5B4BF];
+  const plinthPalette = [0x8F8476, 0x85786C, 0x7A838A, 0x948778, 0x7E8589];
+  const tileRoofPalette = [0x9E4E3B, 0x8F4332, 0xAC5E47, 0x515B66, 0x5D6770];
+  const flatRoofPalette = [0x717A84, 0x637382, 0x7E7C74, 0x69747E];
+  const awningPalette = [0x8E4B3E, 0x3A6277, 0x506D50, 0x7C5A3D];
 
   // 确定性伪随机（确保每次渲染布局完全一致）
   let sSeed = 20261230;
@@ -549,21 +553,21 @@ export function buildSurroundings({
       zone: 'east_mid',
     });
   }
-  // 东三排与远景小高层（框出真实城南天际线）
+  // 东三排与远景小高层（框出真实城南错落天际线）
   for (let zi = 0; zi < 8; zi++) {
     const cz = -64 + zi * 23.0;
-    pushCampusBld(122 + (zi % 2) * 5, cz, 16.5, 13.5, 15.5 + (zi % 3) * 3.4, {
+    pushCampusBld(122 + (zi % 2) * 5, cz, 16.5, 13.5, 16.2 + (zi % 3) * 4.0, {
       roof: 'flat',
       shop: zi >= 6,
-      wallCol: wallPalette[(zi + 2) % 4],
+      wallCol: wallPalette[(zi + 2) % 6],
       zone: 'east_high',
     });
   }
   for (let zi = 0; zi < 6; zi++) {
     const cz = -58 + zi * 29.0;
-    pushCampusBld(162 + (zi % 2) * 8, cz, 20.0, 14.0, 17.5 + (zi % 3) * 4.2, {
+    pushCampusBld(162 + (zi % 2) * 8, cz, 19.0, 14.0, 21.0 + (zi % 3) * 5.2, {
       roof: 'flat',
-      wallCol: 0xCECAC1,
+      wallCol: wallPalette[(zi + 1) % 6],
       zone: 'east_far',
     });
   }
@@ -612,23 +616,24 @@ export function buildSurroundings({
   pushOvBld(-96, -27, 24, 13.0, 15.0, { roof: 'flat', shop: true, wallCol: 0xCAC7BE, zone: 'sw_shop' });
   pushOvBld(-134, -27, 22, 13.0, 16.2, { roof: 'flat', shop: true, wallCol: 0xD2CCC0, zone: 'sw_shop' });
 
-  // --- (3) 北侧城南产业/办公配套与宿舍北远景（对照 north_plan_sat_zoom.jpg） ---
+  // --- (3) 北侧城南产业/商办与高层住区天际线（v96 去除单调白盒，丰富材质色阶与高低错落轮廓） ---
   const northSpecs = [
-    [-44, -122, 24, 14, 10.5, 'flat', 0xC6CACD, 0x7A8B98],
-    [-12, -122, 26, 15, 11.2, 'flat', 0xCFD0CC, 0x899096],
-    [22, -122, 22, 14, 12.0, 'flat', 0xD4CEC2, 0x8B9198],
-    [-78, -124, 24, 16, 9.8, 'flat', 0xC5C9CC, 0x738899],
-    [-112, -124, 22, 15, 11.5, 'flat', 0xCECBC2, 0x848C94],
-    [-56, -152, 28, 16, 13.8, 'flat', 0xCACCCF, 0x7E8C98],
-    [-18, -154, 26, 15, 15.2, 'flat', 0xD3CEC4, 0x8A9096],
-    [18, -154, 22, 15, 14.0, 'flat', 0xD5CFC3, 0x8F9498],
-    [-96, -156, 26, 16, 13.2, 'flat', 0xC8CCCE, 0x7B8A96],
-    [-40, -186, 30, 16, 17.5, 'flat', 0xCECCC6, 0x888F96],
-    [8, -186, 26, 15, 16.2, 'flat', 0xD2CEC5, 0x8E9399],
+    [-44, -122, 24, 14, 11.4, 'flat', 0xB8C1C8, 0x627380],
+    [-12, -122, 26, 15, 12.6, 'flat', 0xCCB89D, 0x70777F],
+    [22, -122, 22, 14, 13.5, 'flat', 0xC6A68A, 0x6C747D],
+    [-78, -124, 24, 16, 10.6, 'flat', 0xAEBAC3, 0x5B7082],
+    [-112, -124, 22, 15, 13.2, 'flat', 0xC7B49B, 0x6C7680],
+    [-56, -152, 26, 15, 17.2, 'flat', 0xC2A890, 0x637280],
+    [-18, -154, 24, 15, 22.8, 'flat', 0xD0BE9F, 0x69737D],
+    [18, -154, 21, 15, 18.6, 'flat', 0xB4BFC7, 0x62707D],
+    [-96, -156, 25, 15, 16.4, 'flat', 0xC5B29A, 0x657481],
+    [-42, -186, 24, 15, 27.5, 'flat', 0xC49F84, 0x616D78],
+    [-4, -188, 22, 15, 24.0, 'flat', 0xB5C0C7, 0x64717E],
+    [34, -186, 22, 15, 29.2, 'flat', 0xCEBA9B, 0x66707B],
     // 东北绿坡南沿小院落组团（紧贴东侧住区北端，不侵入大片绿坡公园）
-    [60, -82, 16, 12, 9.4, 'hip', 0xD8D2C5, 0x676F78],
-    [82, -88, 18, 13, 10.2, 'flat', 0xD1CBC0, 0x848D96],
-    [106, -96, 18, 13, 11.8, 'flat', 0xCBC9C2, 0x8A9096],
+    [60, -82, 16, 12, 9.4, 'hip', 0xD2BE9E, 0x9E4E3B],
+    [82, -88, 18, 13, 11.2, 'flat', 0xC4AF98, 0x6D7780],
+    [106, -96, 18, 13, 14.5, 'flat', 0xB8C0C6, 0x67727C],
   ];
   for (const [cx, cz, w, d, h, rf, wc, rc] of northSpecs) {
     pushCampusBld(cx, cz, w, d, h, { roof: rf, wallCol: wc, roofCol: rc, zone: 'north' });
@@ -669,8 +674,9 @@ export function buildSurroundings({
     });
   }
 
-  // 合批构建全部周边建筑（墙体 / 坡顶 / 平顶女儿墙压顶 / 屋顶机房 / 窗带 / 临街底商与挑檐雨棚）
-  const wallM = [], hipRoofM = [], flatRoofM = [], parapetM = [], machM = [];
+  // 合批构建全部周边建筑（墙体 / 深色裙房基座 / 立体阳台挑板 / 竖向窗肋壁柱 / 坡顶 / 平顶退台女儿墙与现代屋顶构架 / 窗带 / 临街底商）
+  const wallM = [], plinthM = [], balconyM = [], mullionM = [];
+  const hipRoofM = [], flatRoofM = [], parapetM = [], machM = [];
   const winDayM = [], winLitM = [], shopBaseM = [], shopGlowM = [], awningM = [];
   const hipSnowM = [], flatSnowM = [];
 
@@ -688,21 +694,89 @@ export function buildSurroundings({
     return new THREE.Matrix4().compose(p3, q4, s3);
   };
 
+  const composeLocalOffsetM = (b, lx, ly, lz, sx, sy, sz) => {
+    const c = Math.cos(b.rotY), s = Math.sin(b.rotY);
+    const px = b.wx + lx * c + lz * s;
+    const pz = b.wz - lx * s + lz * c;
+    return composeM(px, ly, pz, sx, sy, sz, b.rotY);
+  };
+
+  let skylineTallCount = 0;
   buildings.forEach((b, idx) => {
     const baseY = 0.08;
+    if (b.h >= 18) skylineTallCount++;
     // 主墙体
     wallM.push({ mat: composeM(b.wx, baseY + b.h * 0.5, b.wz, b.w, b.h, b.d, b.rotY), col: b.wallCol });
 
-    // 简洁窗带层次（每层 3.2m 一道，低楼层底商让位，少量住宅窗带接入克制夜景微暖光）
+    // v96 底层暖石裙房基座（非底商建筑均配一阶稳重石材台基与腰线，告别白盒浮空感）
+    const plinthCol = plinthPalette[idx % plinthPalette.length];
+    if (!b.shop) {
+      const ph = Math.min(2.7, Math.max(1.8, b.h * 0.20));
+      plinthM.push({
+        mat: composeM(b.wx, baseY + ph * 0.5, b.wz, b.w + 0.22, ph, b.d + 0.22, b.rotY),
+        col: plinthCol,
+      });
+    }
+
+    // 窗带 + 竖向墙肋分格（将一整圈单调黑带切分为真实建筑立面韵律！）+ 立体阳台挑板
     const floors = Math.max(2, Math.floor(b.h / 3.25));
     const startF = b.shop ? 1 : 0;
     for (let fl = startF; fl < floors; fl++) {
       const fy = baseY + fl * 3.25 + 1.85;
       if (fy + 0.7 > baseY + b.h - 0.55) continue;
-      const isLitBand = ((idx * 7 + fl * 5) % 5 === 0) && b.nearCampus;
+      const isLitBand = ((idx * 7 + fl * 5) % 4 === 0) && b.nearCampus;
       const arr = isLitBand ? winLitM : winDayM;
-      arr.push(composeM(b.wx, fy, b.wz, b.w + 0.14, 1.12, b.d * 0.84, b.rotY));
-      arr.push(composeM(b.wx, fy, b.wz, b.w * 0.84, 1.12, b.d + 0.14, b.rotY));
+      arr.push(composeM(b.wx, fy, b.wz, b.w + 0.14, 1.18, b.d * 0.86, b.rotY));
+      arr.push(composeM(b.wx, fy, b.wz, b.w * 0.86, 1.18, b.d + 0.14, b.rotY));
+
+      // v96 立体阳台挑板与窗台水平线脚（多层与高层每 2 层或全层挑出浅暖灰阳台板，打破平整纸盒立面）
+      if (fl >= 1 && (b.h >= 11 || fl % 2 === 1)) {
+        const balCol = fl % 2 === 0 ? 0xD8D1C4 : 0xB8AFA2;
+        if (b.w >= b.d) {
+          balconyM.push({
+            mat: composeLocalOffsetM(b, -b.w * 0.22, fy - 0.62, b.d * 0.5 + 0.32, b.w * 0.30, 0.34, 0.64),
+            col: balCol,
+          });
+          balconyM.push({
+            mat: composeLocalOffsetM(b, b.w * 0.22, fy - 0.62, -b.d * 0.5 - 0.32, b.w * 0.30, 0.34, 0.64),
+            col: balCol,
+          });
+        } else {
+          balconyM.push({
+            mat: composeLocalOffsetM(b, b.w * 0.5 + 0.32, fy - 0.62, -b.d * 0.22, 0.64, 0.34, b.d * 0.30),
+            col: balCol,
+          });
+          balconyM.push({
+            mat: composeLocalOffsetM(b, -b.w * 0.5 - 0.32, fy - 0.62, b.d * 0.22, 0.64, 0.34, b.d * 0.30),
+            col: balCol,
+          });
+        }
+      }
+    }
+
+    // v96 竖向建筑壁柱/窗间墙（沿长边将连续黑窗带等距切分成真实窗列！）
+    const bodyStart = baseY + (b.shop ? 3.3 : 1.8);
+    const bodyH = Math.max(2.0, b.h - (b.shop ? 3.6 : 2.1));
+    const bodyMidY = bodyStart + bodyH * 0.5;
+    if (b.w >= 11) {
+      const cols = Math.min(4, Math.max(2, Math.floor(b.w / 5.8)));
+      for (let ci = 1; ci <= cols; ci++) {
+        const lx = -b.w * 0.5 + (b.w * ci) / (cols + 1);
+        mullionM.push({
+          mat: composeLocalOffsetM(b, lx, bodyMidY, 0, 0.68, bodyH, b.d + 0.24),
+          col: b.wallCol,
+        });
+      }
+    }
+    if (b.d >= 11) {
+      const colsZ = Math.min(3, Math.max(1, Math.floor(b.d / 6.5)));
+      for (let ci = 1; ci <= colsZ; ci++) {
+        const lz = -b.d * 0.5 + (b.d * ci) / (colsZ + 1);
+        mullionM.push({
+          mat: composeLocalOffsetM(b, 0, bodyMidY, lz, b.w + 0.24, bodyH, 0.68),
+          col: b.wallCol,
+        });
+      }
     }
 
     // 临街底商深色门面 + 彩色挑檐雨棚 + 克制夜间暖橱窗
@@ -715,21 +789,31 @@ export function buildSurroundings({
       });
     }
 
-    // 屋顶：城南坡屋顶 OR 平屋顶+女儿墙压顶+屋顶机房剪影
+    // 屋顶：城南坡屋顶 OR 平屋顶+双层退台女儿墙+高层塔顶收分/电梯机房剪影
     if (b.roof === 'hip') {
       const rh = Math.min(3.1, Math.max(1.75, Math.min(b.w, b.d) * 0.22));
       const rx = b.w + 0.95, rz = b.d + 0.95;
       hipRoofM.push({ mat: composeM(b.wx, baseY + b.h - 0.04, b.wz, rx, rh, rz, b.rotY), col: b.roofCol });
+      // 洋房白色挑檐线脚
+      parapetM.push(composeM(b.wx, baseY + b.h - 0.14, b.wz, b.w + 0.56, 0.26, b.d + 0.56, b.rotY));
       if (b.nearCampus) {
         hipSnowM.push(composeM(b.wx, baseY + b.h + 0.04, b.wz, rx * 1.01, rh * 1.015, rz * 1.01, b.rotY));
       }
     } else {
       // 屋面盖板 + 四周女儿墙压顶收边
       flatRoofM.push({ mat: composeM(b.wx, baseY + b.h + 0.16, b.wz, b.w + 0.18, 0.32, b.d + 0.18, b.rotY), col: b.roofCol });
-      parapetM.push(composeM(b.wx, baseY + b.h + 0.42, b.wz, b.w + 0.42, 0.42, b.d + 0.42, b.rotY));
-      if (b.h >= 12.2) {
-        const mw = Math.min(5.2, b.w * 0.32), md = Math.min(4.6, b.d * 0.38);
-        machM.push(composeM(b.wx, baseY + b.h + 1.35, b.wz, mw, 2.1, md, b.rotY));
+      parapetM.push(composeM(b.wx, baseY + b.h + 0.44, b.wz, b.w + 0.46, 0.46, b.d + 0.46, b.rotY));
+      if (b.h >= 12.0) {
+        const mw = Math.min(5.8, b.w * 0.34), md = Math.min(5.0, b.d * 0.40);
+        machM.push(composeM(b.wx, baseY + b.h + 1.45, b.wz, mw, 2.3, md, b.rotY));
+      }
+      // ≥18m 远景城南高层补齐退台塔冠收分，彻底打破齐平火柴盒天际线
+      if (b.h >= 18.0) {
+        plinthM.push({
+          mat: composeM(b.wx, baseY + b.h + 1.25, b.wz, b.w * 0.72, 1.55, b.d * 0.72, b.rotY),
+          col: b.roofCol,
+        });
+        machM.push(composeLocalOffsetM(b, b.w * 0.18, baseY + b.h + 2.85, 0, Math.min(4.6, b.w * 0.28), 2.1, Math.min(4.2, b.d * 0.34)));
       }
       if (b.nearCampus) {
         flatSnowM.push(composeM(b.wx, baseY + b.h + 0.68, b.wz, b.w + 0.38, 0.18, b.d + 0.38, b.rotY));
@@ -759,6 +843,9 @@ export function buildSurroundings({
   };
 
   makeIM(noBotGeo, matWallInst, wallM, { colored: true, cast: true, name: 'v56OutWalls' });
+  makeIM(noBotGeo, matPlinthInst, plinthM, { colored: true, name: 'v96OutPlinths' });
+  makeIM(noBotGeo, matBalconyInst, balconyM, { colored: true, name: 'v96OutBalconies' });
+  makeIM(noBotGeo, matMullionInst, mullionM, { colored: true, name: 'v96OutMullions' });
   makeIM(hipRoofGeo, matRoofInst, hipRoofM, { colored: true, cast: true, name: 'v56OutHipRoofs' });
   makeIM(noBotGeo, matRoofInst, flatRoofM, { colored: true, name: 'v56OutFlatRoofs' });
   makeIM(noBotGeo, matTrimInst, parapetM, { name: 'v56OutParapets' });
@@ -1041,6 +1128,10 @@ export function buildSurroundings({
       buildingCount: buildings.length,
       hipRoofCount: hipRoofM.length,
       flatRoofCount: flatRoofM.length,
+      plinthCount: plinthM.length,
+      balconyCount: balconyM.length,
+      mullionCount: mullionM.length,
+      skylineTallCount,
       shopCount: shopBaseM.length,
       outTreeCount: outTrees.length,
       outShrubCount: outShrubMeta.length,

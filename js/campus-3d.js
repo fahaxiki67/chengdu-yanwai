@@ -1,4 +1,4 @@
-// 成都盐外 · 3D 双年代校园核心引擎模块（v95 树冠灌木穿帮根治 + 手机立面图集压纹理 + 全校静态合批降 DrawCalls + v94 写实画质）
+// 成都盐外 · 3D 双年代校园核心引擎模块（v96 桌面顶栏瘦身 + 校外天际线去白盒 + 草地雨路写实 + 下沉馆与室内烟火气）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
 import {
@@ -6,7 +6,7 @@ import {
   buildRealismCanopyGeoV94,
   buildOrganicShrubGeoV95,
   installCampusRealismV94,
-} from './realism-v94.js?v=95';
+} from './realism-v94.js?v=96';
 import { runStaticCampusBatcher } from './static-batcher-v95.js?v=95';
 import { schoolDay, breakAt, prepareWalker, posePupil, pullCase, createDismissalDemo } from './school-day.js?v=92';
 import {
@@ -35,7 +35,7 @@ import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './surroundings.js?v=95';
+} from './surroundings.js?v=96';
 import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=83';
 import { YanwaiMemoryRoutesController } from './memory-routes.js?v=92';
 import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=92';
@@ -436,6 +436,8 @@ const MAT = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness:
 const teachingWinMats = [];
 const dormWinMats = [];
 const v92SecondDemoAudit = { poolDetails: 0, sunkenDetails: 0, corridorTransition: true };
+const v96SunkenSmokeAudit = { shelves: 0, tables: 0, warmLights: 0, readers: 0, planters: 0 };
+let sunkenReadersGroup = null;
 const lampMats = [];
 const lampHalos = [];
 const lampLights = [];
@@ -490,24 +492,30 @@ function makeSurfaceTex(kind) {
       bctx.beginPath(); bctx.moveTo(0, p); bctx.lineTo(256, p); bctx.stroke();
     }
   } else if (kind === 'grass') {
-    // 中性微亮细腻草丝底图，与 campusLawnMat.color 相乘随四季自然变色
-    ctx.fillStyle = '#F0F4EC'; ctx.fillRect(0, 0, 256, 256);
-    bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 256, 256);
-    // 柔和草丛微斑块（消除纯单调平铺感）
-    for (let i = 0; i < 42; i++) {
-      const gx = fr() * 256, gy = fr() * 256, gr = 14 + fr() * 28;
-      ctx.fillStyle = fr() > 0.5 ? 'rgba(255,255,244,0.08)' : 'rgba(64,96,52,0.07)';
+    // v96 升级：多层次自然草坪微斑块 + 细腻草丝肌理 + 柔和草茎微凹凸（严格 +0 新增纹理，与 campusLawnMat.color 及世界坐标着色器协同去塑料平绿感）
+    ctx.fillStyle = '#EDF2E8'; ctx.fillRect(0, 0, 256, 256);
+    bctx.fillStyle = '#7C7C7C'; bctx.fillRect(0, 0, 256, 256);
+    // 底层自然深浅草甸斑块（含微暖晒草与深翠草簇）
+    for (let i = 0; i < 68; i++) {
+      const gx = fr() * 256, gy = fr() * 256, gr = 10 + fr() * 28;
+      const pick = fr();
+      ctx.fillStyle = pick > 0.62 ? 'rgba(255,252,232,0.13)' : (pick > 0.25 ? 'rgba(54,88,44,0.12)' : 'rgba(138,128,82,0.08)');
       ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
+      const bv = pick > 0.5 ? 142 : 104;
+      bctx.fillStyle = `rgba(${bv},${bv},${bv},0.22)`;
+      bctx.beginPath(); bctx.arc(gx, gy, gr * 0.85, 0, Math.PI * 2); bctx.fill();
     }
-    for (let i = 0; i < 3400; i++) {
+    // 4,600 根不同倾角与明暗的精细双层草丝与微土粒
+    for (let i = 0; i < 4600; i++) {
       const x = fr() * 256, y = fr() * 256, v = fr();
-      const lean = (fr() - 0.5) * 1.4;
-      ctx.strokeStyle = v > 0.52 ? 'rgba(255,255,248,0.18)' : 'rgba(56,88,48,0.14)';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + lean, y - (2.4 + fr() * 2.8)); ctx.stroke();
-      const bv = Math.round(98 + v * 62);
+      const lean = (fr() - 0.5) * 1.9;
+      const hLen = 2.2 + fr() * 3.4;
+      ctx.strokeStyle = v > 0.62 ? 'rgba(255,255,244,0.24)' : (v > 0.22 ? 'rgba(52,86,44,0.19)' : 'rgba(128,116,74,0.14)');
+      ctx.lineWidth = v > 0.78 ? 1.25 : 0.95;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + lean, y - hLen); ctx.stroke();
+      const bv = Math.round(86 + v * 92);
       bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
-      bctx.fillRect(x, y, 1.3, 2.6);
+      bctx.fillRect(x, y, 1.4, 2.8);
     }
   } else {
     // leaf 真实细密椭圆簇叶纹理（彻底告别圆点斑球感！）
@@ -1932,6 +1940,7 @@ const F = {
       ...springLeafVCMats, ...summerLeafVCMats, ...autumnLeafVCMats, ...winterLeafVCMats,
     ],
     roadMats: [rMat, pMat],
+    grassMats: [campusLawnMat],
     isMobile: IS_MOBILE,
   });
   const curbMat = MAT(0xCFC7B8, { roughness: 0.88 });
@@ -4466,7 +4475,37 @@ function addGateBarrier(parent, x, z, len = 3.6) {
   box(libG, -0.62, 4.68, 0, 0.10, 0.07, 27.4, 0, { mat: railSteelMat, cast: false });
 
   // ② 东北半块：2025 卫星图 `zoom_sunken_lib.jpg` 标志性「亮蓝色矩形平顶半地下阅览厅」（四条镂空窄白铝框边，中间清透蓝顶全露！）
-  box(libG, 3.6, 1.25, -5.8, 8.2, 2.5, 14.6, 0x628FA8, { matOpts: { transparent: true, opacity: 0.84, roughness: 0.18 } });
+  // v96 升级：半透明玻璃墙内补齐实体暖木书架、彩色书脊、原木阅读长桌与傍晚/雨夜暖光阅读灯带（0 新增纹理，不入 lowProxies，切 GLB 依然完整可见！）
+  box(libG, 3.6, 1.25, -5.8, 8.2, 2.5, 14.6, 0x628FA8, { matOpts: { transparent: true, opacity: 0.44, roughness: 0.16, depthWrite: false } });
+  {
+    const libWoodMat = MAT(0x8D6442, { roughness: 0.78 });
+    const libDeskMat = MAT(0xC8A77E, { roughness: 0.72 });
+    const libWarmLampMat = MAT(0xFFF3D4, { emissive: 0xFFCA76, emissiveIntensity: 0.55, roughness: 0.30 });
+    libWarmLampMat.userData = { ...(libWarmLampMat.userData || {}), minEmissive: 0.55 };
+    lampMats.push(libWarmLampMat);
+    // 阅览厅内暖浅米地面与 3 列暖木书架（含彩书脊色带，透过蓝玻清晰看到书香纵深）
+    box(libG, 3.6, 0.06, -5.8, 7.8, 0.10, 14.0, 0xDFD5C3, { cast: false });
+    const bookColors = [0x9C4234, 0x3A678A, 0x4E7C52, 0xC6933E, 0x6C567B];
+    for (let si = 0; si < 3; si++) {
+      const sz = -10.4 + si * 4.4;
+      box(libG, 1.5, 1.05, sz, 2.4, 1.95, 0.42, 0, { mat: libWoodMat, cast: false });
+      for (let lv = 0; lv < 3; lv++) {
+        box(libG, 1.5, 0.48 + lv * 0.52, sz, 2.18, 0.24, 0.45, bookColors[(si + lv) % bookColors.length], { cast: false });
+      }
+      v96SunkenSmokeAudit.shelves++;
+    }
+    // 靠东玻璃长条原木阅读桌 + 小台灯 + 顶部柔和阅读灯条（傍晚亮起满厅暖意）
+    for (const tz of [-8.4, -3.2]) {
+      box(libG, 5.4, 0.76, tz, 1.25, 0.07, 3.4, 0, { mat: libDeskMat, cast: false });
+      box(libG, 5.4, 0.38, tz - 1.35, 1.0, 0.72, 0.08, 0, { mat: libWoodMat, cast: false });
+      box(libG, 5.4, 0.38, tz + 1.35, 1.0, 0.72, 0.08, 0, { mat: libWoodMat, cast: false });
+      box(libG, 5.4, 0.96, tz, 0.24, 0.14, 0.56, 0, { mat: libWarmLampMat, cast: false });
+      v96SunkenSmokeAudit.tables++;
+      v96SunkenSmokeAudit.warmLights++;
+    }
+    box(libG, 3.6, 2.38, -5.8, 4.6, 0.08, 11.4, 0, { mat: libWarmLampMat, cast: false });
+    v96SunkenSmokeAudit.warmLights++;
+  }
   sunkenLibLowProxies.push(box(libG, 3.6, 2.68, -5.8, 8.8, 0.36, 15.2, 0x3D6BA8)); // 卫星图标志性纯湖蓝矩形屋顶！
   addSnowBox(libG, 3.6, 2.98, -5.8, 8.92, 0.26, 15.32);
   sunkenLibLowProxies.push(box(libG, 3.6, 2.90, -13.3, 8.9, 0.12, 0.24, 0xE4E8EC, { cast: false }));
@@ -4524,6 +4563,62 @@ function addGateBarrier(parent, x, z, len = 3.6) {
     sphere(pbG, 0, 2.78, 0, 0.42, 0xC42B23, { sy: 0.48, cast: false });
     addSnowMesh(pbG, new THREE.SphereGeometry(0.45, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 2.84, 0, { sy: 0.52 });
     libG.add(pbG);
+  }
+  // v96 下沉广场阅读烟火气：原木休闲阅读圆桌、盆栽绿植、4 盏落地暖光草坪灯柱 + 3 位在阶梯原木坐台捧书阅读/交流的盐外同学（雨天/周六自动避雨隐去）
+  {
+    const plazaLampGlow = MAT(0xFFF0C6, { emissive: 0xFFC56B, emissiveIntensity: 0.22, roughness: 0.32 });
+    lampMats.push(plazaLampGlow);
+    // 下沉负一层中庭 2 组原木阅读小圆桌 + 坐凳（落于深灰中庭底坪 y=0.08，绝对不阻东马路与 6 级大阶梯）
+    for (const [tx, tz] of [[1.9, 4.2], [5.4, 4.5]]) {
+      cyl(libG, tx, 0.42, tz, 0.07, 0.11, 0.68, 0x4C5258, { seg: 8, cast: false });
+      cyl(libG, tx, 0.78, tz, 0.58, 0.58, 0.06, 0xBC966D, { seg: 12, cast: false });
+      // 桌面摊开的书本与淡绿保温杯
+      box(libG, tx - 0.14, 0.83, tz + 0.05, 0.28, 0.028, 0.20, 0xFAF6EC, { ry: 0.25, cast: false });
+      cyl(libG, tx + 0.22, 0.89, tz - 0.10, 0.045, 0.045, 0.16, 0x5D9C8C, { seg: 8, cast: false });
+      for (const sx of [-0.74, 0.74]) {
+        cyl(libG, tx + sx, 0.25, tz, 0.22, 0.20, 0.42, 0x9C7552, { seg: 8, cast: false });
+      }
+      v96SunkenSmokeAudit.tables++;
+    }
+    // 阶梯两侧 4 盆陶瓷盆栽与 4 盏现代低矮草坪暖光柱灯（夜晚在下沉广场泛起温柔暖光）
+    for (const [px, py, pz] of [[0.45, 1.44, 12.6], [7.55, 1.44, 12.4], [7.55, 1.44, 6.2], [0.55, 0.08, 2.7]]) {
+      cyl(libG, px, py + 0.22, pz, 0.22, 0.17, 0.44, 0xD8D0C2, { seg: 8, cast: false });
+      sphere(libG, px, py + 0.62, pz, 0.30, 0x3E7B45, { sy: 1.15, cast: false });
+      v96SunkenSmokeAudit.planters++;
+    }
+    for (const [lx, ly, lz] of [[7.72, 1.44, 10.6], [7.72, 1.44, 4.2], [1.15, 1.44, 13.0], [3.6, 0.08, 2.25]]) {
+      box(libG, lx, ly + 0.34, lz, 0.12, 0.68, 0.12, 0x454D54, { cast: false });
+      box(libG, lx, ly + 0.62, lz, 0.15, 0.16, 0.15, 0, { mat: plazaLampGlow, cast: false });
+      v96SunkenSmokeAudit.warmLights++;
+    }
+    // 3 位坐在 6 级下沉阶梯原木坐台上捧书自习的盐外学生（纯共享低面几何 0 新增纹理，随 eraNew 互斥、雨天/周六自动退场）
+    sunkenReadersGroup = new THREE.Group();
+    sunkenReadersGroup.name = 'v96SunkenReaders';
+    const readerSpecs = [
+      { x: 1.85, y: 1.14, z: 11.24, ry: Math.PI, hair: 0x241B17, book: 0x3A6C8E, isGirl: true },
+      { x: 2.95, y: 1.14, z: 11.24, ry: Math.PI - 0.18, hair: 0x2C211C, book: 0xC66E4E, isGirl: false },
+      { x: 4.10, y: 0.72, z: 9.32,  ry: Math.PI + 0.12, hair: 0x3B281E, book: 0x4F8A62, isGirl: true },
+    ];
+    for (const rd of readerSpecs) {
+      const rg = new THREE.Group();
+      rg.position.set(rd.x, rd.y, rd.z);
+      rg.rotation.y = rd.ry;
+      // 坐姿校裤/百褶裙 + 蓝白校服上身 + 头与发 + 捧在手里的摊开书本
+      box(rg, 0, 0.12, 0.16, 0.32, 0.18, 0.36, 0x25344A, { cast: false });
+      box(rg, 0, 0.44, 0.0, 0.34, 0.44, 0.22, 0xF5F3EC, { cast: false });
+      box(rg, 0, 0.56, 0.0, 0.36, 0.12, 0.24, 0x23477C, { cast: false }); // 盐外校服蓝肩领
+      sphere(rg, 0, 0.79, 0.02, 0.135, 0xF2C7A2, { cast: false });
+      sphere(rg, 0, 0.84, -0.02, 0.145, rd.hair, { sy: 0.86, cast: false });
+      if (rd.isGirl) box(rg, 0, 0.68, -0.10, 0.22, 0.24, 0.08, rd.hair, { cast: false });
+      // 双臂微前伸捧开书本
+      box(rg, -0.19, 0.42, 0.16, 0.08, 0.09, 0.28, 0xF5F3EC, { cast: false });
+      box(rg,  0.19, 0.42, 0.16, 0.08, 0.09, 0.28, 0xF5F3EC, { cast: false });
+      box(rg, 0, 0.43, 0.31, 0.30, 0.03, 0.22, rd.book, { rx: 0.38, cast: false });
+      box(rg, 0, 0.45, 0.30, 0.27, 0.02, 0.19, 0xFFFDF6, { rx: 0.38, cast: false });
+      sunkenReadersGroup.add(rg);
+      v96SunkenSmokeAudit.readers++;
+    }
+    libG.add(sunkenReadersGroup);
   }
   eraNew.add(libG);
   buildingLOD.registerTarget('yw_sunken_lib', { lowProxies: sunkenLibLowProxies, clickMeta: { title: '下沉图书馆 · 下沉阶梯广场', filter: F.library } });
@@ -5961,6 +6056,7 @@ const v95BatchStats = runStaticCampusBatcher({
     nightSkyGroup,
     v56Surroundings?.surroundRoot,
     v56Surroundings?.surroundSnowGroup,
+    sunkenReadersGroup,
   ],
   protectedMeshes: [
     ...snowMeshes,
@@ -11511,8 +11607,12 @@ function animate(now) {
   moonDisc.visible = moonDiscMat.opacity > 0.01;
   moonHalo.visible = moonHaloMat.opacity > 0.01;
   const lampPow = Math.max(dusk * 2.5, isRain ? 0.7 : 0);
-  lampMats.forEach((lm) => { lm.emissiveIntensity = lampPow; });
+  lampMats.forEach((lm) => { lm.emissiveIntensity = Math.max(lampPow, lm.userData?.minEmissive || 0); });
   if (v56Surroundings) v56Surroundings.updateNight(lampPow);
+  if (sunkenReadersGroup) {
+    // 阶梯阅读同学：周六空校、雷雨天、深夜(>=21:30)自动室内避雨/回寝室，其余白天与黄昏惬意读书
+    sunkenReadersGroup.visible = !isRain && simDay !== 6 && m >= 450 && m <= 1290;
+  }
   const haloOp = Math.max(dusk * 0.34, isRain ? 0.16 : 0);
   lampHalos.forEach((hm) => { hm.opacity = haloOp; });
   lampLights.forEach((pl) => { pl.intensity = Math.max(dusk * 18, isRain ? 4.5 : 0); });
@@ -13557,7 +13657,7 @@ let interiorLoadPromise = null;
 async function ensureInteriorController() {
   if (interiorCtrl) return interiorCtrl;
   if (!interiorLoadPromise) {
-    interiorLoadPromise = import('./campus-interiors.js?v=92').then(({ YanwaiInteriorController }) => {
+    interiorLoadPromise = import('./campus-interiors.js?v=96').then(({ YanwaiInteriorController }) => {
       interiorCtrl = new YanwaiInteriorController({
         renderer,
         camera,
@@ -13826,7 +13926,7 @@ controls.addEventListener('start', () => {
     const shortLandscape = vh <= 500 && window.innerWidth >= 560;
     const normalMin = isDesktop ? (vh <= 640 ? 340 : 400) : 240;
     const minH = shortLandscape ? (isDesktop ? 200 : 170) : normalMin;
-    const maxH = document.body.classList.contains('campus-wide') ? 920 : (isDesktop ? 820 : 760);
+    const maxH = document.body.classList.contains('campus-wide') ? 980 : (isDesktop ? 860 : 760);
     const h = Math.round(Math.max(minH, Math.min(maxH, vh - top - reserve)));
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
     resize();
@@ -15239,6 +15339,28 @@ if (window.__yanwaiDebug) {
     drawCalls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,
   });
+  window.__yanwaiDebug.v96 = () => {
+    const stg = document.getElementById('stage')?.getBoundingClientRect();
+    const hdr = document.querySelector('.site-header')?.getBoundingClientRect();
+    return {
+      ...(realismV94 ? realismV94.getAudit() : {}),
+      surroundV96: v56Surroundings ? v56Surroundings.audit() : null,
+      sunkenSmoke: { ...v96SunkenSmokeAudit, readersVisible: Boolean(sunkenReadersGroup && sunkenReadersGroup.visible) },
+      batch: v95BatchStats,
+      mobileFacadeColorSlots: MOBILE_FACADE_COLOR_ATLAS ? MOBILE_FACADE_COLOR_ATLAS.nextSlot : 0,
+      mobileFacadeEmissiveSlots: MOBILE_FACADE_EMISSIVE_ATLAS ? MOBILE_FACADE_EMISSIVE_ATLAS.nextSlot : 0,
+      headerH: hdr ? Math.round(hdr.height) : null,
+      stageTop: stg ? Math.round(stg.top) : null,
+      stageHeight: stg ? Math.round(stg.height) : null,
+      doors: buildingDoors.length,
+      snow: snowMeshes.length,
+      win: openWindows.length,
+      textures: renderer.info.memory.textures,
+      geometries: renderer.info.memory.geometries,
+      drawCalls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+    };
+  };
   window.__yanwaiDebug.getRenderLoopState = () => ({
     rafRunning: _rafId !== 0,
     loopRunning: _loopRunning,

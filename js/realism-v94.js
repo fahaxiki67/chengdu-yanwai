@@ -228,16 +228,18 @@ export function buildOrganicShrubGeoV95(isMobile = false) {
   return geo;
 }
 
-export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile = false }) {
+export function installCampusRealismV94({ leafMats = [], roadMats = [], grassMats = [], isMobile = false }) {
   const sharedUniforms = {
     uTime: { value: 0 },
     uRain: { value: 0 },
+    uSnow: { value: 0 },
     uNight: { value: 0 },
     uWind: { value: 0.35 },
   };
 
   let patchedLeafCount = 0;
   let patchedRoadCount = 0;
+  let patchedGrassCount = 0;
 
   // 1. 树冠材质：开启镂空 alphaTest + DoubleSide + 迎阳暖绿次表面透光 + 微风轻颤（兼容 InstancedMesh）
   for (const m of leafMats) {
@@ -278,11 +280,12 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
     patchedLeafCount++;
   }
 
-  // 2. 全校道路/广场材质：雷雨与夜间湿润水洼镜面反光（晴天 100% 零残留）
+  // 2. 全校道路/广场材质（v96 升级）：晴天微颗粒起伏 + 雷雨/夜间双频有机水洼镜面反光与动态雨滴涟漪（切晴 100% 零残留）
   for (const m of roadMats) {
     if (!m || m.userData?.realismV94Road) continue;
     m.userData = { ...(m.userData || {}), realismV94Road: true };
     m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = sharedUniforms.uTime;
       shader.uniforms.uRain = sharedUniforms.uRain;
       shader.uniforms.uNight = sharedUniforms.uNight;
       shader.vertexShader = `varying vec3 vRoadWPos;\n` + shader.vertexShader;
@@ -295,16 +298,29 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
         #endif
         vRoadWPos = (modelMatrix * rwp).xyz;`
       );
-      shader.fragmentShader = `uniform float uRain;\nuniform float uNight;\nvarying vec3 vRoadWPos;\n` + shader.fragmentShader;
+      shader.fragmentShader = `uniform float uTime;\nuniform float uRain;\nuniform float uNight;\nvarying vec3 vRoadWPos;\n` + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <dithering_fragment>',
-        `float wetAmt = max(uRain, uNight * 0.28);
+        `float dryGrain = sin(vRoadWPos.x * 1.15 + vRoadWPos.z * 0.87) * cos(vRoadWPos.z * 1.31 - vRoadWPos.x * 0.63);
+        float dryPatch = sin(vRoadWPos.x * 0.08 + 0.6) * cos(vRoadWPos.z * 0.07 - 0.4);
+        gl_FragColor.rgb *= (1.0 + dryGrain * 0.022 + dryPatch * 0.032);
+        float wetAmt = max(uRain, uNight * 0.28);
         if (wetAmt > 0.02) {
-          float n1 = sin(vRoadWPos.x * 0.19 + sin(vRoadWPos.z * 0.13) * 1.8) * cos(vRoadWPos.z * 0.17 - vRoadWPos.x * 0.09);
-          float puddle = smoothstep(0.14, 0.62, n1 * 0.5 + 0.5) * uRain;
-          vec3 skyRefl = mix(vec3(0.46, 0.54, 0.64), vec3(0.14, 0.20, 0.30), uNight);
-          vec3 lampWarm = vec3(0.95, 0.74, 0.42) * uNight * (0.14 + puddle * 0.24);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.68 + skyRefl * 0.36 + lampWarm, clamp(puddle * 0.76 + uNight * 0.12, 0.0, 0.84));
+          float wWarp = sin(vRoadWPos.x * 0.14 + vRoadWPos.z * 0.11) * 1.9;
+          float n1 = sin(vRoadWPos.x * 0.18 + wWarp) * cos(vRoadWPos.z * 0.16 - vRoadWPos.x * 0.08);
+          float n2 = cos(vRoadWPos.x * 0.43 - vRoadWPos.z * 0.37) * 0.5;
+          float puddle = smoothstep(0.10, 0.58, (n1 * 0.68 + n2 * 0.32) * 0.5 + 0.52) * uRain;
+          // 湿柏油基础暗化 + 水洼清透天空镜像反光
+          vec3 dampBase = gl_FragColor.rgb * mix(1.0, 0.72, uRain * 0.88);
+          vec3 skyRefl = mix(vec3(0.50, 0.59, 0.69), vec3(0.15, 0.22, 0.34), uNight);
+          vec3 lampWarm = vec3(0.98, 0.76, 0.44) * uNight * (0.15 + puddle * 0.30);
+          ${isMobile ? 'float ripple = 0.0;' : `
+          vec2 rc = fract(vRoadWPos.xz * 0.42) - 0.5;
+          float rDist = length(rc);
+          float rPhase = fract(uTime * 1.25 + sin(dot(floor(vRoadWPos.xz * 0.42), vec2(12.7, 31.1))) * 4.3);
+          float ripple = smoothstep(0.055, 0.0, abs(rDist - rPhase * 0.44)) * (1.0 - rPhase) * puddle;`}
+          vec3 wetCol = dampBase * 0.62 + skyRefl * (0.38 + ripple * 0.22) + lampWarm;
+          gl_FragColor.rgb = mix(dampBase, wetCol, clamp(puddle * 0.82 + uNight * 0.14, 0.0, 0.88));
         }
         #include <dithering_fragment>`
       );
@@ -313,10 +329,56 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
     patchedRoadCount++;
   }
 
+  // 3. v96 全校草坪写实多尺度自然斑驳与雨天湿润着色器（严格 +0 新增纹理，冬雪自动切换洁白雪原柔影零漏绿！）
+  for (const m of grassMats) {
+    if (!m || m.userData?.realismV96Grass) continue;
+    m.userData = { ...(m.userData || {}), realismV96Grass: true };
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uRain = sharedUniforms.uRain;
+      shader.uniforms.uSnow = sharedUniforms.uSnow;
+      shader.uniforms.uNight = sharedUniforms.uNight;
+      shader.vertexShader = `varying vec3 vGrassWPos;\n` + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec4 gwp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          gwp = instanceMatrix * gwp;
+        #endif
+        vGrassWPos = (modelMatrix * gwp).xyz;`
+      );
+      shader.fragmentShader = `uniform float uRain;\nuniform float uSnow;\nuniform float uNight;\nvarying vec3 vGrassWPos;\n` + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `float gMacro = sin(vGrassWPos.x * 0.062 + cos(vGrassWPos.z * 0.048) * 1.6) * cos(vGrassWPos.z * 0.058 - vGrassWPos.x * 0.032);
+        float gMid = sin(vGrassWPos.x * 0.24 + vGrassWPos.z * 0.19) * cos(vGrassWPos.z * 0.27 - vGrassWPos.x * 0.15);
+        float gFine = sin(vGrassWPos.x * 1.35 + sin(vGrassWPos.z * 1.12)) * cos(vGrassWPos.z * 1.48 - vGrassWPos.x * 0.92);
+        float snowK = clamp(uSnow, 0.0, 1.0);
+        // 非冬雪：自然阳光暖草/树荫深翠斑驳 + 微细草簇明暗层次，彻底去纯色绿板感
+        vec3 warmTint = vec3(1.06, 1.05, 0.92);
+        vec3 shadeTint = vec3(0.84, 0.92, 0.85);
+        vec3 naturalMod = mix(shadeTint, warmTint, clamp(gMacro * 0.45 + 0.52, 0.0, 1.0));
+        naturalMod *= (1.0 + gMid * 0.075 + gFine * 0.042);
+        vec3 snowMod = vec3(0.97 + gMacro * 0.025 + gMid * 0.015);
+        gl_FragColor.rgb *= mix(naturalMod, snowMod, snowK);
+        // 雷雨天：草坪被雨水浸润变深翠并泛起极柔和湿叶天光反差，晴天严格归零
+        if (uRain > 0.02 && snowK < 0.5) {
+          float dampMask = smoothstep(-0.2, 0.65, gMid * 0.5 + 0.35);
+          vec3 wetGrass = gl_FragColor.rgb * mix(0.74, 0.86, dampMask) + mix(vec3(0.05, 0.08, 0.09), vec3(0.02, 0.03, 0.05), uNight) * (0.4 + 0.6 * dampMask);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, wetGrass, uRain * 0.86);
+        }
+        #include <dithering_fragment>`
+      );
+    };
+    m.needsUpdate = true;
+    patchedGrassCount++;
+  }
+
   return {
     update({ nowSec = 0, weatherMode = 'sunny', nightK = 0 }) {
       sharedUniforms.uTime.value = nowSec;
       sharedUniforms.uRain.value = weatherMode === 'rain' ? 1.0 : 0.0;
+      sharedUniforms.uSnow.value = weatherMode === 'snow' ? 1.0 : 0.0;
       sharedUniforms.uNight.value = Math.max(0, Math.min(1, Number(nightK) || 0));
       sharedUniforms.uWind.value = weatherMode === 'rain' ? 1.65 : (weatherMode === 'snow' ? 0.15 : 0.52);
     },
@@ -325,7 +387,9 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
         extraTextures: 0,
         patchedLeafCount,
         patchedRoadCount,
+        patchedGrassCount,
         uRain: sharedUniforms.uRain.value,
+        uSnow: sharedUniforms.uSnow.value,
         uNight: Number(sharedUniforms.uNight.value.toFixed(2)),
       };
     },

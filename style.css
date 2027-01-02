@@ -9752,3 +9752,183 @@ body[data-theme="dark"] .mm-story-meta { color: #8cd4c3; }
   .ddemo-ctrls { justify-content: flex-end; }
   .mroute-epilogue-text { font-size: 16.5px; }
 }
+
+/* ============================================================================
+   v96：桌面端顶栏瘦身与低噪轻透控制条（严格限定 >=861px，零影响手机 137px）
+   目标：1440×900 / 1366×768 桌面 stageTop 由 ~154px 压降至 <= 122px，把首屏视野还给校园
+   ============================================================================ */
+@media (min-width: 861px) {
+  .site-header {
+    box-shadow: none;
+  }
+  .header-inner {
+    padding: 4px 16px !important;
+    min-height: 42px !important;
+  }
+  .campus-emblem {
+    width: 36px !important;
+    height: 28px !important;
+  }
+  .brand-text h1 {
+    font-size: 18px !important;
+    line-height: 1.15 !important;
+  }
+  .main-tabs button {
+    height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 13.5px !important;
+    border-radius: 8px;
+  }
+  .header-tools .search-box input {
+    height: 28px !important;
+    font-size: 12.5px !important;
+  }
+  .header-tools .btn-soft,
+  .header-more-btn {
+    height: 28px !important;
+    font-size: 12.5px !important;
+    padding: 0 9px !important;
+  }
+
+  .page-main {
+    padding-top: 4px !important;
+  }
+  .campus-head {
+    margin-bottom: 4px !important;
+    min-height: 30px !important;
+    gap: 6px !important;
+    align-items: center;
+  }
+  .campus-head-left {
+    gap: 8px !important;
+    align-items: center;
+  }
+  .memory-links {
+    gap: 5px !important;
+  }
+  .memory-links small,
+  .memory-links i {
+    display: none !important;
+  }
+  .memory-links button,
+  .memory-links #openBook {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 10px !important;
+    gap: 5px !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+  .memory-links #openBook {
+    box-shadow: inset 0 0 0 1px rgba(255, 231, 187, 0.45), 0 1px 3px rgba(117, 59, 32, 0.16) !important;
+  }
+  .memory-links strong,
+  .memory-links #openBook strong {
+    font-size: 13px !important;
+    line-height: 1 !important;
+    letter-spacing: 0.04em !important;
+  }
+  .memory-icon {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  #campusModeGroup {
+    height: 28px;
+    align-items: center;
+  }
+  #campusModeGroup .mode-btn,
+  #campusModeGroup #schoolDayBtn {
+    height: 26px !important;
+    padding: 0 9px !important;
+    font-size: 12px !important;
+    line-height: 24px;
+  }
+
+  .campus-head #bgmBar {
+    height: 28px;
+    padding: 2px 4px;
+    gap: 3px;
+  }
+  .campus-head #bgmBar .bgm-play-prefix {
+    display: none !important;
+  }
+  .campus-head #bgmBar .bgm-btn,
+  .campus-head #bgmBar .bgm-mute,
+  .campus-head #bgmBar .bgm-next {
+    height: 24px !important;
+    font-size: 11.5px !important;
+    padding: 0 8px !important;
+  }
+  .campus-head #bgmBar .bgm-next {
+    padding: 0 6px !important;
+  }
+
+  .campus-toolbar {
+    padding: 3px 9px !important;
+    background: rgba(247, 245, 237, 0.88);
+    border-bottom: 1px solid rgba(20, 76, 66, 0.10);
+  }
+  body[data-theme="dark"] .campus-toolbar {
+    background: rgba(20, 38, 34, 0.90);
+    border-bottom-color: rgba(154, 212, 194, 0.14);
+  }
+  .tb-row1 {
+    gap: 4px !important;
+    align-items: center;
+  }
+  .tb-row1 .pill-group button,
+  .tb-row1 .btn-pill,
+  .tb-row1 .wx-trigger,
+  .tb-row1 .clock-pill {
+    height: 25px !important;
+    font-size: 11.5px !important;
+    padding-inline: 7px !important;
+    border-radius: 7px;
+  }
+  .tb-row1 .clock-pill {
+    gap: 4px;
+  }
+  .tb-row1 .day-chip {
+    height: 21px !important;
+    font-size: 11px !important;
+    padding: 0 6px !important;
+  }
+  .tb-row1 .btn-pill .line-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* 桌面宽景模式下收起第二排 .campus-head，释放极致沉浸画幅 */
+  body.campus-wide #view-campus .campus-head {
+    display: none !important;
+  }
+  body.campus-wide #gl {
+    height: var(--stage-h, calc(100dvh - 96px)) !important;
+    max-height: 980px !important;
+  }
+  #gl {
+    height: var(--stage-h, clamp(450px, calc(100dvh - 128px), 840px));
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1119px) {
+  .header-inner {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  .brand-row {
+    display: contents !important;
+  }
+  .campus-emblem { order: 1; }
+  .brand-text { order: 2; flex: 0 0 auto; }
+  .main-tabs { order: 3; margin: 0 auto !important; gap: 3px !important; }
+  .main-tabs button { padding: 0 7px !important; font-size: 12.5px !important; }
+  .header-right-bar { order: 4; display: flex; align-items: center; gap: 4px; }
+  .header-tools .search-box input { width: 124px !important; }
+  .campus-head #bgmBar .bgm-mute-txt { display: none !important; }
+  .campus-head #bgmBar .bgm-btn { max-width: 108px; overflow: hidden; text-overflow: ellipsis; }
+}

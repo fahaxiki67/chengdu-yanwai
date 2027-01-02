@@ -452,6 +452,38 @@ export class YanwaiInteriorController {
       }
       scene.add(bbBack);
 
+      // v96 教室烟火气细节（0 新增纹理，全部走 fac.addBox 退出 100% 释放，严格落于讲台/课桌/窗台不阻走道）
+      const crSmoke = new THREE.Group();
+      // 1) 黑板粉笔槽与彩色粉笔盒 + 粉笔擦 + 讲台红色作业本摞与保温杯
+      fac.addBox(crSmoke, 0xe8d9b8, -0.45, 1.15, -4.84, 0.14, 0.05, 0.08);
+      fac.addBox(crSmoke, 0x5c4738, -0.18, 1.15, -4.84, 0.14, 0.045, 0.06);
+      fac.addBox(crSmoke, 0xc84b3c, 0.92, 0.99, -4.12, 0.26, 0.08, 0.19, { ry: 0.08 });
+      fac.addBox(crSmoke, 0xfaf6ec, 0.95, 1.05, -4.10, 0.24, 0.04, 0.18, { ry: -0.05 });
+      fac.addBox(crSmoke, 0x3b6e84, 1.38, 1.06, -4.18, 0.075, 0.22, 0.075);
+      // 2) 课桌错落书本、打开的练习册、文具盒与水杯（对应三列双人桌坐标）
+      const deskProps = [
+        [-2.35, -1.55, 0x3c6f96, 0x62a88c],
+        [-2.20, 0.65,  0xc85d44, 0xe8b54f],
+        [-0.15, -0.55, 0x4b8058, 0x5288b0],
+        [0.20,  1.65,  0x8b5e83, 0xd88856],
+        [2.32,  -1.25, 0x3e6b8a, 0x70a894],
+        [2.15,  1.10,  0xc27848, 0x4e7aa0],
+      ];
+      for (const [dx, dz, bCol, cupCol] of deskProps) {
+        fac.addBox(crSmoke, bCol, dx - 0.12, 0.77, dz, 0.24, 0.036, 0.18, { ry: 0.12 });
+        fac.addBox(crSmoke, 0xfaf6ec, dx + 0.10, 0.765, dz + 0.03, 0.28, 0.02, 0.19, { ry: -0.06 });
+        fac.addBox(crSmoke, cupCol, dx + 0.26, 0.84, dz - 0.12, 0.065, 0.16, 0.065);
+      }
+      // 3) 东侧窗台两盆生机绿萝盆栽 + 后角扫帚与垃圾桶
+      for (const pz of [-1.85, 1.35]) {
+        fac.addBox(crSmoke, 0xc97b54, 4.18, 1.02, pz, 0.18, 0.16, 0.18);
+        fac.addBox(crSmoke, 0x3d8248, 4.18, 1.18, pz, 0.24, 0.18, 0.24);
+      }
+      fac.addBox(crSmoke, 0x5a6872, -3.72, 0.22, 4.78, 0.28, 0.42, 0.28);
+      fac.addBox(crSmoke, 0xa88254, -3.32, 0.62, 4.86, 0.03, 1.18, 0.03, { rz: 0.12 });
+      fac.addBox(crSmoke, 0xd4b678, -3.24, 0.10, 4.86, 0.16, 0.20, 0.06, { rz: 0.12 });
+      scene.add(crSmoke);
+
       refs.lampMat = lampMat;
       refs.studyPt = studyPt;
     } else if (id === 'dorm') {
@@ -465,6 +497,29 @@ export class YanwaiInteriorController {
         fac.addBox(dryGroup, 0x1e3352, hx, 1.56, -2.68, 0.32, 0.28, 0.055);
       }
       scene.add(dryGroup);
+
+      // v96 寝室寄宿烟火气（书桌书摞/水杯/笔筒/小闹钟、上下铺整洁被褥枕头与毛巾、阳台牙刷杯/脸盆/拖鞋，0 新增纹理）
+      const dormSmoke = new THREE.Group();
+      // 书桌课本摞、笔筒、马克杯、小闹钟
+      fac.addBox(dormSmoke, 0x3b678a, -1.76, 0.82, 2.25, 0.24, 0.09, 0.18);
+      fac.addBox(dormSmoke, 0xc86446, -1.76, 0.89, 2.25, 0.22, 0.06, 0.17, { ry: 0.12 });
+      fac.addBox(dormSmoke, 0xe8d8b8, -1.62, 0.84, 2.58, 0.075, 0.12, 0.075);
+      fac.addBox(dormSmoke, 0x62a898, -1.86, 0.84, 2.56, 0.07, 0.10, 0.07);
+      // 左右下铺叠得方正的蓝白格/暖米色被褥与枕头 + 床尾毛巾
+      for (const [bx, qCol, pCol] of [[-1.62, 0x7da2bf, 0xf6f2e8], [1.62, 0xd8b896, 0xf4efe4]]) {
+        fac.addBox(dormSmoke, qCol, bx, 0.72, -0.76, 0.66, 0.22, 0.56);
+        fac.addBox(dormSmoke, pCol, bx, 0.66, 0.28, 0.54, 0.12, 0.34);
+        fac.addBox(dormSmoke, 0xe8cf96, bx * 0.76, 0.84, 0.62, 0.04, 0.32, 0.22);
+      }
+      // 阳台大理石洗漱台彩色牙刷杯、牙膏与洗漱脸盆 + 一双小拖鞋
+      for (const [cx, col] of [[-1.15, 0x5da4c4], [-0.88, 0xe8968a], [0.85, 0x7ab882]]) {
+        fac.addBox(dormSmoke, col, cx, 0.90, -3.38, 0.075, 0.11, 0.075);
+      }
+      fac.addBox(dormSmoke, 0x5a9cc6, -1.55, 0.88, -3.38, 0.34, 0.11, 0.34);
+      fac.addBox(dormSmoke, 0xe69c92,  1.45, 0.88, -3.38, 0.34, 0.11, 0.34);
+      fac.addBox(dormSmoke, 0x4e7aa4, -0.92, 0.03, -0.10, 0.11, 0.04, 0.24, { ry: 0.15 });
+      fac.addBox(dormSmoke, 0x4e7aa4, -0.78, 0.03, -0.06, 0.11, 0.04, 0.24, { ry: -0.08 });
+      scene.add(dormSmoke);
       // 可动画开关的左侧储物柜门（绕铰链旋转 95°）
       const doorPivot = new THREE.Group();
       doorPivot.position.set(1.48, 1.02, 2.28);
@@ -545,6 +600,32 @@ export class YanwaiInteriorController {
       scene.add(seatTray);
       refs.seatTray = seatTray;
 
+      // v96 老食堂烟火气：保温台不锈钢大菜盆（翠绿青菜/红烧肉/番茄炒蛋/紫菜汤锅）、餐桌纸巾盒醋瓶与缓升窗口热气（0 新增纹理）
+      const canteenSmoke = new THREE.Group();
+      const dishCols = [0x4c8c42, 0xa84c32, 0xe8b63a, 0xc86b42, 0x6ba04c, 0xd6964e];
+      for (let di = 0; di < dishCols.length; di++) {
+        const dx = -4.2 + di * 1.65;
+        fac.addBox(canteenSmoke, 0xc4ccd2, dx, 0.96, -6.58, 0.72, 0.10, 0.52, { metalness: 0.42, roughness: 0.32 });
+        fac.addBox(canteenSmoke, dishCols[di], dx, 1.01, -6.58, 0.62, 0.04, 0.42);
+      }
+      // 窗口暖色菜单灯带
+      fac.addBox(canteenSmoke, 0xfff0cc, 0, 2.38, -6.12, 9.6, 0.16, 0.06, { emissive: 0xffd284, emissiveIntensity: 0.68 });
+      // 餐桌纸巾盒与小醋瓶/辣椒罐
+      for (const [tx, tz] of [[-4.65, -2.55], [-4.65, 3.25], [4.65, -2.55], [4.65, 3.25]]) {
+        fac.addBox(canteenSmoke, 0xf2e6c9, tx, 0.81, tz, 0.18, 0.09, 0.11);
+        fac.addBox(canteenSmoke, 0x5c3628, tx + 0.18, 0.83, tz, 0.055, 0.13, 0.055);
+        fac.addBox(canteenSmoke, 0xb83828, tx - 0.16, 0.81, tz, 0.065, 0.09, 0.065);
+      }
+      scene.add(canteenSmoke);
+      // 6 缕缓缓上升的饭菜热气软片（退出 100% 自动销毁）
+      refs.steamPuffs = [];
+      for (let si = 0; si < 6; si++) {
+        const puff = fac.addBox(scene, 0xfffcf5, -3.8 + si * 1.52, 1.15 + (si % 3) * 0.25, -6.52, 0.22, 0.18, 0.08, { opacity: 0.22 });
+        puff.userData.baseX = -3.8 + si * 1.52;
+        puff.userData.phase = si * 1.1;
+        refs.steamPuffs.push(puff);
+      }
+
       const winPt = new THREE.PointLight(0xfff0d4, 1.2, 16, 1.4);
       winPt.position.set(0, 2.7, -5.8);
       scene.add(winPt);
@@ -579,6 +660,24 @@ export class YanwaiInteriorController {
       // 顶部日光灯
       fac.addBox(scene, 0xffffff, -1.4, 2.94, 0.2, 1.4, 0.05, 0.12, { emissive: 0xfff8e6, emissiveIntensity: 0.85 });
       fac.addBox(scene, 0xffffff, 1.4, 2.94, 0.2, 1.4, 0.05, 0.12, { emissive: 0xfff8e6, emissiveIntensity: 0.85 });
+      // v96 小卖部柜台烟火气：红色零钱盒、五彩糖果罐、暖水瓶/关东煮小锅、棒棒糖插架与冰柜内彩盒（0 新增纹理）
+      const shopSmoke = new THREE.Group();
+      fac.addBox(shopSmoke, 0xc83a2c, -0.68, 0.99, 0.26, 0.26, 0.08, 0.18); // 红色零钱盒
+      fac.addBox(shopSmoke, 0xe8f4f8, 0.72, 1.06, 0.24, 0.16, 0.22, 0.16, { opacity: 0.56 }); // 透明糖果罐
+      fac.addBox(shopSmoke, 0xf2a83b, 0.72, 1.02, 0.24, 0.12, 0.12, 0.12);
+      fac.addBox(shopSmoke, 0x3b7a58, 1.28, 1.10, 0.30, 0.16, 0.30, 0.16); // 老式绿白暖水瓶
+      fac.addBox(shopSmoke, 0xd84c3c, 1.28, 1.27, 0.30, 0.10, 0.06, 0.10);
+      fac.addBox(shopSmoke, 0x2f3b38, -1.28, 1.06, 0.28, 0.30, 0.22, 0.04, { rx: -0.18 }); // 小黑板价签立牌
+      for (let li = 0; li < 5; li++) {
+        const lCol = [0xe85a64, 0xf4c442, 0x5ab878, 0x64a4e2, 0xd876b8][li];
+        fac.addBox(shopSmoke, lCol, -0.16 + li * 0.06, 1.08, 0.18, 0.036, 0.036, 0.036);
+      }
+      // 冰柜内部五彩冰棍盒排布
+      for (let ii = 0; ii < 4; ii++) {
+        const iCol = [0xfcf3cf, 0x54b862, 0xf4a498, 0x8ac4e8][ii];
+        fac.addBox(shopSmoke, iCol, -2.75, 0.70, -1.68 + ii * 0.32, 0.64, 0.12, 0.24);
+      }
+      scene.add(shopSmoke);
       const pt = new THREE.PointLight(0xfff5e2, 1.15, 11, 1.4);
       pt.position.set(0, 2.6, -0.2);
       scene.add(pt);
@@ -620,6 +719,29 @@ export class YanwaiInteriorController {
       showGroup.visible = false;
       scene.add(showGroup);
 
+      // v96 音乐厅仪式烟火气：台沿一排暖金地脚灯、舞台两侧迎宾鲜花盆栽、演讲台红文件夹与侧翼黑色三角钢琴轮廓（0 新增纹理）
+      const hallSmoke = new THREE.Group();
+      const footLampMat = fac.stdMat(0xffe0a2, { emissive: 0xffc66e, emissiveIntensity: 0.35, unique: true });
+      for (let fi = -3; fi <= 3; fi++) {
+        const fl = new THREE.Mesh(fac.boxGeo(0.24, 0.08, 0.14), footLampMat);
+        fl.position.set(fi * 1.15, 0.88, -1.52);
+        hallSmoke.add(fl);
+      }
+      for (const fx of [-4.15, 4.15]) {
+        fac.addBox(hallSmoke, 0xd8cec0, fx, 1.06, -1.78, 0.36, 0.42, 0.36);
+        fac.addBox(hallSmoke, 0x3b7846, fx, 1.42, -1.78, 0.48, 0.36, 0.48);
+        fac.addBox(hallSmoke, 0xd64a42, fx, 1.62, -1.78, 0.24, 0.14, 0.24);
+      }
+      // 舞台左侧立式/三角钢琴简影与琴凳（位于 x=-4.4, z=-4.8 绝不挡中央主舞台动线）
+      fac.addBox(hallSmoke, 0x1c2026, -4.35, 1.56, -4.85, 1.32, 0.34, 1.62, { roughness: 0.24, metalness: 0.18 });
+      fac.addBox(hallSmoke, 0xfaf8f2, -4.35, 1.46, -4.06, 1.18, 0.06, 0.24);
+      for (const [lx, lz] of [[-4.85, -4.20], [-3.85, -4.20], [-4.35, -5.48]]) {
+        fac.addBox(hallSmoke, 0x1c2026, lx, 1.14, lz, 0.09, 0.60, 0.09);
+      }
+      fac.addBox(hallSmoke, 0x262a30, -4.35, 1.10, -3.52, 0.68, 0.50, 0.34);
+      scene.add(hallSmoke);
+
+      refs.footLampMat = footLampMat;
       refs.hallMainPt = hallMainPt;
       refs.stagePt = stagePt;
       refs.showGroup = showGroup;
@@ -729,6 +851,9 @@ export class YanwaiInteriorController {
         refs.screenMat.color.setHex(show ? 0x3b2a52 : 0x2d4866);
         refs.screenMat.emissive.setHex(show ? 0xd48b48 : 0x2b4a70);
         refs.screenMat.emissiveIntensity = show ? 0.72 : 0.32;
+      }
+      if (refs.footLampMat) {
+        refs.footLampMat.emissiveIntensity = show ? 1.45 : 0.32;
       }
     }
   }
@@ -1145,6 +1270,15 @@ export class YanwaiInteriorController {
     if (refs.fans) {
       const spin = safeDt * 2.2;
       for (const f of refs.fans) f.rotation.y += spin;
+    }
+    if (refs.steamPuffs) {
+      const tSec = performance.now() * 0.001;
+      for (const p of refs.steamPuffs) {
+        const cyc = (tSec * 0.42 + p.userData.phase) % 1;
+        p.position.y = 1.08 + cyc * 0.82;
+        p.position.x = p.userData.baseX + Math.sin(tSec * 1.4 + p.userData.phase) * 0.07;
+        if (p.material) p.material.opacity = Math.sin(cyc * Math.PI) * 0.24;
+      }
     }
     if (refs.lockerPivot) {
       const targetAng = this.roomState.dormLockerOpen ? -Math.PI * 0.54 : 0;
