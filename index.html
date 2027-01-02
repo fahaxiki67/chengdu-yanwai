@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/yanwai-serif-sb.woff?v=83" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/yanwai-wenkai.woff?v=83" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=89">
+<link rel="stylesheet" href="style.css?v=91">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -676,8 +676,9 @@
   <!-- 时光轴（归属「找照片」一级导航） -->
   <section id="view-timeline" class="view">
     <div class="photos-subnav" role="tablist" aria-label="找照片方式">
-      <button type="button" class="photos-sub-btn" data-subview="places" role="tab" aria-selected="false">按地点（16 处）</button>
-      <button type="button" class="photos-sub-btn active" data-subview="timeline" role="tab" aria-selected="true">按年份（2014–2026）</button>
+      <button type="button" class="photos-sub-btn" data-subview="places" role="tab" aria-selected="false">按地点（16）</button>
+      <button type="button" class="photos-sub-btn active" data-subview="timeline" role="tab" aria-selected="true">按年份</button>
+      <button type="button" class="photos-sub-btn" data-subview="vanished" role="tab" aria-selected="false">消失的盐外</button>
     </div>
     <div class="section-head section-head-row">
       <div>
@@ -694,8 +695,9 @@
   <!-- 逛地方（归属「找照片」一级导航） -->
   <section id="view-places" class="view">
     <div class="photos-subnav" role="tablist" aria-label="找照片方式">
-      <button type="button" class="photos-sub-btn active" data-subview="places" role="tab" aria-selected="true">按地点（16 处）</button>
-      <button type="button" class="photos-sub-btn" data-subview="timeline" role="tab" aria-selected="false">按年份（2014–2026）</button>
+      <button type="button" class="photos-sub-btn active" data-subview="places" role="tab" aria-selected="true">按地点（16）</button>
+      <button type="button" class="photos-sub-btn" data-subview="timeline" role="tab" aria-selected="false">按年份</button>
+      <button type="button" class="photos-sub-btn" data-subview="vanished" role="tab" aria-selected="false">消失的盐外</button>
     </div>
     <div class="section-head">
       <h2>按地点找照片</h2>
@@ -717,6 +719,15 @@
       <div class="hist-stat"><strong>十二年一贯</strong><span>小学 · 初中 · 高中 · 国际部</span></div>
       <div class="hist-stat"><strong>2021 年春</strong><span>老泳池焕新为下沉图书馆</span></div>
       <div class="hist-stat"><strong>2022 年</strong><span>转设公办划归双流区</span></div>
+    </div>
+
+    <div class="vanished-entry-banner">
+      <div class="vanished-entry-copy">
+        <span class="vanished-entry-badge">记忆专题</span>
+        <strong>消失的盐外 · 校园旧景归档（2002–2021）</strong>
+        <span>收录露天老泳池、红瓦老校门、彩钢板房小卖部、美乐幼儿园、创校旧宿舍与旧校刊实拍与年代注记。</span>
+      </div>
+      <button id="historyOpenVanishedBtn" type="button" class="my-btn-primary">进入专题 →</button>
     </div>
 
     <!-- 穿越二十余载：v82 真实照片与 3D 校园 12 处重点地标四源同机位今昔穿越对照（按需加载） -->
@@ -934,8 +945,11 @@
       <h2 id="galleryTitle">相册</h2>
       <p id="galleryMeta"></p>
       <div id="galleryQueryChips" class="gallery-query-chips" hidden></div>
+      <div id="galleryTierSummary" class="gallery-tier-summary" hidden></div>
+      <div id="galleryMissingNotice" class="gallery-missing-notice" hidden></div>
       <input id="galleryShareInput" class="gallery-share-input" readonly hidden aria-label="本组照片分享链接">
     </div>
+    <div id="galleryTierSections" class="gallery-tier-sections" hidden></div>
     <div id="galleryGrid" class="photo-grid"></div>
     <button id="galleryMore" class="btn-more">加载更多</button>
     <div id="galleryRelatedSection" class="gallery-related-sec" hidden>
@@ -951,6 +965,16 @@
   <!-- 我的盐外 · 个人专属校园回忆册（v79 按需加载，零提前下载 3D） -->
   <section id="view-schoolbook" class="view" aria-label="我的盐外个人校园回忆册">
     <div id="schoolbookRoot" class="schoolbook-root"></div>
+  </section>
+
+  <!-- 消失的盐外 · 纯静态校园变迁专题（v91 按需加载，零提前下载 3D） -->
+  <section id="view-vanished" class="view" aria-label="消失的盐外校园记忆专题">
+    <div class="photos-subnav" role="tablist" aria-label="找照片方式">
+      <button type="button" class="photos-sub-btn" data-subview="places" role="tab" aria-selected="false">按地点（16）</button>
+      <button type="button" class="photos-sub-btn" data-subview="timeline" role="tab" aria-selected="false">按年份</button>
+      <button type="button" class="photos-sub-btn active" data-subview="vanished" role="tab" aria-selected="true">消失的盐外</button>
+    </div>
+    <div id="vanishedRoot" class="vanished-root"></div>
   </section>
 </main>
 
@@ -1327,6 +1351,6 @@
   </div>
 </aside>
 
-<script type="module" src="app.js?v=90"></script>
+<script type="module" src="app.js?v=91"></script>
 </body>
 </html>

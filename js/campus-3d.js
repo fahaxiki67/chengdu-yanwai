@@ -46,7 +46,7 @@ import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=88';
+} from './photo-meta.js?v=91';
 
 export function mountCampus3D(ctx) {
   const {

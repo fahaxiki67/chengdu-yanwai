@@ -4,8 +4,9 @@
 import {
   UNIFIED_LANDMARKS,
   getPhotoMeta,
+  getPhotoDisplayInfo,
   getPhotosForUnifiedLandmark,
-} from './photo-meta.js?v=88';
+} from './photo-meta.js?v=91';
 
 export const SCHOOL_STAGES = [
   { id: 'primary',        label: '小学',       years: 6,  scope: ['primary'] },
@@ -252,6 +253,10 @@ function pickRepresentativePhoto(list) {
 }
 
 function buildPhotoTimeCaption(p, meta) {
+  const info = getPhotoDisplayInfo(p);
+  if (info) {
+    return info.timeDetail ? `${info.timeBadge}（${info.timeDetail}）` : info.timeBadge;
+  }
   if (meta?.captureYear) {
     return `核实拍摄约 ${meta.captureYear} 年`;
   }

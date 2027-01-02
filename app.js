@@ -6,13 +6,21 @@ import {
   UNIFIED_LANDMARKS,
   CLASSIC_MEMORIES,
   loadPhotoMeta,
+  isPhotoCuratedReady,
+  getCuratedStats,
+  getYearDiffAudit,
+  getUnifiedLandmarkByKey,
+  resolveCanonicalLandmark,
   searchPhotosSmart,
   groupPhotosByEvent,
+  collapseSimilarActivityPhotos,
   getPhotosForUnifiedLandmark,
+  getLandmarkPhotosLayered,
   getUnifiedLandmarkCover,
+  getPhotoDisplayInfo,
   getPhoto3DTarget,
   formatPhotoEvidenceNote,
-} from './js/photo-meta.js?v=88';
+} from './js/photo-meta.js?v=91';
 import { createCampusAudioSystem } from './js/campus-audio.js?v=83';
 import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=89';
 import {
@@ -40,10 +48,10 @@ const saveFavs = () => localStorage.setItem('yanwai-favs', JSON.stringify([...fa
 
 let lastView = 'campus';
 let resizeCampus3D = () => {};
-let timelineBuilt = false, placesBuilt = false, historyBuilt = false, alumniBuilt = false;
+let timelineBuilt = false, placesBuilt = false, historyBuilt = false, alumniBuilt = false, vanishedBuilt = false;
 
-/* 统一路由、滚动快照与历史栈管理（v77 + v79 个人回忆册） */
-const viewScrollPos = { campus: 0, timeline: 0, places: 0, history: 0, alumni: 0, my: 0, gallery: 0, schoolbook: 0 };
+/* 统一路由、滚动快照与历史栈管理（v77 + v79 个人回忆册 + v91 无损往返与专题） */
+const viewScrollPos = { campus: 0, timeline: 0, places: 0, history: 0, alumni: 0, my: 0, gallery: 0, schoolbook: 0, vanished: 0 };
 const timelineExpandedState = new Map(); // year -> { open: bool, month: string | null }
 let currentViewName = 'campus';
 let isHandlingPopstate = false;
@@ -52,11 +60,14 @@ let schoolbookCtrl = null;
 let schoolbookPromise = null;
 let schoolbookReturnSnapshot = null;
 let schoolbookOriginSnapshot = null;
+let vanishedActiveTopic = null;
+let vanishedModulePromise = null;
+let photoReturnState = null;
 
 async function ensurePersonalYearbook() {
   if (schoolbookCtrl) return schoolbookCtrl;
   if (schoolbookPromise) return schoolbookPromise;
-  schoolbookPromise = import('./js/personal-yearbook.js?v=88').then((mod) => {
+  schoolbookPromise = import('./js/personal-yearbook.js?v=91').then((mod) => {
     schoolbookCtrl = mod.createPersonalYearbookController({
       $, getPhotos: () => PHOTOS, showView, openGallery, openLightbox, openSiteContribute,
       commitRouteUrl, makeCleanRouteSearch, ensureCampusInitialized,
@@ -153,6 +164,45 @@ function ensureViewBuilt(name) {
   if (name === 'timeline' && !timelineBuilt) { timelineBuilt = true; buildTimeline(); }
   else if (name === 'places' && !placesBuilt) { placesBuilt = true; buildPlaces(); }
   else if (name === 'history' && !historyBuilt) { historyBuilt = true; buildHistoryGallery(); }
+  else if (name === 'vanished' && !vanishedBuilt) { vanishedBuilt = true; buildVanishedTopicView(vanishedActiveTopic); }
+}
+
+function buildVanishedTopicView(topicId = null) {
+  const root = $('#vanishedRoot');
+  if (!root) return;
+  vanishedActiveTopic = topicId || null;
+  if (!vanishedModulePromise) {
+    vanishedModulePromise = import('./js/vanished-yanwai.js?v=91');
+  }
+  vanishedModulePromise.then(({ renderVanishedView }) => {
+    renderVanishedView({
+      root,
+      photos: PHOTOS,
+      activeTopicId: vanishedActiveTopic,
+      onOpenLightbox: (list, idx, meta = {}) => {
+        openLightbox(list, idx, { triggerEl: meta.triggerEl, prevSearch: location.search });
+      },
+      onJump3D: (cam3d, meta = {}) => {
+        jumpTo3DWithPhotoState(cam3d, {
+          fromView: 'vanished',
+          fromLightbox: false,
+          vanishedTopic: meta.topicId || vanishedActiveTopic,
+          scrollY: window.scrollY || 0,
+          prevSearch: location.search,
+          triggerEl: meta.triggerEl || null,
+          returnLabel: '← 返回「消失的盐外」',
+        });
+      },
+      onOpenCompare: (compareId) => {
+        window.__yanwaiOpenCompare?.({ id: compareId });
+      },
+      onOpenContribute: (opts) => openSiteContribute(opts),
+      onBack: () => showView('places'),
+    });
+  }).catch((err) => {
+    vanishedModulePromise = null;
+    console.warn('消失的盐外专题加载失败：', err);
+  });
 }
 
 let alumniStoriesLoaded = false;
@@ -246,6 +296,14 @@ window.__yanwaiOpenCompare = async (opts = {}) => {
       openSiteContribute({ tab: 'photo' });
     });
   }
+  const histVanishedBtn = $('#historyOpenVanishedBtn');
+  if (histVanishedBtn) {
+    histVanishedBtn.addEventListener('click', () => {
+      vanishedBuilt = false;
+      vanishedActiveTopic = null;
+      showView('vanished');
+    });
+  }
 }
 function syncResponsiveHeaderAndSearch(activeViewName) {
   const isCompact = window.innerWidth <= 860;
@@ -295,7 +353,7 @@ function syncResponsiveHeaderAndSearch(activeViewName) {
 
 function resolveMainNavKey(viewName) {
   if (viewName === 'campus') return 'campus';
-  if (viewName === 'places' || viewName === 'timeline') return 'photos';
+  if (viewName === 'places' || viewName === 'timeline' || viewName === 'vanished') return 'photos';
   if (viewName === 'history') return 'history';
   if (viewName === 'my' || viewName === 'alumni' || viewName === 'schoolbook') return 'my';
   return '';
@@ -552,11 +610,27 @@ function photoCard(p, list, idx, opts = {}) {
   const b = document.createElement('button');
   b.className = 'photo-card';
   b.type = 'button';
+  b.dataset.photoPath = p.p;
+  const hitInfo = opts.hitMeta?.get?.(p.p) || opts.hitInfo || null;
+  const info = getPhotoDisplayInfo(p, hitInfo);
+  const displayTitle = info?.displayTitle || p.t;
   const numTag = opts.singleEvent ? `<span class="photo-idx-badge">#${String(idx + 1).padStart(2, '0')}</span>` : '';
+  const tierBadge = (opts.showGovernanceMeta && info)
+    ? `<span class="photo-tier-badge is-${esc(info.tierKey)}">${esc(info.tierLabel)}</span>`
+    : '';
+  const timeTxt = info ? info.timeBadge : (p.d || '');
+  const timeCls = info?.isRepost ? 'photo-time-tag is-repost' : (info?.timeType === 'capture' ? 'photo-time-tag is-capture' : 'photo-time-tag');
+  const reasonHtml = (opts.showGovernanceMeta && info?.hitReason)
+    ? `<div class="photo-hit-reason" title="${esc(info.hitReason)}">${esc(info.hitReason)}</div>`
+    : '';
   const eager = Boolean(opts.eager);
-  b.innerHTML = `<img ${eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${esc(p.p)}" alt="${esc(p.t)}">
-    ${favs.has(p.p) ? '<span class="fav-dot">♥</span>' : ''}${numTag}
-    <div class="photo-cap"><div class="t">${esc(p.t)}</div><div class="d">${esc(p.d)}${p.c ? ' · ' + esc(p.c) : ''}</div></div>`;
+  b.innerHTML = `<img ${eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${esc(p.p)}" alt="${esc(displayTitle)}">
+    ${favs.has(p.p) ? '<span class="fav-dot">♥</span>' : ''}${numTag}${tierBadge}
+    <div class="photo-cap">
+      <div class="t" title="${esc(info?.hasAltTitle ? `${displayTitle}（原题：${info.originalTitle}）` : displayTitle)}">${esc(displayTitle)}</div>
+      <div class="d"><span class="${timeCls}">${esc(timeTxt)}</span>${p.c ? ' · ' + esc(p.c) : ''}</div>
+      ${reasonHtml}
+    </div>`;
   const img = b.querySelector('img');
   if (img) {
     img.addEventListener('error', () => {
@@ -756,24 +830,105 @@ let galleryState = {
   shareUrl: null, shareSearch: '', placeKey: null, searchQuery: null, yearAll: null, eventId: null,
   viewMode: 'photos', eventGroups: [], related: [], relatedShown: 0, relatedReason: '',
   parsedChips: [], suggestions: [], altYears: [], isFav: false,
+  tiers: null, hitMeta: null, missingHint: '', expandedActivities: new Set(),
+  collapseSimilar: true,
 };
+
+function makeTierHeadingEl(tierKey, title, count, desc) {
+  const hd = document.createElement('div');
+  hd.className = `gallery-tier-divider is-${tierKey}`;
+  hd.id = `gallery-tier-${tierKey}`;
+  hd.innerHTML = `<span class="tier-pill is-${tierKey}">${esc(title)}</span><strong>${count} 张</strong><small>${esc(desc)}</small>`;
+  return hd;
+}
+
+function makeClusterToggleCard(item) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `similar-cluster-card${item.expanded ? ' is-expanded' : ''}`;
+  b.dataset.clusterKey = item.key;
+  if (item.expanded) {
+    b.innerHTML = `<div class="cluster-inner">
+      <span class="cluster-badge">同活动已全部展开（共 ${item.total} 张）</span>
+      <strong>${esc(item.title)}</strong>
+      <small>${esc(item.date || '')} · 点击重新折叠相似连拍</small>
+      <span class="cluster-action">收起相似照片 ▴</span>
+    </div>`;
+  } else {
+    b.innerHTML = `<div class="cluster-inner">
+      <span class="cluster-badge">已折叠 ${item.hiddenCount} 张同活动相似照</span>
+      <strong>${esc(item.title)}</strong>
+      <small>${esc(item.date || '')} · 本场活动共 ${item.total} 张（无丢图）</small>
+      <span class="cluster-action">展开全部 ${item.total} 张 ▾</span>
+    </div>`;
+  }
+  b.addEventListener('click', () => {
+    if (galleryState.expandedActivities.has(item.key)) {
+      galleryState.expandedActivities.delete(item.key);
+    } else {
+      galleryState.expandedActivities.add(item.key);
+    }
+    const prevY = window.scrollY || 0;
+    renderGalleryView();
+    window.scrollTo({ top: prevY, behavior: 'instant' });
+  });
+  return b;
+}
 
 function renderGalleryView() {
   const grid = $('#galleryGrid');
   const moreBtn = $('#galleryMore');
-  const { list, singleEvent, viewMode, eventGroups, searchQuery, suggestions, altYears } = galleryState;
+  const { list, singleEvent, viewMode, eventGroups, searchQuery, suggestions, altYears, tiers, hitMeta } = galleryState;
   grid.classList.toggle('is-single-event', singleEvent && viewMode === 'photos');
   grid.classList.toggle('is-event-groups', viewMode === 'events');
 
+  const tierSumEl = $('#galleryTierSummary');
+  if (tierSumEl) {
+    if (tiers && viewMode === 'photos') {
+      const vCnt = tiers.verified?.length || 0;
+      const eCnt = tiers.eventMatched?.length || 0;
+      const nCnt = tiers.nearby?.length || 0;
+      tierSumEl.innerHTML = `
+        <span class="tier-sum-lbl">命中分层：</span>
+        <button type="button" class="tier-sum-chip is-verified" data-tier-jump="gallery-tier-verified">已核实画面 ${vCnt} 张</button>
+        <button type="button" class="tier-sum-chip is-eventMatched" data-tier-jump="gallery-tier-eventMatched">活动或标题匹配 ${eCnt} 张</button>
+        <button type="button" class="tier-sum-chip is-nearby" data-tier-jump="galleryRelatedSection">附近或相关 ${nCnt} 张</button>
+      `;
+      tierSumEl.querySelectorAll('[data-tier-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.dataset.tierJump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+      tierSumEl.hidden = false;
+    } else {
+      tierSumEl.hidden = true;
+      tierSumEl.innerHTML = '';
+    }
+  }
+
+  const missEl = $('#galleryMissingNotice');
+  if (missEl) {
+    if (galleryState.missingHint) {
+      missEl.innerHTML = `<span>${esc(galleryState.missingHint)}</span><button type="button" class="btn-soft js-miss-contrib">补充老照片（离线审核入库）</button>`;
+      missEl.querySelector('.js-miss-contrib')?.addEventListener('click', () => {
+        openSiteContribute({ tab: 'photo', preset: inferContributePreset($('#galleryTitle')?.textContent) || $('#galleryTitle')?.textContent });
+      });
+      missEl.hidden = false;
+    } else {
+      missEl.hidden = true;
+      missEl.innerHTML = '';
+    }
+  }
+
   if (!list.length) {
     const sugPlaces = (suggestions && suggestions.length)
-      ? `<div class="gallery-empty-sug">相近地点：${suggestions.map((lm) => `<button type="button" class="btn-soft js-sug-place" data-place="${esc(lm.key)}">${esc(lm.name)}</button>`).join('')}</div>`
+      ? `<div class="gallery-empty-sug">对应规范地标：${suggestions.map((lm) => `<button type="button" class="btn-soft js-sug-place" data-place="${esc(lm.key)}">${esc(lm.name)}</button>`).join('')}</div>`
       : '';
     const sugYears = (altYears && altYears.length)
       ? `<div class="gallery-empty-sug">其他年份：${altYears.map((ay) => `<button type="button" class="btn-soft js-sug-year" data-q="${esc(ay.query)}">${ay.year}年（${ay.count}张）</button>`).join('')}</div>`
       : '';
     const msg = searchQuery
-      ? `暂无精确匹配「${esc(searchQuery)}」的公开照片${galleryState.related.length ? '，下方已为你列出相关推荐' : ''}。`
+      ? `暂无精确匹配「${esc(searchQuery)}」的公开照片${galleryState.related.length ? '，下方第三层「附近或相关」已为你列出参考影像' : ''}。`
       : '暂时没有找到匹配照片。';
     grid.innerHTML = `<div class="gallery-empty-box"><p>${msg}</p>${sugPlaces}${sugYears}<div class="gallery-empty-contrib"><a class="gallery-contrib-link" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">有相关老照片？欢迎盐外同学点此补图 / 投稿 →</a></div></div>`;
     grid.querySelectorAll('.js-sug-place').forEach((btn) => {
@@ -781,10 +936,9 @@ function renderGalleryView() {
         const key = btn.dataset.place;
         const lm = LANDMARKS.find((x) => x.key === key);
         if (lm) {
-          openGallery(lm.name, photosForLandmark(key), lm.desc, null, {
+          openLandmarkGallery(lm, null, {
             backLabel: searchQuery ? '← 回到搜索' : '← 回到按地点',
             backTarget: searchQuery ? { type: 'search', query: searchQuery, viewMode: galleryState.viewMode, shown: galleryState.shown, scrollY: window.scrollY, originTarget: galleryState.backTarget } : { type: 'places' },
-            placeKey: key, singleEvent: false,
           });
         }
       });
@@ -833,6 +987,44 @@ function renderGalleryView() {
     return;
   }
 
+  // 当存在三层结构且为多活动或地点浏览时，分段展示「已核实画面」与「活动或标题匹配」，并对同活动连续相似照折叠
+  if (tiers && !singleEvent) {
+    const verifiedList = tiers.verified || [];
+    const eventList = tiers.eventMatched || [];
+    const frag = document.createDocumentFragment();
+    if (verifiedList.length) {
+      frag.appendChild(makeTierHeadingEl('verified', '第一层 · 已核实画面', verifiedList.length, '经视觉核图确认画面主体或精确机位'));
+      verifiedList.forEach((p, idx) => {
+        frag.appendChild(photoCard(p, verifiedList, idx, { singleEvent: false, eager: idx < 6, hitMeta, showGovernanceMeta: true }));
+      });
+    }
+    if (eventList.length) {
+      frag.appendChild(makeTierHeadingEl('eventMatched', '第二层 · 活动或标题匹配', eventList.length, '标题、年份或活动主题匹配（连续相似连拍可一键展开）'));
+      const sliceLimit = Math.max(36, galleryState.shown || 36);
+      const visibleEventList = eventList.slice(0, sliceLimit);
+      const collapsedStream = collapseSimilarActivityPhotos(visibleEventList, {
+        threshold: 3,
+        previewCount: 2,
+        expandedKeys: galleryState.expandedActivities,
+      });
+      for (const item of collapsedStream) {
+        if (item.type === 'photo') {
+          frag.appendChild(photoCard(item.photo, eventList, item.idx, { singleEvent: false, eager: false, hitMeta, showGovernanceMeta: true }));
+        } else if (item.type === 'cluster_toggle') {
+          frag.appendChild(makeClusterToggleCard(item));
+        }
+      }
+      galleryState.shown = visibleEventList.length;
+      moreBtn.style.display = visibleEventList.length < eventList.length ? '' : 'none';
+      moreBtn.textContent = `加载更多活动匹配（已载入 ${visibleEventList.length} / ${eventList.length} 张）`;
+    } else {
+      galleryState.shown = verifiedList.length;
+      moreBtn.style.display = 'none';
+    }
+    grid.appendChild(frag);
+    return;
+  }
+
   const targetCount = Math.max(24, galleryState.shown || 24);
   galleryState.shown = 0;
   renderGalleryMore(targetCount);
@@ -849,15 +1041,17 @@ function renderRelatedMore(batch = 24) {
     return;
   }
   sec.hidden = false;
-  if ($('#galleryRelatedReason')) $('#galleryRelatedReason').textContent = galleryState.relatedReason || '以下为相近主题或相关年份的推荐照片，非精确匹配';
+  const badgeEl = sec.querySelector('.gallery-related-badge');
+  if (badgeEl) badgeEl.textContent = `第三层 · 附近或相关（${rel.length} 张 · 非画面精确核实）`;
+  if ($('#galleryRelatedReason')) $('#galleryRelatedReason').textContent = galleryState.relatedReason || '以下为附近地标、相近主题或相关年份的推荐照片，非画面精确核实';
   const end = Math.min(rel.length, galleryState.relatedShown + batch);
   for (let i = galleryState.relatedShown; i < end; i++) {
-    grid.appendChild(photoCard(rel[i], rel, i, { singleEvent: false }));
+    grid.appendChild(photoCard(rel[i], rel, i, { singleEvent: false, hitMeta: galleryState.hitMeta, showGovernanceMeta: Boolean(galleryState.tiers) }));
   }
   galleryState.relatedShown = end;
   if (moreBtn) {
     moreBtn.hidden = end >= rel.length;
-    moreBtn.textContent = `加载更多相关推荐（已显示 ${end} / ${rel.length}）`;
+    moreBtn.textContent = `加载更多附近或相关（已显示 ${end} / ${rel.length}）`;
   }
 }
 
@@ -961,6 +1155,13 @@ function openGallery(title, list, meta, source = null, opts = {}) {
     suggestions: opts.suggestions || [],
     altYears: opts.altYears || [],
     isFav: Boolean(opts.isFav),
+    tiers: opts.tiers || null,
+    hitMeta: opts.hitMeta || null,
+    missingHint: opts.missingHint || '',
+    expandedActivities: opts.expandedActivities instanceof Set
+      ? new Set(opts.expandedActivities)
+      : (Array.isArray(opts.expandedActivities) ? new Set(opts.expandedActivities) : new Set()),
+    collapseSimilar: opts.collapseSimilar !== false,
   };
 
   renderGalleryView();
@@ -1025,16 +1226,40 @@ if ($('#galleryShareBtn')) {
 if ($('#galleryTo3dBtn')) {
   $('#galleryTo3dBtn').addEventListener('click', () => {
     const k = $('#galleryTo3dBtn').dataset.place;
-    if (k) visitPlace(k);
+    if (k) {
+      const lm = getUnifiedLandmarkByKey(k);
+      if (lm) {
+        jumpTo3DWithPhotoState({
+          cam: lm.camera[0],
+          tgt: lm.camera[1],
+          era: k === 'pool' || k === 'kinder' ? 'old' : null,
+          label: lm.canonicalName,
+        }, {
+          fromView: 'gallery',
+          fromLightbox: false,
+          scrollY: window.scrollY || 0,
+          prevSearch: location.search,
+          triggerEl: $('#galleryTo3dBtn'),
+          returnLabel: `← 返回「${lm.canonicalName}」照片`,
+        });
+        return;
+      }
+      visitPlace(k);
+    }
   });
 }
 function renderGalleryMore(batch = 36) {
-  const { list, singleEvent } = galleryState, grid = $('#galleryGrid');
+  const { list, singleEvent, tiers } = galleryState, grid = $('#galleryGrid');
+  if (tiers && !singleEvent) {
+    galleryState.shown = (galleryState.shown || 36) + (typeof batch === 'number' && batch > 0 ? batch : 36);
+    renderGalleryView();
+    return;
+  }
   const step = typeof batch === 'number' && batch > 0 ? batch : 36;
   const end = Math.min(list.length, galleryState.shown + step);
   const frag = document.createDocumentFragment();
   for (let i = galleryState.shown; i < end; i++) {
-    frag.appendChild(photoCard(list[i], list, i, { singleEvent, eager: i < 8 }));
+    frag.appendChild(photoCard(list[i], list, i, { singleEvent, eager: i < 8, hitMeta: galleryState.hitMeta }));
   }
   grid.appendChild(frag);
   galleryState.shown = end;
@@ -1136,10 +1361,12 @@ function updateLightbox() {
   const lbImg = $('#lbImg');
   lbImg.decoding = 'async';
   lbImg.src = p.p;
-  lbImg.alt = p.t;
-  $('#lbTitle').textContent = p.t;
+  const info = getPhotoDisplayInfo(p, galleryState.hitMeta?.get?.(p.p));
+  lbImg.alt = info?.displayTitle || p.t;
+  $('#lbTitle').textContent = info?.hasAltTitle ? `${info.displayTitle}（原题：${info.originalTitle}）` : (info?.displayTitle || p.t);
   const evNote = formatPhotoEvidenceNote(p);
-  $('#lbMeta').textContent = `${evNote || `${p.d}${p.c ? ' · ' + p.c : ''}`} · ${lb.idx + 1}/${lb.list.length}`;
+  const hitSuffix = info?.hitReason ? ` · ${info.hitReason}` : '';
+  $('#lbMeta').textContent = `${evNote || `${p.d}${p.c ? ' · ' + p.c : ''}`}${hitSuffix} · ${lb.idx + 1}/${lb.list.length}`;
   $('#lbFav').textContent = favs.has(p.p) ? '♥ 已收藏' : '♡ 收藏';
   const shareBtn = $('#lbShare');
   if (shareBtn) {
@@ -1152,7 +1379,7 @@ function updateLightbox() {
     const target = isPublicPhoto(p) ? getPhoto3DTarget(p) : null;
     go3dBtn.hidden = !target || Boolean(window.__yanwaiWebglFailed);
     if (target) {
-      go3dBtn.textContent = target.exact ? `📍 回到这里 · ${target.label}` : `📍 前往相关区域 · ${target.label}`;
+      go3dBtn.textContent = target.exact ? `📍 回到拍摄点 · ${target.label}` : `📍 去附近看看 · ${target.label}`;
     }
   }
   if ((lb.pushedHistory || lb.fromExternalPhoto) && isPublicPhoto(p) && !isHandlingPopstate && $('#lightbox')?.classList.contains('open')) {
@@ -1213,6 +1440,131 @@ if ($('#lbShare')) {
     }
   });
 }
+function capturePhotoReturnState(extra = {}) {
+  const fromView = extra.fromView || getActiveViewName();
+  const snap = {
+    id: `pr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    fromView,
+    fromLightbox: Boolean(extra.fromLightbox),
+    photoPath: extra.photoPath || null,
+    photoList: extra.photoList || null,
+    photoIdx: Number.isFinite(extra.photoIdx) ? extra.photoIdx : 0,
+    triggerEl: extra.triggerEl || null,
+    scrollY: typeof extra.scrollY === 'number' ? extra.scrollY : (window.scrollY || 0),
+    prevSearch: extra.prevSearch !== undefined ? extra.prevSearch : location.search,
+    searchQuery: galleryState.searchQuery,
+    placeKey: galleryState.placeKey,
+    eventId: galleryState.eventId,
+    yearAll: galleryState.yearAll,
+    viewMode: galleryState.viewMode,
+    shown: galleryState.shown,
+    expandedActivities: [...(galleryState.expandedActivities || [])],
+    vanishedTopic: extra.vanishedTopic || vanishedActiveTopic || null,
+    returnLabel: extra.returnLabel || '← 返回原照片',
+  };
+  photoReturnState = snap;
+  lastLbSnapshot = snap.fromLightbox ? {
+    list: snap.photoList,
+    idx: snap.photoIdx,
+    triggerEl: snap.triggerEl,
+    fromView: snap.fromView,
+    scrollY: snap.scrollY,
+    prevSearch: snap.prevSearch,
+    galleryShown: snap.shown,
+  } : null;
+  return snap;
+}
+
+function jumpTo3DWithPhotoState(target, stateOpts = {}) {
+  const snap = capturePhotoReturnState(stateOpts);
+  const runJump = () => {
+    if (typeof window.__yanwaiJumpTo3DTarget === 'function') {
+      window.__yanwaiJumpTo3DTarget(target, true);
+    }
+    const retBtn = $('#returnToPhotoBtn');
+    if (retBtn) {
+      retBtn.textContent = snap.returnLabel || '← 返回原照片';
+      retBtn.hidden = false;
+    }
+    if (!isHandlingPopstate) {
+      commitRouteUrl('', { ywRoute: 'campus_from_photo', returnId: snap.id }, 'push');
+    }
+  };
+  if (typeof window.__yanwaiJumpTo3DTarget === 'function') {
+    runJump();
+  } else if (typeof window.__yanwaiRequestCampus3D === 'function') {
+    showView('campus', null, { skipHistory: true });
+    window.__yanwaiRequestCampus3D().then(() => runJump());
+  }
+}
+
+function restorePhotoReturnState(snap, opts = {}) {
+  if (!snap) return false;
+  const fromPop = Boolean(opts.fromPopstate);
+  const retBtn = $('#returnToPhotoBtn');
+  if (retBtn) {
+    retBtn.hidden = true;
+    retBtn.textContent = '← 返回原照片';
+  }
+  if (snap.fromView === 'gallery') {
+    if (snap.searchQuery && galleryState.searchQuery !== snap.searchQuery) {
+      if ($('#searchInput')) $('#searchInput').value = snap.searchQuery;
+      runSmartSearch(snap.searchQuery, true, {
+        restoreMode: snap.viewMode || 'photos',
+        restoreShown: snap.shown || 36,
+        restoreScrollY: snap.scrollY || 0,
+        expandedActivities: snap.expandedActivities || [],
+      });
+    } else if (snap.placeKey && galleryState.placeKey !== snap.placeKey) {
+      const lm = getUnifiedLandmarkByKey(snap.placeKey);
+      if (lm) {
+        openLandmarkGallery(lm, null, {
+          fromPopstate: true,
+          restoreScrollY: snap.scrollY || 0,
+          initialShown: snap.shown || 36,
+          expandedActivities: snap.expandedActivities || [],
+        });
+      }
+    } else {
+      if (Array.isArray(snap.expandedActivities) && snap.expandedActivities.length) {
+        galleryState.expandedActivities = new Set(snap.expandedActivities);
+        renderGalleryView();
+      }
+      showView('gallery', null, { scrollY: snap.scrollY || 0, skipHistory: true });
+    }
+    if (!fromPop && snap.prevSearch !== undefined) {
+      commitRouteUrl(snap.prevSearch, { ywRoute: 'gallery', searchQuery: snap.searchQuery, placeKey: snap.placeKey }, 'replace');
+    }
+  } else if (snap.fromView === 'vanished') {
+    vanishedActiveTopic = snap.vanishedTopic || null;
+    showView('vanished', null, { scrollY: snap.scrollY || 0, skipHistory: true });
+    if (!fromPop && snap.prevSearch !== undefined) {
+      commitRouteUrl(snap.prevSearch, { ywRoute: 'view', view: 'vanished' }, 'replace');
+    }
+  } else if (snap.fromView && snap.fromView !== 'campus') {
+    showView(snap.fromView, null, { scrollY: snap.scrollY || 0, skipHistory: true });
+    if (!fromPop && snap.prevSearch !== undefined) {
+      commitRouteUrl(snap.prevSearch, { ywRoute: snap.fromView }, 'replace');
+    }
+  }
+
+  // 定位并还原焦点卡片
+  const focusCard = snap.photoPath
+    ? document.querySelector(`.photo-card[data-photo-path="${CSS.escape(snap.photoPath)}"]`)
+    : (snap.triggerEl?.isConnected ? snap.triggerEl : null);
+
+  if (snap.fromLightbox && snap.photoList?.length) {
+    openLightbox(snap.photoList, snap.photoIdx || 0, {
+      triggerEl: focusCard || snap.triggerEl,
+      prevSearch: snap.prevSearch || galleryState.shareSearch || buildViewRouteSearch(snap.fromView),
+      fromPopstate: fromPop,
+    });
+  } else if (focusCard) {
+    focusCard.focus({ preventScroll: true });
+  }
+  return true;
+}
+
 if ($('#lbGo3d')) {
   $('#lbGo3d').addEventListener('click', () => {
     const p = lb.list[lb.idx];
@@ -1221,23 +1573,21 @@ if ($('#lbGo3d')) {
     const fromView = getActiveViewName();
     const savedScroll = window.scrollY || 0;
     const savedSearch = lb.prevSearch || galleryState.shareSearch || buildViewRouteSearch(fromView);
-    lastLbSnapshot = {
-      list: lb.list,
-      idx: lb.idx,
-      triggerEl: lightboxTrigger,
+    const savedList = lb.list;
+    const savedIdx = lb.idx;
+    const savedTrigger = lightboxTrigger;
+    closeLightbox({ skipHistoryRestore: true, skipFocus: true });
+    jumpTo3DWithPhotoState(target, {
       fromView,
+      fromLightbox: true,
+      photoPath: p.p,
+      photoList: savedList,
+      photoIdx: savedIdx,
+      triggerEl: savedTrigger,
       scrollY: savedScroll,
       prevSearch: savedSearch,
-      galleryShown: galleryState.shown,
-    };
-    closeLightbox({ skipHistoryRestore: true, skipFocus: true });
-    if (typeof window.__yanwaiJumpTo3DTarget === 'function') {
-      window.__yanwaiJumpTo3DTarget(target, true);
-    } else if (typeof window.__yanwaiRequestCampus3D === 'function') {
-      window.__yanwaiRequestCampus3D().then(() => {
-        if (typeof window.__yanwaiJumpTo3DTarget === 'function') window.__yanwaiJumpTo3DTarget(target, true);
-      });
-    }
+      returnLabel: '← 返回原照片',
+    });
   });
 }
 if ($('#returnToPhotoBtn')) {
@@ -1251,6 +1601,17 @@ if ($('#returnToPhotoBtn')) {
       ensurePersonalYearbook().then((ctrl) => {
         ctrl.openSchoolbook(snap.profile, { restoreScrollY: snap.scrollY || 0, fromPopstate: false, replaceHistory: false });
       });
+      return;
+    }
+    if (photoReturnState) {
+      const snap = photoReturnState;
+      photoReturnState = null;
+      lastLbSnapshot = null;
+      if (history.state?.ywRoute === 'campus_from_photo') {
+        suppressNextPopCount += 1;
+        try { history.back(); } catch { suppressNextPopCount = Math.max(0, suppressNextPopCount - 1); }
+      }
+      restorePhotoReturnState(snap, { fromPopstate: false });
       return;
     }
     if (lastLbSnapshot) {
@@ -1370,7 +1731,36 @@ function buildTimeline() {
     btnEarly.addEventListener('click', () => openGallery('早期历史影像（2002–2013）', early, `早期建校与旧貌记录 · 共 ${early.length} 张`, btnEarly, { backLabel: '← 回到按年份' }));
     extraBar.appendChild(btnEarly);
   }
+  const btnVanished = document.createElement('button');
+  btnVanished.type = 'button'; btnVanished.className = 'btn-soft';
+  btnVanished.textContent = '消失的盐外（专题）→';
+  btnVanished.addEventListener('click', () => { vanishedBuilt = false; vanishedActiveTopic = null; showView('vanished'); });
+  extraBar.appendChild(btnVanished);
   body.appendChild(extraBar);
+
+  // v91：2002–2013 早期记忆定向补图卡（实盘统计：2002年2张，2003–2013共11学年空白；离线审核流不直发未审图）
+  const earlyCard = document.createElement('section');
+  earlyCard.className = 'early-appeal-card timeline-early-appeal';
+  earlyCard.setAttribute('aria-label', '2002至2013早期记忆定向征集');
+  earlyCard.innerHTML = `
+    <div class="early-appeal-head">
+      <span class="early-appeal-badge">2002–2013 早期记忆定向征集</span>
+      <strong>2002 年仅存 ${early.length} 张 · 2003–2013 年共 11 个学年暂缺校园老照</strong>
+    </div>
+    <p>如果你还留着 2002–2013 年的红瓦老校门、露天老泳池、彩钢板房小卖部、美乐幼儿园、旧校刊、老饭卡或军训运动会旧照，欢迎一起补全盐外最早的十年。</p>
+    <div class="early-appeal-acts">
+      <button type="button" class="btn-soft js-tl-early-contrib">补充 2002–2013 老照片（审核后入库）</button>
+      <a class="btn-soft" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">直连腾讯文档收集表 →</a>
+      <button type="button" class="btn-soft js-tl-open-vanished">看看「消失的盐外」专题 →</button>
+    </div>
+  `;
+  earlyCard.querySelector('.js-tl-early-contrib')?.addEventListener('click', () => {
+    openSiteContribute({ tab: 'photo', preset: '2002–2013早期盐外老照片' });
+  });
+  earlyCard.querySelector('.js-tl-open-vanished')?.addEventListener('click', () => {
+    vanishedBuilt = false; vanishedActiveTopic = null; showView('vanished');
+  });
+  body.appendChild(earlyCard);
 
   let yearIdx = 0;
   for (const y of years) {
@@ -1547,14 +1937,41 @@ async function visitPlace(key) {
   }
 }
 
+function openLandmarkGallery(lm, source = null, opts = {}) {
+  if (!lm) return;
+  const layered = getLandmarkPhotosLayered(PHOTOS, lm.key);
+  const exactList = [...layered.tiers.verified, ...layered.tiers.eventMatched];
+  const metaTxt = `${lm.desc} · 已核实画面 ${layered.tiers.verified.length} 张 · 活动匹配 ${layered.tiers.eventMatched.length} 张${layered.tiers.nearby.length ? ` · 附近或相关 ${layered.tiers.nearby.length} 张` : ''}`;
+  openGallery(lm.name, exactList, metaTxt, source, {
+    backLabel: opts.backLabel || '← 回到按地点',
+    backTarget: opts.backTarget || { type: 'places', scrollY: window.scrollY || 0, source },
+    placeKey: lm.key,
+    singleEvent: false,
+    tiers: layered.tiers,
+    hitMeta: layered.hitMeta,
+    eventGroups: layered.eventGroups,
+    related: layered.tiers.nearby,
+    relatedReason: `以下为「${lm.name}」周边相邻地标或未逐张核图的活动相关影像（非画面精确核实）`,
+    missingHint: lm.missingHint || '',
+    fromPopstate: Boolean(opts.fromPopstate),
+    restoreScrollY: opts.restoreScrollY,
+    initialShown: opts.initialShown || 36,
+    expandedActivities: opts.expandedActivities,
+  });
+}
+
 function buildPlaces() {
   const grid = $('#placeGrid'); grid.innerHTML = '';
   for (const info of LANDMARKS) {
-    const list = photosForLandmark(info.key);
+    const layered = getLandmarkPhotosLayered(PHOTOS, info.key);
+    const list = layered.all;
+    const verifiedCnt = layered.tiers.verified.length;
     const group = document.createElement('article');
     group.className = 'place-entry';
     const card = document.createElement('button'); card.className = 'place-card';
-    const countLabel = list.length ? `${list.length} 张相关照片` : '待校友补图';
+    const countLabel = list.length
+      ? `${verifiedCnt ? `已核 ${verifiedCnt} · ` : ''}共 ${list.length} 张`
+      : '待校友补图';
     const eraTag = info.era === 'old' ? '昔日 · ' : (info.era === 'new' ? '今日 · ' : '');
     const coverSrc = getUnifiedLandmarkCover(info, list);
     card.innerHTML = `${coverSrc ? `<img loading="lazy" decoding="async" src="${esc(coverSrc)}" alt="">` : ''}
@@ -1563,11 +1980,9 @@ function buildPlaces() {
       <span class="place-count">${countLabel}</span>`;
     card.addEventListener('click', () => {
       const curY = window.scrollY || 0;
-      openGallery(info.name, list, `${info.desc} · 共 ${list.length} 张`, card, {
+      openLandmarkGallery(info, card, {
         backLabel: '← 回到按地点',
         backTarget: { type: 'places', scrollY: curY, source: card },
-        placeKey: info.key,
-        singleEvent: false,
       });
     });
     const visit = document.createElement('button');
@@ -1612,9 +2027,12 @@ function runSmartSearch(rawQ, fromPopstate = false, opts = {}) {
     return;
   }
   const res = searchPhotosSmart(PHOTOS, q);
+  const vCnt = res.tiers?.verified?.length || 0;
+  const eCnt = res.tiers?.eventMatched?.length || 0;
   const metaTxt = res.exact.length
-    ? `准确命中 ${res.exact.length} 张${res.eventGroups.length > 1 ? `（共 ${res.eventGroups.length} 场活动）` : ''}${res.related.length ? ` · 另有 ${res.related.length} 张相关推荐` : ''}`
-    : (res.related.length ? `暂无准确结果 · 下方提供 ${res.related.length} 张相关推荐` : '暂无准确匹配照片');
+    ? `准确命中 ${res.exact.length} 张（已核实画面 ${vCnt} · 活动/标题匹配 ${eCnt}）${res.eventGroups.length > 1 ? ` · 共 ${res.eventGroups.length} 场活动` : ''}${res.related.length ? ` · 附近或相关 ${res.related.length} 张` : ''}`
+    : (res.related.length ? `暂无准确结果 · 下方「附近或相关」提供 ${res.related.length} 张参考` : '暂无准确匹配照片');
+  const canonicalMissing = res.parsed?.canonicalLandmark?.missingHint || '';
   openGallery(`搜索「${q}」`, res.exact, metaTxt, null, {
     backLabel: originTarget?.view === 'timeline' ? '← 回到按年份' : (originTarget?.view === 'places' ? '← 回到按地点' : '← 返回'),
     backTarget: originTarget,
@@ -1625,9 +2043,13 @@ function runSmartSearch(rawQ, fromPopstate = false, opts = {}) {
     eventGroups: res.eventGroups,
     related: res.related,
     relatedReason: res.relatedReason,
+    tiers: res.tiers,
+    hitMeta: res.hitMeta,
+    missingHint: res.exact.length === 0 ? canonicalMissing : '',
     viewMode: opts.restoreMode || 'photos',
-    initialShown: opts.restoreShown || 30,
+    initialShown: opts.restoreShown || 36,
     restoreScrollY: opts.restoreScrollY,
+    expandedActivities: opts.expandedActivities,
     singleEvent: false,
     fromPopstate,
   });
@@ -1652,7 +2074,8 @@ $('#searchForm').addEventListener('submit', (e) => {
   if (earlyQ.get('compare')) {
     showView('history', null, { skipHistory: true, scrollToId: 'thenNowSection' });
     ensureCompareViewer().then((ctrl) => { if (ctrl) ctrl.applyFromUrlParams(earlyQ); });
-  } else if (v && ['campus', 'timeline', 'places', 'history', 'alumni', 'my', 'schoolbook'].includes(v)) {
+  } else if (v && ['campus', 'timeline', 'places', 'history', 'alumni', 'my', 'schoolbook', 'vanished'].includes(v)) {
+    if (v === 'vanished') vanishedActiveTopic = earlyQ.get('topic') || null;
     showView(v, null, { skipHistory: true });
   } else if (earlyQ.get('album')) {
     showView('alumni', null, { skipHistory: true });
@@ -1686,6 +2109,14 @@ function applyPhotoDeepLinks(fromPopstate = false) {
     return;
   }
 
+  if (viewParam === 'vanished') {
+    vanishedBuilt = true;
+    vanishedActiveTopic = q.get('topic') || null;
+    showView('vanished', null, { skipHistory: true, scrollY: fromPopstate ? (viewScrollPos.vanished || 0) : 0 });
+    buildVanishedTopicView(vanishedActiveTopic);
+    return;
+  }
+
   if (viewParam === 'favorites') {
     openGallery('我的收藏', PHOTOS.filter((p) => favs.has(p.p)), '收藏保存在当前设备浏览器中', null, {
       backLabel: '← 回到 3D 校园',
@@ -1712,11 +2143,9 @@ function applyPhotoDeepLinks(fromPopstate = false) {
   } else if (placeKey) {
     const lm = LANDMARKS.find((x) => x.key === placeKey);
     if (lm) {
-      openGallery(lm.name, photosForLandmark(placeKey), lm.desc, null, {
+      openLandmarkGallery(lm, null, {
         backLabel: '← 回到按地点',
         backTarget: { type: 'places' },
-        placeKey,
-        singleEvent: false,
         fromPopstate: true,
       });
     }
@@ -1788,10 +2217,18 @@ window.addEventListener('popstate', () => {
         return;
       }
     }
+    // v91：如果当前正在 3D 校园且存在无损返回快照，浏览器后退回到带照片/筛选/滚动位置的原状态
+    if (getActiveViewName() === 'campus' && photoReturnState && history.state?.ywRoute !== 'campus_from_photo') {
+      const snap = photoReturnState;
+      photoReturnState = null;
+      lastLbSnapshot = null;
+      restorePhotoReturnState(snap, { fromPopstate: true });
+      return;
+    }
     if (q.get('compare')) {
       showView('history', null, { skipHistory: true, scrollToId: 'thenNowSection' });
       ensureCompareViewer().then((ctrl) => { if (ctrl) ctrl.applyFromUrlParams(q); });
-    } else if (q.get('view') === 'schoolbook' || q.get('view') === 'favorites' || q.get('event') || q.get('place') || q.get('q') || q.get('photo') || (q.get('year') && q.get('all') === '1')) {
+    } else if (q.get('view') === 'schoolbook' || q.get('view') === 'vanished' || q.get('view') === 'favorites' || q.get('event') || q.get('place') || q.get('q') || q.get('photo') || (q.get('year') && q.get('all') === '1')) {
       applyPhotoDeepLinks(true);
     } else if (q.get('year') && !q.get('view') && !q.get('album') && !q.get('moment')) {
       if (getActiveViewName() === 'gallery') showView('campus', null, { skipHistory: true });
@@ -1818,15 +2255,38 @@ window.addEventListener('popstate', () => {
 
 Promise.all([
   fetch('data.json?v=83').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-  loadPhotoMeta('photo-meta.json?v=83'),
+  loadPhotoMeta('photo-meta.json?v=83', 'photo-curated-v91.json?v=91'),
 ]).then(([data]) => {
   PHOTOS = data.photos.map((a) => ({ p: a[0], d: a[1], t: a[2], y: a[3], c: a[4], l: a[5], a: a[6], f: a[7] }));
   photosLoaded = true;
-  timelineBuilt = false; placesBuilt = false;
+  timelineBuilt = false; placesBuilt = false; vanishedBuilt = false;
   ensureViewBuilt(lastView);
   initYearbook();
   if ($('#stationPhotos')) $('#stationPhotos').disabled = false;
   applyPhotoDeepLinks(false);
+  window.__yanwaiPhotoGovernance = {
+    version: 'v91',
+    photosCount: PHOTOS.length,
+    curatedReady: isPhotoCuratedReady(),
+    curatedStats: getCuratedStats(),
+    yearDiffAudit: getYearDiffAudit(),
+    landmarks: UNIFIED_LANDMARKS,
+    resolveCanonicalLandmark,
+    search: (q) => searchPhotosSmart(PHOTOS, q),
+    getLandmarkLayered: (k) => getLandmarkPhotosLayered(PHOTOS, k),
+    getDisplayInfo: (path, hitInfo) => {
+      const p = PHOTOS.find((x) => x.p === path);
+      return p ? getPhotoDisplayInfo(p, hitInfo) : null;
+    },
+    getReturnState: () => photoReturnState ? { ...photoReturnState, triggerEl: undefined, photoList: undefined } : null,
+    getGalleryState: () => ({
+      searchQuery: galleryState.searchQuery,
+      placeKey: galleryState.placeKey,
+      viewMode: galleryState.viewMode,
+      shown: galleryState.shown,
+      expandedActivities: [...(galleryState.expandedActivities || [])],
+    }),
+  };
 }).catch((err) => {
   $('#timelineMeta').innerHTML = `照片索引加载失败（${esc(err.message)}） <button type="button" class="btn-soft" onclick="location.reload()">重新加载</button>`;
 });
@@ -2017,7 +2477,7 @@ function shouldSkipInitial3D() {
     return true;
   }
   const v = q.get('view');
-  if (v && ['timeline', 'places', 'history', 'alumni', 'my', 'favorites', 'schoolbook'].includes(v)) return true;
+  if (v && ['timeline', 'places', 'history', 'alumni', 'my', 'favorites', 'schoolbook', 'vanished'].includes(v)) return true;
   if (q.get('year') || q.get('event') || q.get('photo') || q.get('place') || q.get('q') || q.get('album')) return true;
   return false;
 }

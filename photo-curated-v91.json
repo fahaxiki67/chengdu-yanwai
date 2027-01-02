@@ -1,0 +1,3171 @@
+{
+  "version": "v91",
+  "generatedAt": "2027-01-02T13:35:00+08:00",
+  "note": "成都盐外 · 时光影集 v91 可撤销增量核图层（首批 120 张重点地标视觉核图 + 11 条年份差异查证纠偏，不改写原始 data.json 8,374 条路径）",
+  "stats": {
+    "totalRawPhotos": 8374,
+    "curatedCount": 120,
+    "yearDiffResolvedCount": 11,
+    "cam3dVerifiedCount": 22,
+    "repostFlaggedCount": 27
+  },
+  "yearDiffAudit": [
+    {
+      "id": "lm_036",
+      "path": "photos/landmarks/lm_036.webp",
+      "dataDate": "2015-04-16",
+      "dataYear": 2015,
+      "oldMetaPublishYear": 2018,
+      "verifiedCapturePeriod": "2015-04-10",
+      "verifiedPublishDate": "2015-04-16",
+      "isRepost": false,
+      "evidence": "原图右下角相机日期水印清晰可见「10/04/2015」，与原题「女生公寓外景 · 2015」及主表收录日 2015-04-16 吻合；旧 photo-meta.json 录入 publishYear=2018 属手工误填。",
+      "resolution": "在 v91 增量层纠正拍摄期为 2015-04-10、收录发布日为 2015-04-16，不改写 data.json。"
+    },
+    {
+      "id": "lm_025",
+      "path": "photos/landmarks/lm_025.webp",
+      "dataDate": "2022-04-08",
+      "dataYear": 2022,
+      "oldMetaPublishYear": 2018,
+      "verifiedCapturePeriod": "2021年改建前（露天老泳池时期，精确年份待核）",
+      "verifiedPublishDate": "2022-04-08",
+      "isRepost": true,
+      "evidence": "画面为六泳道露天老泳池与出发台，右下角带 2022 年「智学时刻」转载水印；露天老泳池已于 2021 年春改建为下沉图书馆，2022-04-08 仅为校庆回忆转载收录日。",
+      "resolution": "明确拆分拍摄期（2021年改建前）与收录日（2022-04-08），禁止标为 2022 年拍摄，取消旧估算 publishYear=2018。"
+    },
+    {
+      "id": "lm_015",
+      "path": "photos/landmarks/lm_015.webp",
+      "dataDate": "2022-03-24",
+      "dataYear": 2022,
+      "oldMetaPublishYear": 2018,
+      "verifiedCapturePeriod": "美乐幼儿园时期（2021年前，精确年份待核）",
+      "verifiedPublishDate": "2022-03-24",
+      "isRepost": true,
+      "evidence": "实图门头大字清晰可见「爱在美乐 美好快乐」及彩色马赛克三角玻璃门厅，确属原美乐幼儿园正门；2022-03-24 为后期批次收录日，非拍摄日。",
+      "resolution": "归类至美乐幼儿园（kinder）并标注拍摄于美乐时期、收录于 2022-03-24，不误标 2022 年拍摄。"
+    },
+    {
+      "id": "lm_026",
+      "path": "photos/landmarks/lm_026.webp",
+      "dataDate": "2022-04-08",
+      "dataYear": 2022,
+      "oldMetaPublishYear": 2018,
+      "verifiedCapturePeriod": "2021年改建前（露天老泳池时期，精确年份待核）",
+      "verifiedPublishDate": "2022-04-08",
+      "isRepost": true,
+      "evidence": "画面为露天老泳池池岸、不锈钢扶梯、蓝柱绿蔓与北侧坡顶建筑，带 2022 转载水印；实拍必早于 2021 年春改建。",
+      "resolution": "严格区分拍摄期（2021年改建前）与转载收录日（2022-04-08），与规划书第 11 页示例保持一致。"
+    },
+    {
+      "id": "lm_010",
+      "path": "photos/landmarks/lm_010.webp",
+      "dataDate": "2002-2003",
+      "dataYear": 2002,
+      "oldMetaPublishYear": 2003,
+      "verifiedCapturePeriod": "2002–2003",
+      "verifiedPublishDate": "2003（校刊扫描）",
+      "isRepost": false,
+      "evidence": "画面底部印有「校园简讯」字样，展现建校初期红瓦门房与棕褐影壁，原属 2002–2003 跨学年校刊扫描。",
+      "resolution": "保留跨年拍摄区间 2002–2003，解释 data.json 取起始年 2002 与 photo-meta.json 记刊印年 2003 的跨年口径差。"
+    },
+    {
+      "id": "lm_016",
+      "path": "photos/landmarks/lm_016.webp",
+      "dataDate": "2022-03-24",
+      "dataYear": 2022,
+      "oldMetaPublishYear": 2018,
+      "verifiedCapturePeriod": "约 2015–2021（老图书馆/行政楼蓝白格广场，精确年份待核）",
+      "verifiedPublishDate": "2022-03-24",
+      "isRepost": true,
+      "evidence": "画面为三层外挑玻璃廊行政楼（原老图书馆）、楼顶「关怀心灵、关注个性、和谐整合、成就未来」蓝牌与蓝白格广场，带 2022-03-24 转载批次水印。",
+      "resolution": "标注收录日 2022-03-24、拍摄期约 2015–2021（待核），修正旧 publishYear=2018 批次误填。"
+    },
+    {
+      "id": "c9bd2dc8cb",
+      "path": "photos/c9/c9bd2dc8cbd37a18667edcd151898739.webp",
+      "dataDate": "2015-05-17",
+      "dataYear": 2015,
+      "oldMetaPublishYear": 2020,
+      "verifiedCapturePeriod": "2015-05（首届校园文化艺术节）",
+      "verifiedPublishDate": "2015-05-17",
+      "isRepost": false,
+      "evidence": "画面红底横幅清晰可见「成都市盐道街外语学校第一届文化艺术节美术比赛」，背景为行政楼/老图书馆正立面，与文章发布日 2015-05-17 完全一致；旧 publishYear=2020 属误填。",
+      "resolution": "确认拍摄期 2015-05、发布日 2015-05-17，消除 2020 年录入偏差。"
+    },
+    {
+      "id": "c2d0ca1289",
+      "path": "photos/c2/c2d0ca128910092a141f60602a1df34d.webp",
+      "dataDate": "2016-03-21",
+      "dataYear": 2016,
+      "oldMetaPublishYear": 2020,
+      "verifiedCapturePeriod": "不晚于 2016-03（周记原刊配图）",
+      "verifiedPublishDate": "2016-03-21",
+      "isRepost": false,
+      "evidence": "画面为中学部俯拍十字喷水池（红石八角雕塑基座、圆形池体与操场跑道），原刊载于 2016-03-21《【周记精选】不畏艰难，勇敢前行》；旧 publishYear=2020 属误填。",
+      "resolution": "确认发布日 2016-03-21、拍摄不晚于 2016-03，消除 2020 年录入偏差。"
+    },
+    {
+      "id": "aae3ff78d0",
+      "path": "photos/aa/aae3ff78d07cb6b3a4f4a172a90c3a8b.webp",
+      "dataDate": "2019-06-21",
+      "dataYear": 2019,
+      "oldMetaPublishYear": 2021,
+      "verifiedCapturePeriod": "不晚于 2019-06",
+      "verifiedPublishDate": "2019-06-21",
+      "isRepost": false,
+      "evidence": "画面为 300m 田径场东侧跑道（5、6 道次号）与树荫长椅，原发于 2019-06-21 文章《独家记忆》；旧 publishYear=2021 属误填，并非后期文章复用。",
+      "resolution": "确认发布日 2019-06-21、拍摄不晚于 2019-06，消除 2021 年录入偏差。"
+    },
+    {
+      "id": "bf7aafa855",
+      "path": "photos/bf/bf7aafa8558cce6526e1d1f25319c35d.webp",
+      "dataDate": "2022-03-24",
+      "dataYear": 2022,
+      "oldMetaPublishYear": 2021,
+      "verifiedCapturePeriod": "2021年改建前（露天老泳池北岸，精确年份待核）",
+      "verifiedPublishDate": "2022-03-24",
+      "isRepost": true,
+      "evidence": "画面为露天老泳池北岸、浅蓝出发台与条纹遮阳篷，出自 2022-03-24《校庆来稿 | 我吹过你吹过的风》；2022-03-24 为校庆投稿发布日，老泳池于 2021 年春已改建。",
+      "resolution": "明确拆分校庆投稿发布日 2022-03-24 与实际拍摄期（2021年改建前），严禁标为 2022 拍摄。"
+    },
+    {
+      "id": "4f6450472b",
+      "path": "photos/4f/4f6450472b5b25ced9851b08cedd3d63.webp",
+      "dataDate": "2023-11-03",
+      "dataYear": 2023,
+      "oldMetaPublishYear": 2020,
+      "verifiedCapturePeriod": "2023-11（首届西航港街道梦想杯校际联赛）",
+      "verifiedPublishDate": "2023-11-03",
+      "isRepost": false,
+      "evidence": "原文章发于 2023-11-03，记录 2023 年秋首届西航港街道梦想杯足球赛现场（背景为东侧白木栏与长椅）；旧 publishYear=2020 属录入错误。",
+      "resolution": "确认拍摄期 2023-11、发布日 2023-11-03，消除 2020 年录入偏差。"
+    }
+  ],
+  "entries": {
+    "photos/f9/f94946b22a7df595ec09c24faa57f6f8.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "国际部北侧鹅卵石枕木小路",
+      "originalTitle": "校庆特辑 | 在盐外，我破茧成蝶",
+      "landmarks": [
+        "sleeper_path",
+        "intl",
+        "playground"
+      ],
+      "primaryLandmark": "sleeper_path",
+      "capturePeriod": "2022年前（校庆回顾配图，待核精确年份）",
+      "publishDate": "2022-05-25",
+      "timeBasis": "拍摄期：2022年前（校庆回顾配图，待核精确年份） · 收录/发布：2022-05-25",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "景致",
+      "keywords": [
+        "国际部",
+        "操场东侧",
+        "枕木",
+        "枕木小路",
+        "树荫",
+        "涂白树干",
+        "白色栅栏",
+        "长椅",
+        "鹅卵石"
+      ],
+      "evidenceNote": "经核图确认：白鹅卵石嵌深色枕木小径与树荫；校庆特辑收录于 2022-05-25",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          25.3,
+          3.2,
+          -35.8
+        ],
+        "tgt": [
+          26.0,
+          0.4,
+          -18.5
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "国际部北侧枕木小路"
+      }
+    },
+    "photos/aa/aae3ff78d07cb6b3a4f4a172a90c3a8b.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "300米田径场东侧跑道与长椅",
+      "originalTitle": "独家记忆",
+      "landmarks": [
+        "playground",
+        "intl",
+        "sleeper_path"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "不晚于 2019-06",
+      "publishDate": "2019-06-21",
+      "timeBasis": "拍摄期：不晚于 2019-06 · 收录：2019-06-21",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "东主道",
+        "国际部",
+        "操场",
+        "涂白树干",
+        "田径场",
+        "跑道",
+        "长椅"
+      ],
+      "evidenceNote": "经核图确认：可见跑道 5/6 道次号与东侧林荫木长椅",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          15.8,
+          3.0,
+          18.0
+        ],
+        "tgt": [
+          18.5,
+          1.2,
+          -12.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "操场东跑道长椅"
+      },
+      "yearDiffResolvedId": "aae3ff78d0"
+    },
+    "photos/4f/4f6450472b5b25ced9851b08cedd3d63.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "操场东侧足球联赛与白木栏",
+      "originalTitle": "梦想起飞，精彩绽放 | 记首届西航港街道梦想杯篮球、足球校际联赛开幕式",
+      "landmarks": [
+        "playground",
+        "intl"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2023-11",
+      "publishDate": "2023-11-03",
+      "timeBasis": "拍摄期：2023-11 · 收录：2023-11-03",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "活动现场",
+      "keywords": [
+        "国际部",
+        "操场",
+        "木栏",
+        "白色栅栏",
+        "足球",
+        "足球场",
+        "长椅"
+      ],
+      "evidenceNote": "经核图确认：2023-11 梦想杯足球赛，背景见东侧白木栏与长椅",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          0.0,
+          3.2,
+          6.0
+        ],
+        "tgt": [
+          24.0,
+          2.0,
+          4.0
+        ],
+        "era": "old",
+        "exact": false,
+        "label": "操场东侧"
+      },
+      "yearDiffResolvedId": "4f6450472b"
+    },
+    "photos/35/35256ea1bf4bfadee4cf132fe962882b.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "中学部俯瞰十字喷水池与300米田径场",
+      "originalTitle": "聚焦毕业班复课，优化复习策略",
+      "landmarks": [
+        "middle",
+        "fountain",
+        "playground"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "不晚于 2020-04",
+      "publishDate": "2020-04-10",
+      "timeBasis": "拍摄期：不晚于 2020-04 · 收录：2020-04-10",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [
+        "中学部",
+        "中轴",
+        "十字喷水池",
+        "十字广场",
+        "喷水池",
+        "排球网",
+        "操场",
+        "田径场",
+        "白球雕塑"
+      ],
+      "evidenceNote": "经核图确认：中轴俯拍清晰可见红石八角基座白球喷水池、英语角与田径场",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          -0.5,
+          11.0,
+          49.0
+        ],
+        "tgt": [
+          -0.5,
+          1.2,
+          18.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "中学部俯瞰操场中轴"
+      }
+    },
+    "photos/c2/c2d0ca128910092a141f60602a1df34d.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "中学部十字广场与八角喷水池俯拍",
+      "originalTitle": "【周记精选】不畏艰难，勇敢前行",
+      "landmarks": [
+        "middle",
+        "fountain",
+        "playground"
+      ],
+      "primaryLandmark": "fountain",
+      "capturePeriod": "不晚于 2016-03",
+      "publishDate": "2016-03-21",
+      "timeBasis": "拍摄期：不晚于 2016-03 · 收录：2016-03-21",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [
+        "中学部",
+        "十字喷水池",
+        "十字广场",
+        "喷水池",
+        "操场",
+        "校园全景",
+        "白球雕塑"
+      ],
+      "evidenceNote": "经核图确认：俯拍八角基座喷水池、圆形池体与操场南侧跑道",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          -0.5,
+          12.0,
+          50.0
+        ],
+        "tgt": [
+          -0.5,
+          1.0,
+          20.0
+        ],
+        "era": "old",
+        "exact": false,
+        "label": "中学部与操场"
+      },
+      "yearDiffResolvedId": "c2d0ca1289"
+    },
+    "photos/bf/bf7aafa8558cce6526e1d1f25319c35d.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "昔日露天老泳池北岸出发台与遮阳篷",
+      "originalTitle": "校庆来稿 | 我吹过你吹过的风",
+      "landmarks": [
+        "pool",
+        "blue_corridor"
+      ],
+      "primaryLandmark": "pool",
+      "capturePeriod": "2021年改建前（露天老泳池时期）",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：2021年改建前（露天老泳池时期） · 收录/发布：2022-03-24",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "出发台",
+        "扶梯",
+        "操场",
+        "泳池",
+        "游泳池",
+        "老泳池",
+        "遮阳篷",
+        "露天泳池"
+      ],
+      "evidenceNote": "经核图确认：六泳道老泳池出发台与蓝黄条纹遮阳篷；2022-03-24 校庆来稿转载",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_pool",
+      "cam3d": {
+        "cam": [
+          -38.0,
+          3.6,
+          -24.0
+        ],
+        "tgt": [
+          -29.0,
+          1.2,
+          -34.5
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "昔日露天老泳池北岸"
+      },
+      "yearDiffResolvedId": "bf7aafa855"
+    },
+    "photos/c9/c9bd2dc8cbd37a18667edcd151898739.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "行政楼与老图书馆正立面（首届艺术节）",
+      "originalTitle": "蕙质兰心花蕊娇，争拈小笔堂前描---我校首届校园艺术节的绘画手工比赛",
+      "landmarks": [
+        "admin",
+        "library"
+      ],
+      "primaryLandmark": "admin",
+      "capturePeriod": "2015-05",
+      "publishDate": "2015-05-17",
+      "timeBasis": "拍摄期：2015-05 · 收录：2015-05-17",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "乒乓球台",
+        "关怀心灵",
+        "玻璃外廊",
+        "老图书馆",
+        "艺术节",
+        "蓝白格广场",
+        "行政楼"
+      ],
+      "evidenceNote": "经核图确认：横幅标注第一届文化艺术节，背景见行政楼与关怀心灵顶牌",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints",
+      "cam3d": {
+        "cam": [
+          18.0,
+          5.2,
+          42.0
+        ],
+        "tgt": [
+          36.0,
+          6.0,
+          42.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "行政楼与老图书馆外景"
+      },
+      "yearDiffResolvedId": "c9bd2dc8cb"
+    },
+    "photos/landmarks/lm_010.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "2002–2003 早期红瓦老校门与旧教学楼（校刊扫描）",
+      "originalTitle": "2002年校门与旧教学楼 · 校刊扫描",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2002–2003",
+      "publishDate": "2003（校刊扫描）",
+      "timeBasis": "拍摄期：2002–2003 · 收录：2003（校刊扫描）",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "扫描件",
+      "keywords": [
+        "影壁",
+        "校刊",
+        "校门",
+        "红瓦老校门",
+        "红瓦门房",
+        "老校门"
+      ],
+      "evidenceNote": "经核图确认：创校初期「校园简讯」校刊扫描，红瓦双门房与棕褐影壁",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_gate",
+      "cam3d": {
+        "cam": [
+          26.0,
+          5.2,
+          146.0
+        ],
+        "tgt": [
+          20.0,
+          4.2,
+          124.0
+        ],
+        "era": "old",
+        "gate": "old",
+        "exact": true,
+        "label": "早期红瓦老校门"
+      },
+      "yearDiffResolvedId": "lm_010"
+    },
+    "photos/landmarks/lm_011.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "2015 校名标识墙与红瓦老校门入口",
+      "originalTitle": "校名标识墙与校门入口 · 2015",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2015-04",
+      "publishDate": "2015-04-16",
+      "timeBasis": "拍摄期：2015-04 · 收录：2015-04-16",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "2015校门",
+        "影壁",
+        "拱门",
+        "校名标识墙",
+        "校门",
+        "红瓦老校门",
+        "老校门"
+      ],
+      "evidenceNote": "经核图确认：白色弧形校名墙「成都市盐道街外语学校」与前花坛",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_gate",
+      "cam3d": {
+        "cam": [
+          26.0,
+          5.2,
+          146.0
+        ],
+        "tgt": [
+          20.0,
+          4.2,
+          124.0
+        ],
+        "era": "old",
+        "gate": "arch",
+        "exact": true,
+        "label": "2015校门与拱门"
+      }
+    },
+    "photos/landmarks/lm_002.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "牌坊校门正立面与春日樱花夹道",
+      "originalTitle": "校门正立面 · 樱花夹道",
+      "landmarks": [
+        "gate",
+        "avenue"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "建筑外观",
+      "keywords": [
+        "孔子广场",
+        "新校门",
+        "校门",
+        "樱花",
+        "樱花道",
+        "牌坊校门"
+      ],
+      "evidenceNote": "经核图确认：三开间灰石牌坊校门与盛开樱花大道",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          24.0,
+          6.0,
+          138.0
+        ],
+        "tgt": [
+          20.5,
+          4.5,
+          118.0
+        ],
+        "era": "old",
+        "gate": "arch",
+        "exact": true,
+        "label": "牌坊校门与樱花道"
+      }
+    },
+    "photos/landmarks/lm_003.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "孔子广场、孔子像与三开间灰石牌坊",
+      "originalTitle": "灰色拱门 · 孔子像与校名",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "建筑外观",
+      "keywords": [
+        "孔子像",
+        "孔子广场",
+        "成都市盐道街中学外语学校",
+        "校门",
+        "牌坊",
+        "牌坊校门"
+      ],
+      "evidenceNote": "经核图确认：正面完整展现牌坊与孔子铜像",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          23.0,
+          4.5,
+          129.0
+        ],
+        "tgt": [
+          21.0,
+          4.2,
+          116.0
+        ],
+        "era": "old",
+        "gate": "arch",
+        "exact": true,
+        "label": "孔子像与牌坊"
+      }
+    },
+    "photos/landmarks/lm_015.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "原美乐幼儿园彩色三角玻璃门厅",
+      "originalTitle": "彩色三角形门厅的教学楼入口",
+      "landmarks": [
+        "kinder"
+      ],
+      "primaryLandmark": "kinder",
+      "capturePeriod": "美乐幼儿园时期（2021年前）",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：美乐幼儿园时期（2021年前） · 收录/发布：2022-03-24",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "幼儿园",
+        "彩色三角门",
+        "美乐",
+        "美乐幼儿园"
+      ],
+      "evidenceNote": "经核图确认：门头标牌「爱在美乐 美好快乐」与彩色马赛克三角玻璃立面",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "meile_kinder",
+      "cam3d": {
+        "cam": [
+          6.0,
+          4.6,
+          -52.5
+        ],
+        "tgt": [
+          6.0,
+          3.8,
+          -63.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "原美乐幼儿园正门"
+      },
+      "yearDiffResolvedId": "lm_015"
+    },
+    "photos/landmarks/lm_016.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "行政楼（原老图书馆）正立面与蓝白格广场",
+      "originalTitle": "教学楼入口广场",
+      "landmarks": [
+        "admin",
+        "library"
+      ],
+      "primaryLandmark": "admin",
+      "capturePeriod": "约 2015–2021（待核精确年份）",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：约 2015–2021（待核精确年份） · 收录/发布：2022-03-24",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "乒乓球台",
+        "关怀心灵",
+        "老图书馆",
+        "蓝白格广场",
+        "行政楼"
+      ],
+      "evidenceNote": "经核图确认：三层外挑玻璃廊、蓝白格地砖与楼顶关怀心灵标牌",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints",
+      "cam3d": {
+        "cam": [
+          16.5,
+          5.0,
+          42.0
+        ],
+        "tgt": [
+          36.0,
+          6.2,
+          42.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "行政楼·老图书馆"
+      },
+      "yearDiffResolvedId": "lm_016"
+    },
+    "photos/landmarks/lm_018.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "下沉图书馆正立面（木格栅与绿植校训墙）",
+      "originalTitle": "现代风格教学楼",
+      "landmarks": [
+        "library"
+      ],
+      "primaryLandmark": "library",
+      "capturePeriod": "2021年建成后（不晚于 2022-05）",
+      "publishDate": "2022-05-13",
+      "timeBasis": "拍摄期：2021年建成后（不晚于 2022-05） · 收录：2022-05-13",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "建筑外观",
+      "keywords": [
+        "YDJFS",
+        "下沉图书馆",
+        "图书馆",
+        "新图书馆",
+        "木格栅",
+        "绿植墙"
+      ],
+      "evidenceNote": "经核图确认：二层木格栅立面、绿植墙与湖蓝阅览厅框（保留原题「现代风格教学楼」）",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          -19.0,
+          5.2,
+          -24.0
+        ],
+        "tgt": [
+          -33.0,
+          3.2,
+          -24.0
+        ],
+        "era": "new",
+        "exact": true,
+        "label": "今日下沉图书馆正立面"
+      }
+    },
+    "photos/landmarks/lm_025.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "昔日露天老泳池六泳道与出发台",
+      "originalTitle": "旧游泳池 · 校友回忆",
+      "landmarks": [
+        "pool",
+        "blue_corridor"
+      ],
+      "primaryLandmark": "pool",
+      "capturePeriod": "2021年改建前（露天老泳池时期）",
+      "publishDate": "2022-04-08",
+      "timeBasis": "拍摄期：2021年改建前（露天老泳池时期） · 收录/发布：2022-04-08",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "出发台",
+        "泳池",
+        "游泳池",
+        "爬山虎",
+        "老泳池",
+        "蓝拱廊",
+        "露天泳池"
+      ],
+      "evidenceNote": "经核图确认：露天泳池主池与出发台；2022-04-08 为回忆转载收录日",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_pool",
+      "cam3d": {
+        "cam": [
+          -22.8,
+          4.2,
+          -11.0
+        ],
+        "tgt": [
+          -35.5,
+          1.9,
+          -30.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "昔日老泳池与蓝拱廊"
+      },
+      "yearDiffResolvedId": "lm_025"
+    },
+    "photos/landmarks/lm_026.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "昔日露天老泳池池岸与爬山虎风雨走廊",
+      "originalTitle": "旧游泳池与周边 · 校友回忆",
+      "landmarks": [
+        "pool",
+        "blue_corridor"
+      ],
+      "primaryLandmark": "pool",
+      "capturePeriod": "2021年改建前（露天老泳池时期）",
+      "publishDate": "2022-04-08",
+      "timeBasis": "拍摄期：2021年改建前（露天老泳池时期） · 收录/发布：2022-04-08",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "七里香",
+        "游泳池",
+        "爬山虎",
+        "老泳池",
+        "蓝拱廊",
+        "蓝色拱廊",
+        "蓝色长廊",
+        "藤蔓",
+        "露天泳池",
+        "风雨走廊"
+      ],
+      "evidenceNote": "经核图确认：老泳池水面、扶梯与池岸绿蔓廊架；2022-04-08 为回忆转载收录日",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_pool",
+      "cam3d": {
+        "cam": [
+          -23.2,
+          4.0,
+          -12.0
+        ],
+        "tgt": [
+          -35.0,
+          2.0,
+          -29.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "昔日老泳池爬山虎长廊"
+      },
+      "yearDiffResolvedId": "lm_026"
+    },
+    "photos/landmarks/lm_027.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "下沉图书馆木色阅览大厅内景",
+      "originalTitle": "图书馆内景",
+      "landmarks": [
+        "library"
+      ],
+      "primaryLandmark": "library",
+      "capturePeriod": "2021年建成后（不晚于 2022-04）",
+      "publishDate": "2022-04-21",
+      "timeBasis": "拍摄期：2021年建成后（不晚于 2022-04） · 收录：2022-04-21",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "室内",
+      "keywords": [
+        "下沉图书馆",
+        "书架",
+        "图书馆",
+        "图书馆内景",
+        "新图书馆",
+        "阅览室"
+      ],
+      "evidenceNote": "经核图确认：挑高木色书架与阶梯式现代阅览大厅",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          -20.0,
+          12.0,
+          -30.0
+        ],
+        "tgt": [
+          -32.0,
+          2.0,
+          -18.0
+        ],
+        "era": "new",
+        "exact": false,
+        "label": "下沉图书馆区域"
+      }
+    },
+    "photos/landmarks/lm_030.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "音乐厅外景 · 白色圆球天文顶与圆弧玻璃塔",
+      "originalTitle": "音乐厅外景 · 白色楼体与圆弧玻璃塔",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "不晚于 2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：不晚于 2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "圆球顶",
+        "天文台",
+        "弧形塔",
+        "艺术节",
+        "音乐厅"
+      ],
+      "evidenceNote": "经核图确认：白色主楼、圆球天文顶与东侧圆弧玻璃塔",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          27.0,
+          7.5,
+          122.0
+        ],
+        "tgt": [
+          2.0,
+          7.0,
+          113.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "音乐厅外景"
+      }
+    },
+    "photos/landmarks/lm_036.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "女生公寓正门入口外景（2015-04-10 实拍）",
+      "originalTitle": "女生公寓外景 · 2015",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "2015-04-10",
+      "publishDate": "2015-04-16",
+      "timeBasis": "拍摄期：2015-04-10 · 收录：2015-04-16",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "公寓",
+        "女宿",
+        "女寝",
+        "女生公寓",
+        "女生宿舍",
+        "宿舍",
+        "寝室"
+      ],
+      "evidenceNote": "经核图确认：门头牌匾「女生公寓」，右下角相机水印 10/04/2015",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          25.0,
+          5.0,
+          71.0
+        ],
+        "tgt": [
+          40.0,
+          5.0,
+          78.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "女生公寓入口"
+      },
+      "yearDiffResolvedId": "lm_036"
+    },
+    "photos/landmarks/lm_054.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "梧桐林荫大道正视（2015-04-09 实拍）",
+      "originalTitle": "林荫道 · 2015",
+      "landmarks": [
+        "hall",
+        "avenue"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2015-04-09",
+      "publishDate": "2015-04-16",
+      "timeBasis": "拍摄期：2015-04-09 · 收录：2015-04-16",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "景致",
+      "keywords": [
+        "林荫道",
+        "校园大道",
+        "梧桐大道",
+        "梧桐道",
+        "涂白树干"
+      ],
+      "evidenceNote": "经核图确认：梧桐大道通视路面与树冠，右下角相机水印 09/04/2015",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          17.5,
+          3.8,
+          98.0
+        ],
+        "tgt": [
+          17.5,
+          2.5,
+          62.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "梧桐林荫大道"
+      }
+    },
+    "photos/landmarks/lm_056.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "蓝色拱廊 · 文化风雨长廊",
+      "originalTitle": "蓝色拱廊 · 文化廊",
+      "landmarks": [
+        "blue_corridor"
+      ],
+      "primaryLandmark": "blue_corridor",
+      "capturePeriod": "不晚于 2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：不晚于 2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "文化长廊",
+        "爬山虎",
+        "老泳池",
+        "蓝拱廊",
+        "蓝色拱廊",
+        "蓝色长廊",
+        "蓝长廊",
+        "风雨走廊"
+      ],
+      "evidenceNote": "经核图确认：标志性蓝柱拱廊与左侧白色栏杆纵深视角",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          -38.5,
+          3.2,
+          -16.0
+        ],
+        "tgt": [
+          -38.5,
+          2.6,
+          -38.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "泳池西侧蓝色拱廊"
+      }
+    },
+    "photos/landmarks/lm_061.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "梧桐林荫大道与两侧文化展板",
+      "originalTitle": "林荫道与展板",
+      "landmarks": [
+        "hall",
+        "avenue"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "不晚于 2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：不晚于 2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "景致",
+      "keywords": [
+        "展板",
+        "林荫道",
+        "树荫",
+        "梧桐大道",
+        "梧桐道"
+      ],
+      "evidenceNote": "经核图确认：浓荫梧桐道、路面与左侧宣传展板长廊",
+      "reviewedAt": "2027-01-02",
+      "cam3d": {
+        "cam": [
+          17.5,
+          3.6,
+          86.0
+        ],
+        "tgt": [
+          17.5,
+          2.4,
+          64.0
+        ],
+        "era": "old",
+        "exact": true,
+        "label": "梧桐大道文化展板"
+      }
+    },
+    "photos/landmarks/lm_004.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校门正面 · 雨天",
+      "originalTitle": "校门正面 · 雨天",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2020-04",
+      "publishDate": "2020-04-14",
+      "timeBasis": "拍摄期：2020-04 · 收录：2020-04-14",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 gate",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_005.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校门 · 樱花前景",
+      "originalTitle": "校门 · 樱花前景",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2022-03",
+      "publishDate": "2022-03-17",
+      "timeBasis": "拍摄期：2022-03 · 收录：2022-03-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "细节",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 gate",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_006.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校门花枝前景",
+      "originalTitle": "校门花枝前景",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2022-03",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：2022-03 · 收录：2022-03-24",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "细节",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 gate",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_007.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "机场路土桥段 76 号校门门牌实拍",
+      "originalTitle": "校门外门牌76号",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "不晚于 2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：不晚于 2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "细节",
+      "keywords": [
+        "76号",
+        "机场路土桥段76号",
+        "校门",
+        "门牌"
+      ],
+      "evidenceNote": "经核图确认：蓝色门牌清晰标注「机场路土桥段 76」",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_008.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校门广场 · 节日灯笼",
+      "originalTitle": "校门广场 · 节日灯笼",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 gate",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_009.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校门与孔子像",
+      "originalTitle": "校门与孔子像",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2022-05",
+      "publishDate": "2022-05-07",
+      "timeBasis": "拍摄期：2022-05 · 收录：2022-05-07",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 gate",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_012.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "中学部教学楼外景（2015-04-09 实拍）",
+      "originalTitle": "教学楼外景 · 2015",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "2015-04-09",
+      "publishDate": "2015-04-16",
+      "timeBasis": "拍摄期：2015-04-09 · 收录：2015-04-16",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "中学部",
+        "撑伞",
+        "教学楼"
+      ],
+      "evidenceNote": "经核图确认：教学楼正立面与雨天撑伞师生，相机水印 09/04/2015",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_013.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "中学部教学楼蓝玻璃幕墙立面入口",
+      "originalTitle": "教学楼入口",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "不晚于 2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：不晚于 2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "中学部",
+        "教学楼",
+        "蓝玻璃楼梯窗"
+      ],
+      "evidenceNote": "经核图确认：教学楼入口与竖向蓝玻璃窗",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_014.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "小学部教学楼与活动场地",
+      "originalTitle": "现代教学楼与活动场",
+      "landmarks": [
+        "primary"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "不晚于 2021-10",
+      "publishDate": "2021-10-14",
+      "timeBasis": "拍摄期：不晚于 2021-10 · 收录：2021-10-14",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "小学部",
+        "小学部教学楼",
+        "附小"
+      ],
+      "evidenceNote": "经核图确认：小学部建筑外观与前侧活动场地",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_017.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "小学部白色长条教学楼与300米红色跑道",
+      "originalTitle": "白色长条教学楼与跑道",
+      "landmarks": [
+        "primary",
+        "playground"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "不晚于 2022-03",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：不晚于 2022-03 · 收录：2022-03-24",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [
+        "小学部",
+        "小学部教学楼",
+        "操场",
+        "田径场",
+        "跑道"
+      ],
+      "evidenceNote": "经核图确认：清晰可见圆弧青绿檐顶小学部主楼与红色塑胶跑道",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_019.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "学生食堂正门外景",
+      "originalTitle": "学生食堂外景",
+      "landmarks": [
+        "canteen"
+      ],
+      "primaryLandmark": "canteen",
+      "capturePeriod": "不晚于 2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：不晚于 2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "一食堂",
+        "二食堂",
+        "学生食堂",
+        "食堂",
+        "餐厅"
+      ],
+      "evidenceNote": "经核图确认：楼面大字「学生食堂 Dining Hall」门头实拍",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_020.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "学生食堂就餐大厅内景",
+      "originalTitle": "食堂内景",
+      "landmarks": [
+        "canteen"
+      ],
+      "primaryLandmark": "canteen",
+      "capturePeriod": "不晚于 2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：不晚于 2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [
+        "一食堂",
+        "二食堂",
+        "学生食堂",
+        "就餐",
+        "食堂",
+        "餐厅"
+      ],
+      "evidenceNote": "经核图确认：整齐蓝色餐桌椅与亮堂食堂大厅",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_021.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "旧图书馆书架内景（2015 实拍）",
+      "originalTitle": "旧图书馆内景 · 2015",
+      "landmarks": [
+        "library",
+        "admin"
+      ],
+      "primaryLandmark": "library",
+      "capturePeriod": "2015-04",
+      "publishDate": "2015-04-16",
+      "timeBasis": "拍摄期：2015-04 · 收录：2015-04-16",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "室内",
+      "keywords": [
+        "书架",
+        "图书馆",
+        "旧图书馆",
+        "老图书馆",
+        "行政楼"
+      ],
+      "evidenceNote": "经核图纠偏：2015 年原老图书馆藏书室实拍（修正旧元数据误标 sunken_lib）",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints"
+    },
+    "photos/landmarks/lm_022.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "老图书馆书架与阅览区（2019 实拍）",
+      "originalTitle": "图书馆书架与阅览区",
+      "landmarks": [
+        "library",
+        "admin"
+      ],
+      "primaryLandmark": "library",
+      "capturePeriod": "2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "室内",
+      "keywords": [
+        "书架",
+        "图书馆",
+        "老图书馆",
+        "阅览室"
+      ],
+      "evidenceNote": "经核图纠偏：2019 年老图书馆内景（早于 2021 下沉馆建成，修正旧元数据误标 sunken_lib）",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints"
+    },
+    "photos/landmarks/lm_024.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "下沉图书馆自习阅览区",
+      "originalTitle": "图书馆自习区",
+      "landmarks": [
+        "library"
+      ],
+      "primaryLandmark": "library",
+      "capturePeriod": "不晚于 2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：不晚于 2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "室内",
+      "keywords": [
+        "下沉图书馆",
+        "图书馆",
+        "自习区",
+        "阅览室"
+      ],
+      "evidenceNote": "经核图确认：新图书馆木质书架旁自习实景",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_031.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "音乐厅二层看台与观众席内景",
+      "originalTitle": "音乐厅内景 · 座椅与二层看台",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "不晚于 2020-04",
+      "publishDate": "2020-04-14",
+      "timeBasis": "拍摄期：不晚于 2020-04 · 收录：2020-04-14",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [
+        "大礼堂",
+        "校训",
+        "音乐厅"
+      ],
+      "evidenceNote": "经核图确认：二层看台弧形墙面印有校训「知而获智 智达高远 修身立德 德识双馨」",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_032.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "音乐厅演出",
+      "originalTitle": "音乐厅演出",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-19",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-19",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_033.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "音乐厅舞台",
+      "originalTitle": "音乐厅舞台",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-19",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-19",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_034.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "音乐厅舞台演出",
+      "originalTitle": "音乐厅舞台演出",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-19",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-19",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_035.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "2002–2003 创校初期学生宿舍铁架上下铺",
+      "originalTitle": "宿舍内景 · 2002-2003老照片",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "2002–2003",
+      "publishDate": "2002-2003（早期老照片）",
+      "timeBasis": "拍摄期：2002–2003 · 收录：2002-2003（早期老照片）",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "室内",
+      "keywords": [
+        "上下铺",
+        "公寓",
+        "学生公寓",
+        "宿舍",
+        "寝室",
+        "旧宿舍"
+      ],
+      "evidenceNote": "经核图确认：2002–2003 创校初期铁架床与木梯，来源未分男女栋归「学生公寓」",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_dorm"
+    },
+    "photos/landmarks/lm_037.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "学生公寓寝室内景（2015-04-10 实拍）",
+      "originalTitle": "宿舍内景 · 2015",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "2015-04-10",
+      "publishDate": "2015-04-16",
+      "timeBasis": "拍摄期：2015-04-10 · 收录：2015-04-16",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [
+        "公寓",
+        "学生公寓",
+        "宿舍",
+        "宿舍内景",
+        "寝室"
+      ],
+      "evidenceNote": "经核图确认：储物柜与床铺实景，水印 10/04/2015；楼栋未注明归「学生公寓」",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_dorm"
+    },
+    "photos/landmarks/lm_038.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "学生公寓阳台洗漱区（2015-04-10 实拍）",
+      "originalTitle": "宿舍洗漱区 · 2015",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "2015-04-10",
+      "publishDate": "2015-04-16",
+      "timeBasis": "拍摄期：2015-04-10 · 收录：2015-04-16",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [
+        "公寓",
+        "学生公寓",
+        "宿舍",
+        "寝室",
+        "洗漱区"
+      ],
+      "evidenceNote": "经核图确认：一排漱口杯与洗漱台，水印 10/04/2015；楼栋未注明归「学生公寓」",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_dorm"
+    },
+    "photos/landmarks/lm_039.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "篮球场与教学楼立面",
+      "originalTitle": "篮球场与教学楼立面",
+      "landmarks": [
+        "north_court"
+      ],
+      "primaryLandmark": "north_court",
+      "capturePeriod": "2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 north_court",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_040.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "300米红色塑胶跑道与绿茵足球场全貌",
+      "originalTitle": "塑胶跑道与足球场",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "不晚于 2021-10",
+      "publishDate": "2021-10-14",
+      "timeBasis": "拍摄期：不晚于 2021-10 · 收录：2021-10-14",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [
+        "塑胶跑道",
+        "操场",
+        "田径场",
+        "足球场",
+        "跑道"
+      ],
+      "evidenceNote": "经核图确认：清晰可见 1–6 道次数字、红跑道与草坪（300米田径场锁定封面）",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_042.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "塑胶跑道",
+      "originalTitle": "塑胶跑道",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-03",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：2022-03 · 收录：2022-03-24",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_043.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "足球场",
+      "originalTitle": "足球场",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-03",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：2022-03 · 收录：2022-03-24",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_044.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "足球场与长条教学楼",
+      "originalTitle": "足球场与长条教学楼",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-03",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：2022-03 · 收录：2022-03-24",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_045.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "操场活动",
+      "originalTitle": "操场活动",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_046.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "看台",
+      "originalTitle": "看台",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_047.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "篮球场活动",
+      "originalTitle": "篮球场活动",
+      "landmarks": [
+        "north_court"
+      ],
+      "primaryLandmark": "north_court",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 north_court",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_048.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "足球场",
+      "originalTitle": "足球场",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_049.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "足球场与看台",
+      "originalTitle": "足球场与看台",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_050.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "操场运动会",
+      "originalTitle": "操场运动会",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-11",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-11",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_051.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "跑道活动 · 2023",
+      "originalTitle": "跑道活动 · 2023",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2023-07",
+      "publishDate": "2023-07-03",
+      "timeBasis": "拍摄期：2023-07 · 收录：2023-07-03",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_052.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "操场运动会 · 2",
+      "originalTitle": "操场运动会 · 2",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "拍摄期待核",
+      "publishDate": "校园实景",
+      "timeBasis": "收录日：校园实景（拍摄期待核）",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_053.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "操场运动会 · 3",
+      "originalTitle": "操场运动会 · 3",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "拍摄期待核",
+      "publishDate": "校园实景",
+      "timeBasis": "收录日：校园实景（拍摄期待核）",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_055.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "文化展示墙",
+      "originalTitle": "文化展示墙",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2019-04",
+      "publishDate": "2019-04-17",
+      "timeBasis": "拍摄期：2019-04 · 收录：2019-04-17",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "细节",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_057.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校门广场「关爱若盐 适融有道」大景观石",
+      "originalTitle": "景观石 · 关爱若盐适融有道",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "不晚于 2021-10",
+      "publishDate": "2021-10-14",
+      "timeBasis": "拍摄期：不晚于 2021-10 · 收录：2021-10-14",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "细节",
+      "keywords": [
+        "关爱若盐",
+        "孔子广场",
+        "景观石",
+        "校门"
+      ],
+      "evidenceNote": "经核图确认：红字刻石「关爱若盐 适融有道」",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_058.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "梧桐林荫大道春日绿荫与横幅",
+      "originalTitle": "林荫道 · 横幅",
+      "landmarks": [
+        "hall",
+        "avenue"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "不晚于 2022-03",
+      "publishDate": "2022-03-17",
+      "timeBasis": "拍摄期：不晚于 2022-03 · 收录：2022-03-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "景致",
+      "keywords": [
+        "林荫道",
+        "梧桐大道",
+        "梧桐道",
+        "横幅"
+      ],
+      "evidenceNote": "经核图确认：梧桐树冠与红色校园横幅",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_059.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "春日花枝掩映下的三开间牌坊校门",
+      "originalTitle": "花枝与白色楼体",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "不晚于 2022-03",
+      "publishDate": "2022-03-24",
+      "timeBasis": "拍摄期：不晚于 2022-03 · 收录：2022-03-24",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "建筑外观",
+      "keywords": [
+        "校门",
+        "樱花",
+        "牌坊",
+        "牌坊校门"
+      ],
+      "evidenceNote": "经核图归类：画面主体为「成都市盐道街中学外语学校」灰石牌坊与樱花前景",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_060.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "梧桐林荫道上的校园身影",
+      "originalTitle": "林荫道",
+      "landmarks": [
+        "hall",
+        "avenue"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "不晚于 2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：不晚于 2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [
+        "林荫道",
+        "梧桐大道",
+        "梧桐道"
+      ],
+      "evidenceNote": "经核图确认：梧桐林荫大道中段人行树荫路面",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_062.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "草坪与教学楼",
+      "originalTitle": "草坪与教学楼",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-06",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-06",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_063.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "木棉与楼群",
+      "originalTitle": "木棉与楼群",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022-04",
+      "publishDate": "2022-04-21",
+      "timeBasis": "拍摄期：2022-04 · 收录：2022-04-21",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_064.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "樱花近景",
+      "originalTitle": "樱花近景",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022-05",
+      "publishDate": "2022-05-07",
+      "timeBasis": "拍摄期：2022-05 · 收录：2022-05-07",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "细节",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/landmarks/lm_065.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "孔子像近景",
+      "originalTitle": "孔子像近景",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "2022-03",
+      "publishDate": "2022-03-17",
+      "timeBasis": "拍摄期：2022-03 · 收录：2022-03-17",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "细节",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 gate",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/80/8026b5f7c65fa798e0afa159bad5c4a6.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "银杏为信 友谊为舟 | 美国俄勒冈师生成都盐外交流记",
+      "originalTitle": "银杏为信 友谊为舟 | 美国俄勒冈师生成都盐外交流记",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2025-12",
+      "publishDate": "2025-12-02",
+      "timeBasis": "拍摄期：2025-12 · 收录：2025-12-02",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/1d/1d408b0ebaa78a5126c972cf32670aca.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "师德楷模评选，请为他们点赞----盐外中学部“师德楷模”推介",
+      "originalTitle": "师德楷模评选，请为他们点赞----盐外中学部“师德楷模”推介",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "2014-09",
+      "publishDate": "2014-09-12",
+      "timeBasis": "拍摄期：2014-09 · 收录：2014-09-12",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 middle",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0f/0fa6b4c8d406d66b7abee301ea066d34.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "“黑色”初三的多彩时光——包饺子，迎元旦",
+      "originalTitle": "“黑色”初三的多彩时光——包饺子，迎元旦",
+      "landmarks": [
+        "canteen"
+      ],
+      "primaryLandmark": "canteen",
+      "capturePeriod": "2015-01",
+      "publishDate": "2015-01-04",
+      "timeBasis": "拍摄期：2015-01 · 收录：2015-01-04",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 canteen",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/9d/9dc9ff0d4c8c5feefcdb5400c5be7a71.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "初三·一班，逐梦扬帆",
+      "originalTitle": "初三·一班，逐梦扬帆",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "2015-10",
+      "publishDate": "2015-10-30",
+      "timeBasis": "拍摄期：2015-10 · 收录：2015-10-30",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 middle",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/d0/d0bc72539cc7bf3a3c8f90d91dd914ab.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "师魂亭/校园红顶凉亭与花坛（2014 实拍）",
+      "originalTitle": "【书香校园】开卷有益，书中的家园",
+      "landmarks": [
+        "hall",
+        "avenue"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2014-06",
+      "publishDate": "2014-06-18",
+      "timeBasis": "拍摄期：2014-06 · 收录：2014-06-18",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "景致",
+      "keywords": [
+        "凉亭",
+        "师魂亭",
+        "校园风光"
+      ],
+      "evidenceNote": "经核图确认：老校园红顶凉亭、圆形树池与长椅",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints"
+    },
+    "photos/dc/dc6a83afa0b95cca47db2417c26929e9.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校园弯月水池与假山绿植（2014 实拍）",
+      "originalTitle": "【书香校园】那一片净土",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "2014-06",
+      "publishDate": "2014-06-18",
+      "timeBasis": "拍摄期：2014-06 · 收录：2014-06-18",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "景致",
+      "keywords": [
+        "假山",
+        "弯月水池",
+        "校园水池"
+      ],
+      "evidenceNote": "经核图确认：校园弯月水池假山与周边红砖绿荫实景",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints"
+    },
+    "photos/ea/ea73c1aa0f786a81e476e8636ef66312.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "【书香校园】有暗香盈袖",
+      "originalTitle": "【书香校园】有暗香盈袖",
+      "landmarks": [
+        "library"
+      ],
+      "primaryLandmark": "library",
+      "capturePeriod": "2014-06",
+      "publishDate": "2014-06-18",
+      "timeBasis": "拍摄期：2014-06 · 收录：2014-06-18",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 library",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/48/48c031b9962eac23b9a3c271423fc283.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "学生公寓寝室内务整理实拍（2014）",
+      "originalTitle": "“我劳动，我快乐”——盐外附小寝室内务整理大赛",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "2014-05",
+      "publishDate": "2014-05-20",
+      "timeBasis": "拍摄期：2014-05 · 收录：2014-05-20",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "室内",
+      "keywords": [
+        "公寓",
+        "内务",
+        "学生公寓",
+        "宿舍",
+        "寝室"
+      ],
+      "evidenceNote": "经核图确认：寝室铁床整齐叠被与蚊帐实拍；归「学生公寓」",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_dorm"
+    },
+    "photos/e9/e98637eea245b3f2acff82e2d353f6ae.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "小升初盐外巡礼：学生公寓篇",
+      "originalTitle": "小升初盐外巡礼：学生公寓篇",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "2016-03",
+      "publishDate": "2016-03-15",
+      "timeBasis": "拍摄期：2016-03 · 收录：2016-03-15",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "公寓",
+        "宿舍",
+        "寝室"
+      ],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 dorm",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/01/01c3c581fd79a4f5b5cb141bd076534b.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "学生食堂午餐不锈钢餐盘就餐实景（2016）",
+      "originalTitle": "为盐外食堂、校医务室点赞",
+      "landmarks": [
+        "canteen"
+      ],
+      "primaryLandmark": "canteen",
+      "capturePeriod": "2016-03",
+      "publishDate": "2016-03-03",
+      "timeBasis": "拍摄期：2016-03 · 收录：2016-03-03",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [
+        "一食堂",
+        "二食堂",
+        "午餐",
+        "食堂",
+        "餐盘"
+      ],
+      "evidenceNote": "经核图确认：盐外食堂餐桌与五格不锈钢餐盘就餐场景",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0f/0f5ace0f8febb524d681b36f398c4621.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "盐外食堂窗口阿姨打饭实景（2016）",
+      "originalTitle": "盐外“食堂大妈”考试很忙 文/白兰 图/向绍国",
+      "landmarks": [
+        "canteen"
+      ],
+      "primaryLandmark": "canteen",
+      "capturePeriod": "2016-02",
+      "publishDate": "2016-02-03",
+      "timeBasis": "拍摄期：2016-02 · 收录：2016-02-03",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "室内",
+      "keywords": [
+        "一食堂",
+        "二食堂",
+        "打饭",
+        "食堂",
+        "食堂窗口"
+      ],
+      "evidenceNote": "经核图确认：食堂明档窗口排队打饭实景",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0a/0af6d17ef02c193c38cca38d82266919.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "盐外实验室焕新内景（2024 实拍）",
+      "originalTitle": "换新颜，盐外实验室上新啦！",
+      "landmarks": [
+        "lab"
+      ],
+      "primaryLandmark": "lab",
+      "capturePeriod": "2024-12",
+      "publishDate": "2024-12-10",
+      "timeBasis": "拍摄期：2024-12 · 收录：2024-12-10",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "室内",
+      "keywords": [
+        "实验室",
+        "实验楼",
+        "理化生"
+      ],
+      "evidenceNote": "经核图确认：盐外标准科学实验室桌椅与吊顶设备实景",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/be/be8edc5814f91acdb68d687196689521.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "传承 责任 奋进——盐外附小庆祝少先队建队66周年主题活动",
+      "originalTitle": "传承 责任 奋进——盐外附小庆祝少先队建队66周年主题活动",
+      "landmarks": [
+        "primary"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "2015-10",
+      "publishDate": "2015-10-14",
+      "timeBasis": "拍摄期：2015-10 · 收录：2015-10-14",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 primary",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/00/00db8997117579ec78a24170db93dafa.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "《盐外附小，因你们而可爱》系列报道（一）",
+      "originalTitle": "《盐外附小，因你们而可爱》系列报道（一）",
+      "landmarks": [
+        "primary"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "2014-09",
+      "publishDate": "2014-09-26",
+      "timeBasis": "拍摄期：2014-09 · 收录：2014-09-26",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 primary",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/4c/4c57d47b58a6eedb6cf20006d40d8030.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "盐外附小一年级四班家长、孩子和老师五一节露营三岔湖记",
+      "originalTitle": "盐外附小一年级四班家长、孩子和老师五一节露营三岔湖记",
+      "landmarks": [
+        "primary"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "2014-05",
+      "publishDate": "2014-05-13",
+      "timeBasis": "拍摄期：2014-05 · 收录：2014-05-13",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 primary",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0b/0bc1741a63af63d2542ec51d3c974897.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "青春的舞台——记第六届校园歌手大赛",
+      "originalTitle": "青春的舞台——记第六届校园歌手大赛",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2014-05",
+      "publishDate": "2014-05-16",
+      "timeBasis": "拍摄期：2014-05 · 收录：2014-05-16",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "室内",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/01/01c6561913fa250b64fe9d09aa132c3d.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "舞动青春-------我校首届艺术节舞蹈比赛",
+      "originalTitle": "舞动青春-------我校首届艺术节舞蹈比赛",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2015-06",
+      "publishDate": "2015-06-12",
+      "timeBasis": "拍摄期：2015-06 · 收录：2015-06-12",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/06/06329a7e3c0885f21c544643fdd0b9ed.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "热烈祝贺我校第十二届秋季运动会顺利召开",
+      "originalTitle": "热烈祝贺我校第十二届秋季运动会顺利召开",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2014-10",
+      "publishDate": "2014-10-29",
+      "timeBasis": "拍摄期：2014-10 · 收录：2014-10-29",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/21/21dab0876216b779c39e5178d9b2bf71.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "成都市盐道街外语学校第十二届秋季田径运动会隆重召开",
+      "originalTitle": "成都市盐道街外语学校第十二届秋季田径运动会隆重召开",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2014-10",
+      "publishDate": "2014-10-29",
+      "timeBasis": "拍摄期：2014-10 · 收录：2014-10-29",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/60/608848605d9d28f10edde14b64b41795.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "热闹欢腾运动会，盐外学子显雄威",
+      "originalTitle": "热闹欢腾运动会，盐外学子显雄威",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2014-10",
+      "publishDate": "2014-10-31",
+      "timeBasis": "拍摄期：2014-10 · 收录：2014-10-31",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/15/15dbf0fa65e93ac8019c41660ce34fd7.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "运动会入场式～走过爸爸妈妈的青春",
+      "originalTitle": "运动会入场式～走过爸爸妈妈的青春",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2015-11",
+      "publishDate": "2015-11-06",
+      "timeBasis": "拍摄期：2015-11 · 收录：2015-11-06",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/b1/b1c67f8d330eaf10fb93c83cbca01fe2.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "下沉图书馆木格栅外景与下沉阶梯广场",
+      "originalTitle": "廿载风雨路，悠悠盐外情｜成都盐外二十年校庆征集",
+      "landmarks": [
+        "library"
+      ],
+      "primaryLandmark": "library",
+      "capturePeriod": "2021年建成后（不晚于 2022-03）",
+      "publishDate": "2022-03-09",
+      "timeBasis": "拍摄期：2021年建成后（不晚于 2022-03） · 收录：2022-03-09",
+      "isRepost": false,
+      "era": "new",
+      "shotType": "建筑外观",
+      "keywords": [
+        "下沉图书馆",
+        "图书馆",
+        "新图书馆",
+        "木格栅"
+      ],
+      "evidenceNote": "经核图确认：下沉图书馆木格栅立面、二层长窗与外挑檐口实景",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/b9/b9084f12a4f13820a4f9b97281044efd.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "梧桐林荫大道浓荫全景（二十年校庆）",
+      "originalTitle": "廿载风雨路，悠悠盐外情｜成都盐外二十年校庆征集",
+      "landmarks": [
+        "hall",
+        "avenue"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "不晚于 2022-03",
+      "publishDate": "2022-03-09",
+      "timeBasis": "拍摄期：不晚于 2022-03 · 收录：2022-03-09",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "景致",
+      "keywords": [
+        "林荫道",
+        "校园大道",
+        "梧桐大道",
+        "梧桐道"
+      ],
+      "evidenceNote": "经核图确认：两排高大梧桐夹道成荫的经典主干道视角",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0c/0cd2163dbe23a375dcb8c3cfeffdafd5.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "立德树人，奋勇担当 | 成都盐道街外语学校庆祝第三十六个教师节",
+      "originalTitle": "立德树人，奋勇担当 | 成都盐道街外语学校庆祝第三十六个教师节",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2020年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2020-09-11",
+      "timeBasis": "拍摄期：2020年前（回顾转载，精确拍摄年份待核） · 收录/发布：2020-09-11",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/04/0425f98a54911937eac04402ee37512c.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校园激情飞扬，学子扬帆远航---2017届毕业典礼",
+      "originalTitle": "校园激情飞扬，学子扬帆远航---2017届毕业典礼",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "2017-06",
+      "publishDate": "2017-06-20",
+      "timeBasis": "拍摄期：2017-06 · 收录：2017-06-20",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 middle",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0e/0ef13e2082c21da3522672be0b39433d.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "千人炫舞——盐外附小又一道独特的风景线",
+      "originalTitle": "千人炫舞——盐外附小又一道独特的风景线",
+      "landmarks": [
+        "primary"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "2015-05",
+      "publishDate": "2015-05-22",
+      "timeBasis": "拍摄期：2015-05 · 收录：2015-05-22",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 primary",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/e6/e6a54df722785657ee44820e6d302777.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "举起你，送你去看更美的风景---我校青年教工拓展训练（更新）",
+      "originalTitle": "举起你，送你去看更美的风景---我校青年教工拓展训练（更新）",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2017-05",
+      "publishDate": "2017-05-08",
+      "timeBasis": "拍摄期：2017-05 · 收录：2017-05-08",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0d/0d5662a69eda473c820398a6978eddb6.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "2014四川省校园足球夏令营开营啦！",
+      "originalTitle": "2014四川省校园足球夏令营开营啦！",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "2014-07",
+      "publishDate": "2014-07-17",
+      "timeBasis": "拍摄期：2014-07 · 收录：2014-07-17",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 playground",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/49/4967a07dc98336d76056aa1a161c5e02.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "【云帆涛声】校园里的美容师",
+      "originalTitle": "【云帆涛声】校园里的美容师",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2014-05",
+      "publishDate": "2014-05-28",
+      "timeBasis": "拍摄期：2014-05 · 收录：2014-05-28",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/09/0992c5d936ebde16b0e09c3c4f9cda69.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "运动会初三健儿显雄姿，半期考毕业年级战难关",
+      "originalTitle": "运动会初三健儿显雄姿，半期考毕业年级战难关",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "2019-11",
+      "publishDate": "2019-11-05",
+      "timeBasis": "拍摄期：2019-11 · 收录：2019-11-05",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 middle",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/ea/ead00b13c5e5a276c902415463f5852b.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "运动会初三健儿显雄姿，半期考毕业年级战难关",
+      "originalTitle": "运动会初三健儿显雄姿，半期考毕业年级战难关",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "2019-11",
+      "publishDate": "2019-11-05",
+      "timeBasis": "拍摄期：2019-11 · 收录：2019-11-05",
+      "isRepost": false,
+      "era": "old",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 middle",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/03/035ceed473aab026e83cd9536c6a8807.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "【盐 · 延 】五育并举，“足”梦未来——2024“空港·盐蕴杯”盐外附小第五届校园足球联赛",
+      "originalTitle": "【盐 · 延 】五育并举，“足”梦未来——2024“空港·盐蕴杯”盐外附小第五届校园足球联赛",
+      "landmarks": [
+        "primary"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "2024-12",
+      "publishDate": "2024-12-25",
+      "timeBasis": "拍摄期：2024-12 · 收录：2024-12-25",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 primary",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0a/0aa808fe39d479f4121812621077c4b9.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "【盐 · 延 】五育并举，“足”梦未来——2024“空港·盐蕴杯”盐外附小第五届校园足球联赛",
+      "originalTitle": "【盐 · 延 】五育并举，“足”梦未来——2024“空港·盐蕴杯”盐外附小第五届校园足球联赛",
+      "landmarks": [
+        "primary"
+      ],
+      "primaryLandmark": "primary",
+      "capturePeriod": "2024-12",
+      "publishDate": "2024-12-25",
+      "timeBasis": "拍摄期：2024-12 · 收录：2024-12-25",
+      "isRepost": false,
+      "era": "both",
+      "shotType": "活动现场",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 primary",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/15/150e6443a1f0092e7718e32041ef0d7f.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "立德树人，奋勇担当 | 成都盐道街外语学校庆祝第三十六个教师节",
+      "originalTitle": "立德树人，奋勇担当 | 成都盐道街外语学校庆祝第三十六个教师节",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2020年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2020-09-11",
+      "timeBasis": "拍摄期：2020年前（回顾转载，精确拍摄年份待核） · 收录/发布：2020-09-11",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/08/089a9dc7cd9241c748d5b7cbfc328de1.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 致谢盐外，致谢我的黄金时代",
+      "originalTitle": "校庆特辑 | 致谢盐外，致谢我的黄金时代",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-10",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-10",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0a/0a89b1195ed48d4f08106f41b99051dd.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 遥远的高三",
+      "originalTitle": "校庆特辑 | 遥远的高三",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-18",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-18",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 middle",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/0d/0d46ee1362115764a7b766964b715341.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "旧学生宿舍木质上下铺与光影（校庆珍藏）",
+      "originalTitle": "校庆特辑 | 声音里的盐外",
+      "landmarks": [
+        "dorm"
+      ],
+      "primaryLandmark": "dorm",
+      "capturePeriod": "早期寄宿时期（2022年前，精确年份待核）",
+      "publishDate": "2022-05-31",
+      "timeBasis": "拍摄期：早期寄宿时期（2022年前，精确年份待核） · 收录/发布：2022-05-31",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "室内",
+      "keywords": [
+        "上下铺",
+        "学生公寓",
+        "宿舍",
+        "寝室",
+        "旧宿舍"
+      ],
+      "evidenceNote": "经核图确认：木质上下铺与书桌实拍；楼栋未注明归「学生公寓」",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_dorm"
+    },
+    "photos/11/1193bd398cae90d3cb473ef5050761f6.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 我知道，那些夏天就像青春一样回不来",
+      "originalTitle": "校庆特辑 | 我知道，那些夏天就像青春一样回不来",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-04-08",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-04-08",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/14/1477545ce591cd303f53b90df5ddcd36.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 关于盐外的青葱碎片",
+      "originalTitle": "校庆特辑 | 关于盐外的青葱碎片",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-05",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-05",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/18/18e5a8f3f2560b64c0f06068e3af3932.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 见字如晤，展信舒颜",
+      "originalTitle": "校庆特辑 | 见字如晤，展信舒颜",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-06",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-06",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/1a/1ade867075758d64617d15db33229a78.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 声音里的盐外",
+      "originalTitle": "校庆特辑 | 声音里的盐外",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-31",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-31",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/1d/1d49fc95c3702cf96bd381f875261140.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "国际部深灰坡顶教学楼外景",
+      "originalTitle": "校庆特辑 | 谢丹琦：回望与坚守",
+      "landmarks": [
+        "intl"
+      ],
+      "primaryLandmark": "intl",
+      "capturePeriod": "校庆回顾珍藏（2022年前，精确年份待核）",
+      "publishDate": "2022-06-05",
+      "timeBasis": "拍摄期：校庆回顾珍藏（2022年前，精确年份待核） · 收录/发布：2022-06-05",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "国际部",
+        "教学楼",
+        "深灰坡顶"
+      ],
+      "evidenceNote": "经核图确认：标志性灰砖墙与深灰坡顶双楼（国际部外观清晰实拍）",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/23/23bfda2da20a7f36fd9a536bb307f252.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆来稿选登 | 远光中，你走来一身晴朗",
+      "originalTitle": "校庆来稿选登 | 远光中，你走来一身晴朗",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-03-17",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-03-17",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/2a/2ad84cac919edceaf65c32316a5b10cc.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "教学楼外墙盐外校训竖牌实拍",
+      "originalTitle": "校庆特辑 | 谢丹琦：回望与坚守",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "校庆回顾珍藏（2022年前，精确年份待核）",
+      "publishDate": "2022-06-05",
+      "timeBasis": "拍摄期：校庆回顾珍藏（2022年前，精确年份待核） · 收录/发布：2022-06-05",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [
+        "中学部",
+        "教学楼",
+        "校训",
+        "知而获智"
+      ],
+      "evidenceNote": "经核图确认：白墙挂牌「知而获智 智达高远 修身立德 德识双馨」",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/34/3431d2a1ff260799b43b4f5bec9387c3.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 关于盐外的青葱碎片",
+      "originalTitle": "校庆特辑 | 关于盐外的青葱碎片",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-05",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-05",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/43/4360b5006aff89ba7e07ff96c7fa03db.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "老操场蓝色记分塔与红色跑道（校庆珍藏）",
+      "originalTitle": "校庆特辑 | 关于盐外的那些传奇",
+      "landmarks": [
+        "playground"
+      ],
+      "primaryLandmark": "playground",
+      "capturePeriod": "早期操场时期（2022年前，精确年份待核）",
+      "publishDate": "2022-06-26",
+      "timeBasis": "拍摄期：早期操场时期（2022年前，精确年份待核） · 收录/发布：2022-06-26",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "全景",
+      "keywords": [
+        "操场",
+        "田径场",
+        "记分塔",
+        "跑道"
+      ],
+      "evidenceNote": "经核图确认：操场边标志性蓝色高塔与红跑道",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints"
+    },
+    "photos/47/4753d2401352b1ca8a07ac95bd81b334.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "老教室课堂举手实拍（校庆珍藏）",
+      "originalTitle": "校庆特辑 | 仿佛才是昨天······",
+      "landmarks": [
+        "middle"
+      ],
+      "primaryLandmark": "middle",
+      "capturePeriod": "早期课堂时期（2022年前，精确年份待核）",
+      "publishDate": "2022-03-31",
+      "timeBasis": "拍摄期：早期课堂时期（2022年前，精确年份待核） · 收录/发布：2022-03-31",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "室内",
+      "keywords": [
+        "中学部",
+        "教室",
+        "课堂",
+        "黑板"
+      ],
+      "evidenceNote": "经核图确认：绿黑板、红底白字「做一个有教养的人」标语与课堂举手学生",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_prints"
+    },
+    "photos/52/525b568b27acf11add883896891e92da.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 关于盐外的那些传奇",
+      "originalTitle": "校庆特辑 | 关于盐外的那些传奇",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-06-26",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-06-26",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/73/73c250441a03c67d06a5f02fe115ced4.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "早期校名标识墙「成都市盐道街外语学校」（校庆珍藏）",
+      "originalTitle": "校庆特辑 | 永远的邂逅",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "早期老校门时期（2018年前，2022校庆来稿）",
+      "publishDate": "2022-04-21",
+      "timeBasis": "拍摄期：早期老校门时期（2018年前，2022校庆来稿） · 收录/发布：2022-04-21",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "校名标识墙",
+        "校门",
+        "红瓦老校门",
+        "老校门"
+      ],
+      "evidenceNote": "经核图确认：红瓦老校门内侧旧校名标识墙与黄花坛；2022-04-21 校庆来稿转载",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_gate"
+    },
+    "photos/77/771f3c0ddd376a8ee6e4ddeafd14480c.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 因为盐外，所以我并非孤勇",
+      "originalTitle": "校庆特辑 | 因为盐外，所以我并非孤勇",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-22",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-22",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/7d/7db101e5241781611bbaa8b39dc6b31a.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校庆特辑 | 因为盐外，所以我并非孤勇",
+      "originalTitle": "校庆特辑 | 因为盐外，所以我并非孤勇",
+      "landmarks": [
+        "hall"
+      ],
+      "primaryLandmark": "hall",
+      "capturePeriod": "2022年前（回顾转载，精确拍摄年份待核）",
+      "publishDate": "2022-05-22",
+      "timeBasis": "拍摄期：2022年前（回顾转载，精确拍摄年份待核） · 收录/发布：2022-05-22",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "建筑外观",
+      "keywords": [],
+      "evidenceNote": "v91 首批 120 张视觉核图确认 · 归属地标 hall",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/82/82429ec4a6405c172e30381a22a2035f.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "校园篮球场与篮架全貌（校庆珍藏）",
+      "originalTitle": "校庆特辑 | 永远的邂逅",
+      "landmarks": [
+        "north_court"
+      ],
+      "primaryLandmark": "north_court",
+      "capturePeriod": "2022年前（精确年份待核）",
+      "publishDate": "2022-04-21",
+      "timeBasis": "拍摄期：2022年前（精确年份待核） · 收录/发布：2022-04-21",
+      "isRepost": true,
+      "era": "both",
+      "shotType": "全景",
+      "keywords": [
+        "北篮球场",
+        "南篮球场",
+        "篮架",
+        "篮球场"
+      ],
+      "evidenceNote": "经核图确认：室外篮球场、绿树围合与透明篮板篮架",
+      "reviewedAt": "2027-01-02"
+    },
+    "photos/bc/bc879d32570e05325a0ed5f501b68fef.webp": {
+      "curated": true,
+      "relation": "visual_verified",
+      "displayTitle": "早期红瓦老校门与旧门楼外景（校友校庆珍藏）",
+      "originalTitle": "校庆来稿选登 | 远光中，你走来一身晴朗",
+      "landmarks": [
+        "gate"
+      ],
+      "primaryLandmark": "gate",
+      "capturePeriod": "红瓦老校门时期（2018年前，2022校庆来稿）",
+      "publishDate": "2022-03-17",
+      "timeBasis": "拍摄期：红瓦老校门时期（2018年前，2022校庆来稿） · 收录/发布：2022-03-17",
+      "isRepost": true,
+      "era": "old",
+      "shotType": "建筑外观",
+      "keywords": [
+        "校门",
+        "红瓦老校门",
+        "红瓦门房",
+        "老校门"
+      ],
+      "evidenceNote": "经核图确认：早期「成都市盐道街外语学校」红瓦老门楼与校门口外景；2022 校庆投稿转载",
+      "reviewedAt": "2027-01-02",
+      "vanishedTopic": "old_gate"
+    }
+  }
+}

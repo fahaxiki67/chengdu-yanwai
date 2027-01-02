@@ -8,7 +8,7 @@ import {
   suggestRangeForStage,
   buildPersonalYearbookData,
   buildSchoolbookShareParams,
-} from './yearbook-matcher.js?v=88';
+} from './yearbook-matcher.js?v=91';
 import {
   CARD_TEMPLATES,
   CARD_SIZES,
@@ -408,8 +408,9 @@ export function createPersonalYearbookController(deps) {
               </div>
               ${ch.missing ? `
                 <div class="sb-missing-card">
-                  <p class="sb-missing-lead">这一年的照片，我们还在寻找。</p>
-                  <p>如果你的电脑、旧手机或者 QQ 空间里，还留着那时候的盐外，欢迎把这段记忆补充进来。</p>
+                  <span class="sb-early-badge">${ch.startYear <= 2013 ? '2002–2013 早期记忆定向补图' : '本学年照片寻图中'}</span>
+                  <p class="sb-missing-lead">${ch.startYear <= 2013 ? `${ch.label}的校园影像目前站内暂为空白，我们正在向当年亲历的校友征集。` : '这一年的照片，我们还在寻找。'}</p>
+                  <p>${ch.startYear <= 2013 ? '无论是红瓦老校门、露天老泳池、彩钢板房小卖部、旧校刊、老饭卡，还是当年相册里随手拍的操场与教学楼，都可以交给站长离线审核后补进这一页（绝不直发未审图）。' : '如果你的电脑、旧手机或者 QQ 空间里，还留着那时候的盐外，欢迎把这段记忆补充进来（经站长审核后入库，不直发未审图）。'}</p>
                   ${ch.historyNotes.length ? `<div class="sb-missing-hist">${ch.historyNotes.map((h) => `<p>校史记事（${esc(h.period)}）：${esc(h.text)}</p>`).join('')}</div>` : ''}
                   ${ch.earlyRefs.length ? `
                     <div class="sb-ref-grid compact">
@@ -423,7 +424,8 @@ export function createPersonalYearbookController(deps) {
                     </div>
                   ` : ''}
                   <div class="sb-missing-acts">
-                    <button type="button" class="btn-soft js-sb-contrib-year" data-year="${ch.startYear}">📷 补充这一年的老照片</button>
+                    <button type="button" class="btn-soft js-sb-contrib-year" data-year="${ch.startYear}">补充 ${ch.startYear} 年老照片</button>
+                    <a class="btn-soft" href="https://docs.qq.com/form/page/DWGZvbkxGVHBmUFpp" target="_blank" rel="noopener">直连腾讯文档收集表 →</a>
                   </div>
                 </div>
               ` : `
@@ -591,6 +593,12 @@ export function createPersonalYearbookController(deps) {
               <div class="sb-cover-acts">
                 <button type="button" class="sb-act-btn is-accent" data-sb-jump="sb-ch1">翻开第一页 ↓</button>
                 <button type="button" class="sb-act-btn is-warm js-sb-open-card">🪪 生成我的纪念卡</button>
+                <button type="button" class="sb-act-btn js-sb-copy-cohort">复制同届专属分享</button>
+              </div>
+              <div class="sb-cohort-share-strip" aria-label="同届专属分享页信息">
+                <span class="sb-cohort-tag">同届专属直链 · ${esc(span.gradYear)}届（${esc(span.stageLabel)}）</span>
+                <small>链接仅包含公开学段与起止年月，不含个人收藏与班级暗房信息；发给同届老同学秒开同一本回忆册。</small>
+                <span id="sbCohortCopyStatus" class="sb-cohort-status" aria-live="polite"></span>
               </div>
             </div>
           </section>
@@ -840,6 +848,26 @@ export function createPersonalYearbookController(deps) {
         } catch {
           if (st) st.textContent = '请长按或全选下方链接复制分享：';
           if (inp) { inp.focus(); inp.select(); }
+        }
+      });
+    });
+
+    // 同届专属分享文案+纯净链接复制
+    root.querySelectorAll('.js-sb-copy-cohort').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msg = `我们是成都盐外 ${data.span.rangeText}（${data.span.stageLabel}）同届校友，点开翻看那几年的盐外回忆册：${shareUrl}`;
+        const statusEl = $('#sbCohortCopyStatus');
+        const bar = $('#sbShareBar');
+        const inp = $('#sbShareUrlInput');
+        if (bar) bar.hidden = false;
+        try {
+          await navigator.clipboard.writeText(msg);
+          if (statusEl) statusEl.textContent = '✓ 已复制同届专属邀请与链接';
+          btn.textContent = '✓ 已复制同届分享';
+          setTimeout(() => { btn.textContent = '复制同届专属分享'; }, 2200);
+        } catch {
+          if (statusEl) statusEl.textContent = '请在下方复制同届专属链接';
+          if (inp) { inp.value = shareUrl; inp.hidden = false; inp.focus(); inp.select(); }
         }
       });
     });

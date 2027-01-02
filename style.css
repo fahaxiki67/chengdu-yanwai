@@ -9111,3 +9111,425 @@ body.reduce-motion *::after {
     min-height: 220px !important;
   }
 }
+
+
+/* ============================================================================
+   v91：三层命中分层展示、时间依据/命中原因标签、活动相似照折叠、
+        「消失的盐外」专题、2002–2013 定向补图卡与同届专属分享条
+   ============================================================================ */
+.gallery-tier-summary[hidden],
+.gallery-missing-notice[hidden],
+.gallery-tier-sections[hidden] {
+  display: none !important;
+}
+.gallery-tier-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tier-sum-lbl {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tier-sum-chip {
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.tier-sum-chip.is-verified { border-color: rgba(20, 76, 66, 0.36); color: var(--brand); background: rgba(20, 76, 66, 0.08); }
+.tier-sum-chip.is-eventMatched { border-color: rgba(168, 70, 44, 0.3); color: #8c3a23; background: rgba(168, 70, 44, 0.07); }
+.tier-sum-chip.is-nearby { border-color: var(--line); color: var(--muted); }
+body[data-theme="dark"] .tier-sum-chip.is-verified { color: #8cd4c3; background: rgba(140, 212, 195, 0.12); border-color: rgba(140, 212, 195, 0.35); }
+body[data-theme="dark"] .tier-sum-chip.is-eventMatched { color: #f0b098; background: rgba(240, 176, 152, 0.12); border-color: rgba(240, 176, 152, 0.35); }
+
+.gallery-missing-notice {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(168, 70, 44, 0.42);
+  background: rgba(168, 70, 44, 0.06);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.gallery-tier-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+}
+.gallery-tier-divider strong { font-size: 13px; color: var(--ink); }
+.gallery-tier-divider small { font-size: 12px; color: var(--muted); }
+.tier-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.tier-pill.is-verified { background: #144C42; color: #F7F5ED; }
+.tier-pill.is-eventMatched { background: #A8462C; color: #F7F5ED; }
+.tier-pill.is-nearby { background: #5a6b65; color: #F7F5ED; }
+
+.photo-tier-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 2;
+}
+.photo-tier-badge.is-verified { background: rgba(20, 76, 66, 0.88); color: #F7F5ED; }
+.photo-tier-badge.is-eventMatched { background: rgba(168, 70, 44, 0.86); color: #F7F5ED; }
+.photo-tier-badge.is-nearby { background: rgba(54, 72, 66, 0.84); color: #F7F5ED; }
+
+.photo-time-tag { font-weight: 500; }
+.photo-time-tag.is-capture { color: var(--brand); }
+.photo-time-tag.is-repost { color: #A8462C; }
+body[data-theme="dark"] .photo-time-tag.is-capture { color: #8cd4c3; }
+body[data-theme="dark"] .photo-time-tag.is-repost { color: #f2a88f; }
+
+.photo-hit-reason {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 同活动连续相似照片折叠/展开卡 */
+.similar-cluster-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(155deg, var(--paper-2), var(--paper));
+  border: 1.5px dashed rgba(20, 76, 66, 0.36);
+  border-radius: 12px;
+  padding: 0;
+  cursor: pointer;
+  min-height: 186px;
+  text-align: left;
+  width: 100%;
+  transition: transform .16s ease, border-color .16s ease;
+}
+.similar-cluster-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+}
+.similar-cluster-card.is-expanded {
+  min-height: 120px;
+  border-style: solid !important;
+  background: rgba(20, 76, 66, 0.05);
+}
+.cluster-inner {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.cluster-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(20, 76, 66, 0.12);
+  color: var(--brand);
+}
+body[data-theme="dark"] .cluster-badge { color: #8cd4c3; background: rgba(140, 212, 195, 0.15); }
+.cluster-inner strong {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cluster-inner small { font-size: 11.5px; color: var(--muted); }
+.cluster-action {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #A8462C;
+}
+body[data-theme="dark"] .cluster-action { color: #f2a88f; }
+
+/* 「消失的盐外」专题入口横幅与完整专题页 */
+.vanished-entry-banner {
+  margin: 14px 0 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(168, 70, 44, 0.28);
+  background: linear-gradient(135deg, rgba(168, 70, 44, 0.07), rgba(20, 76, 66, 0.06));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vanished-entry-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 760px;
+}
+.vanished-entry-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #A8462C;
+  color: #F7F5ED;
+}
+.vanished-entry-copy strong { font-size: 16px; color: var(--ink); }
+.vanished-entry-copy span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+.vanished-root {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+.van-hero {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+.van-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.van-hero-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.van-hero-kicker {
+  display: inline-block;
+  font-size: 12px;
+  color: #A8462C;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+body[data-theme="dark"] .van-hero-kicker { color: #f2a88f; }
+.van-hero-body h2 { margin: 0 0 8px; font-size: 26px; color: var(--ink); }
+.van-hero-body p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.van-topic-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.van-topic-chip {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.van-topic-chip.active,
+.van-topic-chip:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+body[data-theme="dark"] .van-topic-chip.active { color: #8cd4c3; border-color: #8cd4c3; }
+
+.van-topic-list { display: flex; flex-direction: column; gap: 18px; }
+.van-topic-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+}
+.van-topic-card.is-highlighted {
+  border-color: #A8462C;
+  box-shadow: 0 0 0 2px rgba(168, 70, 44, 0.16);
+}
+.van-topic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.van-topic-title-wrap { display: flex; align-items: flex-start; gap: 12px; }
+.van-topic-index {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #F7F5ED;
+  font-weight: 700;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.van-topic-title-wrap h3 { margin: 0 0 4px; font-size: 18px; color: var(--ink); }
+.van-topic-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.van-period-tag { font-size: 12px; color: var(--muted); }
+.van-status-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(168, 70, 44, 0.1);
+  color: #A8462C;
+  font-weight: 600;
+}
+body[data-theme="dark"] .van-status-tag { color: #f2a88f; background: rgba(242, 168, 143, 0.14); }
+.van-topic-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.van-topic-desc { margin: 0 0 14px; font-size: 14px; line-height: 1.65; color: var(--ink); }
+
+.van-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.van-photo-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  cursor: pointer;
+}
+.van-photo-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #e9e4d7;
+  overflow: hidden;
+}
+.van-photo-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.van-tier-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  background: rgba(20, 76, 66, 0.88);
+  color: #F7F5ED;
+}
+.van-photo-body {
+  padding: 10px 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.van-photo-body strong { font-size: 13.5px; line-height: 1.4; color: var(--ink); }
+.van-orig-title { font-size: 11px; color: var(--muted); }
+.van-time-note { font-size: 12px; font-weight: 600; color: var(--brand); }
+.van-time-note.is-repost { color: #A8462C; }
+body[data-theme="dark"] .van-time-note { color: #8cd4c3; }
+body[data-theme="dark"] .van-time-note.is-repost { color: #f2a88f; }
+.van-time-sub { font-size: 11px; color: var(--muted); }
+
+.van-missing-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(168, 70, 44, 0.38);
+  background: rgba(168, 70, 44, 0.05);
+}
+.van-missing-box p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+.van-missing-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* 2002–2013 早期记忆定向补图卡（时光轴 + 专题） */
+.early-appeal-card {
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(20, 76, 66, 0.25);
+  background: linear-gradient(145deg, rgba(20, 76, 66, 0.06), rgba(168, 70, 44, 0.05));
+}
+.early-appeal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 8px;
+}
+.early-appeal-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #F7F5ED;
+}
+.early-appeal-head strong,
+.early-appeal-head h3 { margin: 0; font-size: 15.5px; color: var(--ink); }
+.early-appeal-card p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+.early-appeal-policy { font-size: 12px !important; color: var(--muted) !important; }
+.early-appeal-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* 同届专属分享条与回忆册早期补图徽标 */
+.sb-early-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(168, 70, 44, 0.14);
+  color: #A8462C;
+}
+body[data-theme="dark"] .sb-early-badge { color: #f2a88f; background: rgba(242, 168, 143, 0.18); }
+
+.sb-cohort-share-strip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(20, 76, 66, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sb-cohort-tag { font-size: 12.5px; font-weight: 600; color: var(--brand); }
+body[data-theme="dark"] .sb-cohort-tag { color: #8cd4c3; }
+.sb-cohort-share-strip small { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.sb-cohort-status { font-size: 12px; font-weight: 600; color: #A8462C; }
+
+@media (max-width: 640px) {
+  .photos-subnav { gap: 6px; }
+  .photos-sub-btn { font-size: 12.5px; padding: 7px 10px; white-space: nowrap; }
+  .van-hero { padding: 14px; }
+  .van-hero-body h2 { font-size: 22px; }
+  .van-topic-card { padding: 14px; }
+  .van-photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
