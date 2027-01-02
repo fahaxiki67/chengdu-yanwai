@@ -5798,7 +5798,7 @@ const buildingDoors = [];
   pushStrip(25.5, -56.0, 39.5, -56.0, 6, 0.4, true);
   pushStrip(34.0, -82.0, 34.0, -60.0, 8, 0.5, false);
 
-  const gShrubMat = MAT(0x5A8E50, { ...vineTexOpts, vertexColors: true, roughness: 0.86 });
+  const gShrubMat = MAT(0x5A8E50, { ...vineTexOpts, roughness: 0.86 });
   const gFlowerMat = MAT(0xF4B6C2, { roughness: 0.78 });
   const shrubSolidGeo = new THREE.IcosahedronGeometry(0.92, 1);
   const shrubIM = new THREE.InstancedMesh(shrubSolidGeo, gShrubMat, Math.max(1, shrubSpots.length));
