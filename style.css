@@ -9533,3 +9533,228 @@ body[data-theme="dark"] .sb-cohort-tag { color: #8cd4c3; }
   .van-topic-card { padding: 14px; }
   .van-photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+/* ===== v92：「重返盐外的一天」尾幕、20 秒放学示范片段与纯静态校园记忆地图 ===== */
+.mroute-demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(20, 76, 66, 0.06);
+}
+.mroute-demo-banner strong { display: block; font-size: 13.5px; color: var(--brand); margin-bottom: 2px; }
+.mroute-demo-banner span { display: block; font-size: 12px; color: var(--muted); line-height: 1.45; }
+body[data-theme="dark"] .mroute-demo-banner { background: rgba(124, 200, 178, 0.10); }
+body[data-theme="dark"] .mroute-demo-banner strong { color: #8cd4c3; }
+.mroute-card.is-flagship {
+  border-color: var(--brand);
+  box-shadow: 0 2px 10px rgba(20, 76, 66, 0.12);
+}
+
+.mroute-epilogue {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(12, 20, 26, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+.mroute-epilogue.show { opacity: 1; }
+.mroute-epilogue[hidden] { display: none !important; }
+.mroute-epilogue-card {
+  max-width: 520px;
+  width: 100%;
+  padding: 26px 24px 22px;
+  border-radius: 14px;
+  background: rgba(247, 245, 237, 0.96);
+  color: #213E36;
+  text-align: center;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+}
+body[data-theme="dark"] .mroute-epilogue-card {
+  background: rgba(17, 34, 30, 0.96);
+  color: #EFECE3;
+  border: 1px solid rgba(154, 212, 194, 0.24);
+}
+.mroute-epilogue-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: #A8462C;
+  margin-bottom: 12px;
+}
+body[data-theme="dark"] .mroute-epilogue-tag { color: #f0a78e; }
+.mroute-epilogue-text {
+  margin: 0 0 18px;
+  font-family: "LXGW WenKai", "Songti SC", Georgia, serif;
+  font-size: 19px;
+  line-height: 1.75;
+}
+.mroute-epilogue-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dismissal-demo-deck {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 34;
+  width: min(640px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dismissal-demo-deck[hidden] { display: none !important; }
+.ddemo-caption {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(247, 245, 237, 0.93);
+  border: 1px solid rgba(20, 76, 66, 0.18);
+  color: #213E36;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+body[data-theme="dark"] .ddemo-caption {
+  background: rgba(17, 34, 30, 0.92);
+  color: #EFECE3;
+  border-color: rgba(154, 212, 194, 0.24);
+}
+.ddemo-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #144C42;
+  color: #F7F5ED;
+  margin-right: 8px;
+}
+.ddemo-clock { font-size: 12px; font-weight: 600; color: #A8462C; }
+body[data-theme="dark"] .ddemo-clock { color: #f0a78e; }
+.ddemo-desc { margin: 5px 0 0; font-size: 12.5px; line-height: 1.5; }
+.ddemo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(247, 245, 237, 0.95);
+  border: 1px solid rgba(20, 76, 66, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+body[data-theme="dark"] .ddemo-bar {
+  background: rgba(17, 34, 30, 0.94);
+  border-color: rgba(154, 212, 194, 0.25);
+}
+.ddemo-segs { display: flex; flex-wrap: wrap; gap: 4px; }
+.ddemo-seg-btn, .ddemo-ctrls button {
+  border: 1px solid rgba(20, 76, 66, 0.22);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ddemo-seg-btn.active {
+  background: #144C42;
+  border-color: #144C42;
+  color: #F7F5ED;
+}
+.ddemo-ctrls { display: flex; gap: 4px; flex-shrink: 0; }
+
+/* 小地图记忆图例与校园记忆地图面板 */
+.lg-dot.lg-mem { background: #D9822B; }
+.mm-board-section {
+  margin: 16px 0 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(247, 245, 237, 0.72);
+}
+body[data-theme="dark"] .mm-board-section { background: rgba(22, 42, 37, 0.65); }
+.mm-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mm-board-head h4 { margin: 0; font-size: 15px; color: var(--ink); }
+.mm-board-head span { font-size: 12px; color: var(--muted); }
+.mm-board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.mm-pin-card {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper, #F7F5ED);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.mm-pin-card:hover { border-color: var(--brand); transform: translateY(-1px); }
+.mm-pin-card.has-story { border-color: #D9822B; }
+.mm-pin-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+.mm-pin-top strong { font-size: 13px; }
+.mm-pin-count {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(168, 70, 44, 0.12);
+  color: #A8462C;
+  white-space: nowrap;
+}
+.mm-pin-card.has-story .mm-pin-count { background: #D9822B; color: #FFFDF8; }
+.mm-pin-card p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+.memory-map-dialog { max-width: 540px; width: min(540px, 94vw); }
+.mm-spot-intro { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.mm-story-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; max-height: 46vh; overflow-y: auto; }
+.mm-story-item {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(20, 76, 66, 0.04);
+}
+.mm-story-meta { font-size: 12px; font-weight: 600; color: var(--brand); margin-bottom: 4px; }
+body[data-theme="dark"] .mm-story-meta { color: #8cd4c3; }
+.mm-story-item h4 { margin: 0 0 4px; font-size: 14px; color: var(--ink); }
+.mm-story-item p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+.mm-spot-empty {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  margin-bottom: 14px;
+}
+.mm-spot-empty-badge { font-size: 12px; font-weight: 600; color: #A8462C; margin-bottom: 6px; }
+.mm-spot-empty p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.mm-spot-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 640px) {
+  .mroute-demo-banner { flex-direction: column; align-items: flex-start; }
+  .ddemo-bar { border-radius: 12px; flex-direction: column; align-items: stretch; }
+  .ddemo-segs { justify-content: space-between; }
+  .ddemo-ctrls { justify-content: flex-end; }
+  .mroute-epilogue-text { font-size: 16.5px; }
+}

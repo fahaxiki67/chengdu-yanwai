@@ -209,7 +209,7 @@ let alumniStoriesLoaded = false;
 function ensureAlumniStories() {
   if (alumniStoriesLoaded) return;
   alumniStoriesLoaded = true;
-  import('./js/alumni-stories.js?v=83').then(({ renderAlumniStoriesSection }) => {
+  import('./js/alumni-stories.js?v=92').then(({ renderAlumniStoriesSection }) => {
     renderAlumniStoriesSection({ openSiteContribute });
   }).catch(() => { alumniStoriesLoaded = false; });
 }
@@ -2319,7 +2319,7 @@ function showWebglFallbackUI(err) {
   card.querySelector('#fbRetry3d')?.addEventListener('click', () => location.reload());
   const routeParam = new URLSearchParams(location.search).get('route');
   if (routeParam) {
-    import('./js/memory-route-ui.js?v=83').then(({ renderRouteTextFallback }) => {
+    import('./js/memory-route-ui.js?v=92').then(({ renderRouteTextFallback }) => {
       renderRouteTextFallback(card, routeParam);
     }).catch(() => {});
   }
@@ -2498,7 +2498,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=90');
+      const mod = await import('./js/campus-3d.js?v=92');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

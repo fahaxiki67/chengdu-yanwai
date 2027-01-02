@@ -10,6 +10,46 @@ const tan = 0xc78549;
 const brass = 0xf9bf61;
 const tightWinter = 0x242832;
 
+// v92 三组普通师生身形分层基准（严格区分小学 / 初高中 / 教师的肩宽、腿长、身高与书包贴肩高度，鞋底均精确落于 y=0）
+export const BODY_TIERS = Object.freeze({
+  primary: Object.freeze({
+    id: 'primary',
+    label: '小学生',
+    height: 0.74,
+    widthScale: 0.76,
+    shoulderScale: 0.86,
+    legScale: 0.88,
+    bagScale: 0.82,
+    bagOffsetY: -0.024,
+  }),
+  secondary: Object.freeze({
+    id: 'secondary',
+    label: '初高中生',
+    height: 0.96,
+    widthScale: 0.88,
+    shoulderScale: 1.0,
+    legScale: 1.0,
+    bagScale: 1.0,
+    bagOffsetY: 0.0,
+  }),
+  teacher: Object.freeze({
+    id: 'teacher',
+    label: '教师',
+    height: 1.08,
+    widthScale: 0.96,
+    shoulderScale: 1.08,
+    legScale: 1.06,
+    bagScale: 0.95,
+    bagOffsetY: 0.015,
+  }),
+});
+
+export function resolveBodyTier(p = {}) {
+  if (p.tier && BODY_TIERS[p.tier]) return BODY_TIERS[p.tier];
+  if (p.adult) return BODY_TIERS.teacher;
+  return BODY_TIERS.secondary;
+}
+
 const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t).getHex();
 const dark = (c, t = 0.38) => new T.Color(c).multiplyScalar(1 - t).getHex();
 const at = (parent, x = 0, y = 0, z = 0) => {
@@ -246,29 +286,33 @@ function portrait(node, p) {
 }
 
 function rucksack(b, p) {
+  const tier = resolveBodyTier(p);
   const c = p.bagColor || p.accent || 0x29466b;
   const edge = dark(c, 0.5);
   const flap = mix(c, 0xb8c5d8, 0.12);
+  const bs = tier.bagScale;
+  const by = tier.bagOffsetY;
+  const strapX = 0.125 * tier.shoulderScale;
   for (const s of [-1, 1]) {
-    const x = s * 0.125;
-    b.trim(edge, [[x, 0.15, 0.112], [x, 0.38, 0.11], [x, 0.522, 0.071], [x, 0.547, -0.008], [x, 0.46, -0.142]], 0.022);
-    b.panel(tan, x, 0.283, 0.133, 0.038, 0.054, 0.014);
+    const x = s * strapX;
+    b.trim(edge, [[x, 0.15 + by, 0.112], [x, 0.38 + by, 0.11], [x, 0.522 + by * 0.4, 0.071], [x, 0.547 + by * 0.3, -0.008], [x, 0.46 + by, -0.142]], 0.021 * Math.max(0.86, bs));
+    b.panel(tan, x, 0.283 + by, 0.133, 0.036 * bs, 0.052 * bs, 0.014);
   }
-  b.trim(edge, [[-0.048, 0.45, -0.172], [-0.043, 0.524, -0.174], [0.043, 0.524, -0.174], [0.048, 0.45, -0.172]], 0.013);
-  b.panel(edge, 0, 0.272, -0.17, 0.359, 0.453, 0.155);
-  b.panel(c, 0, 0.266, -0.203, 0.35, 0.435, 0.152);
-  b.panel(flap, 0, 0.369, -0.231, 0.353, 0.192, 0.121);
-  b.panel(tan, 0, 0.36, -0.297, 0.073, 0.064, 0.015, Math.PI / 4);
+  b.trim(edge, [[-0.048 * bs, 0.45 + by, -0.172], [-0.043 * bs, 0.524 + by, -0.174], [0.043 * bs, 0.524 + by, -0.174], [0.048 * bs, 0.45 + by, -0.172]], 0.012);
+  b.panel(edge, 0, 0.272 + by, -0.17, 0.359 * bs, 0.453 * bs, 0.155 * bs);
+  b.panel(c, 0, 0.266 + by, -0.203, 0.35 * bs, 0.435 * bs, 0.152 * bs);
+  b.panel(flap, 0, 0.369 + by, -0.231, 0.353 * bs, 0.192 * bs, 0.121 * bs);
+  b.panel(tan, 0, 0.36 + by, -0.297, 0.073 * bs, 0.064 * bs, 0.015, Math.PI / 4);
   for (const s of [-1, 1]) {
-    b.panel(edge, s * 0.011, 0.36, -0.306, 0.007, 0.027, 0.004);
-    b.panel(tan, s * 0.118, 0.28, -0.293, 0.028, 0.097, 0.018);
-    b.panel(brass, s * 0.118, 0.278, -0.304, 0.034, 0.024, 0.007);
-    b.panel(edge, s * 0.118, 0.278, -0.308, 0.02, 0.011, 0.003);
+    b.panel(edge, s * 0.011, 0.36 + by, -0.306, 0.007, 0.027, 0.004);
+    b.panel(tan, s * 0.118 * bs, 0.28 + by, -0.293, 0.028 * bs, 0.097 * bs, 0.018);
+    b.panel(brass, s * 0.118 * bs, 0.278 + by, -0.304, 0.034 * bs, 0.024 * bs, 0.007);
+    b.panel(edge, s * 0.118 * bs, 0.278 + by, -0.308, 0.02 * bs, 0.011 * bs, 0.003);
   }
-  b.panel(flap, 0, 0.162, -0.255, 0.269, 0.149, 0.105);
-  b.panel(edge, 0, 0.194, -0.31, 0.246, 0.01, 0.008);
-  b.panel(brass, 0.092, 0.178, -0.318, 0.014, 0.042, 0.008, -0.25);
-  b.panel(tan, 0, 0.075, -0.208, 0.34, 0.057, 0.152);
+  b.panel(flap, 0, 0.162 + by, -0.255, 0.269 * bs, 0.149 * bs, 0.105 * bs);
+  b.panel(edge, 0, 0.194 + by, -0.31, 0.246 * bs, 0.01, 0.008);
+  b.panel(brass, 0.092 * bs, 0.178 + by, -0.318, 0.014, 0.042 * bs, 0.008, -0.25);
+  b.panel(tan, 0, 0.075 + by, -0.208, 0.34 * bs, 0.057 * bs, 0.152 * bs);
 }
 
 // 盐外女生黑长直专属：斜挎肩带 + 侧挎翻盖书包
@@ -524,18 +568,26 @@ function limbs(hips, torso, p, s, season) {
 }
 
 export function makePerson(p, season = 'summer') {
+  const tier = resolveBodyTier(p);
+  const legScale = p.legScale || tier.legScale || 1.0;
+  const pivotBaseY = 0.795 * legScale;
   const model = new T.Group();
-  const pivot = at(model, 0, 0.795);
+  const pivot = at(model, 0, pivotBaseY);
   const torso = at(pivot);
   const head = at(torso, 0, 0.739);
-  const sx = p.widthScale || 0.88;
-  model.scale.set(sx, p.height || 0.96, sx);
+  const sx = p.widthScale || tier.widthScale || 0.88;
+  const sy = p.height || tier.height || 0.96;
+  model.scale.set(sx, sy, sx);
 
   if (p.adult) head.scale.set(.82, .88, .84);
+  else if (tier.id === 'primary') head.scale.set(1.06, 1.04, 1.05);
   const face = portrait(head, p);
   const hemPivot = at(pivot);
   jacket(torso, p, hemPivot, season);
   const sides = [-1, 1].map((s) => limbs(pivot, torso, p, s, season));
+  if (Math.abs(legScale - 1.0) > 0.005) {
+    for (const side of sides) side.leg.scale.y = legScale;
+  }
 
   let tail = null;
   if (p.cut === 'pony') {
@@ -574,7 +626,10 @@ export function makePerson(p, season = 'summer') {
     });
   }
 
-  return { model, pivot, torso, head, face, sides, tail, twinTails, hemPivot, season };
+  return {
+    model, pivot, torso, head, face, sides, tail, twinTails, hemPivot, season,
+    pivotBaseY, tierId: tier.id,
+  };
 }
 
 // 顶点透明度脚底软阴影（0 新增纹理，跳跃时留在地面并随腾空高度自然淡化缩放）
@@ -619,25 +674,34 @@ export function poseFace(person, t, opts = {}) {
   }
 }
 
-// 正向 +Z：肩关节绕 X 正转带双臂自然向后斜伸，地面 2× 冲刺切入火影跑前倾姿势
-export function poseWalk(person, phase, move, run, air, flip, clock, coat = false) {
+// 正向 +Z：髋部带动步幅与自然骨盆扭转/倾侧、对侧摆臂与脚同步、跑步避免全身等速上下弹；近景更新面部微表情
+export function poseWalk(person, phase, move, run, air, flip, clock, coat = false, opts = {}) {
   const { pivot, torso, head, sides, tail, twinTails, hemPivot } = person;
+  const baseY = person.pivotBaseY || 0.795;
   const stride = Math.sin(phase);
   const beat = Math.cos(phase * 2);
   const step = move * (1 - air);
+  const near = opts.near !== false;
 
-  pivot.position.y = 0.795 + step * (-0.019 + 0.018 * beat + run * 0.018) + 0.004 * Math.sin(clock * 2.4);
-  pivot.rotation.x = flip;
+  // 自然行走双峰重心起伏：着地微沉、过中点微抬，跑步压低无谓垂向弹跳防“等速上下弹”
+  const walkBob = (-0.017 + 0.016 * beat) * (1 - run * 0.42) + run * (0.008 + 0.010 * Math.abs(stride));
+  pivot.position.y = baseY + step * walkBob + 0.0035 * Math.sin(clock * 2.2 + (person.face?.blinkSeed || 0));
+  pivot.rotation.set(
+    flip,
+    0.058 * step * stride * (1 - run * 0.35),
+    -0.026 * step * stride * (1 - run * 0.45)
+  );
 
   if (coat && hemPivot) {
     hemPivot.rotation.x = -step * (0.07 + 0.095 * run) - 0.31 * air;
     hemPivot.scale.z = 1 + step * (0.085 + 0.15 * run) * Math.abs(stride) + 0.46 * air;
   }
 
-  const lean = 0.057 * step + run * (0.62 + 0.025 * beat) + air * 0.13;
-  torso.rotation.set(lean, 0.105 * step * stride * (1 - run * 0.7), 0.037 * step * stride);
-  head.rotation.set(-lean * 0.76, -torso.rotation.y * 0.65, -torso.rotation.z * 0.72);
-  poseFace(person, clock, { smile: move > 0.2 ? 0.22 : 0.12 });
+  const lean = 0.054 * step + run * (0.58 + 0.022 * beat) + air * 0.13;
+  // 上半身反扭平衡髋部步幅（形成可信肩髋对扭），头部轻柔稳像
+  torso.rotation.set(lean, -0.048 * step * stride * (1 - run * 0.5) + 0.095 * step * stride * (1 - run * 0.7), 0.032 * step * stride);
+  head.rotation.set(-lean * 0.74, -(pivot.rotation.y + torso.rotation.y) * 0.58, -(pivot.rotation.z + torso.rotation.z) * 0.65);
+  if (near) poseFace(person, clock, { smile: move > 0.2 ? 0.22 : 0.12 });
 
   if (tail) {
     tail.rotation.x = -0.14 - 0.14 * move - 0.73 * run + 0.11 * beat * step;
@@ -654,32 +718,42 @@ export function poseWalk(person, phase, move, run, air, flip, clock, coat = fals
     const swing = s * stride;
     const bend = Math.max(0, s * Math.cos(phase));
     const drive = coat ? 0.31 : 0.49;
-    leg.rotation.x = step * (-swing * (drive + run * (coat ? 0.11 : 0.29)) - 0.07 - run * (coat ? 0.1 : 0.25)) + air * (s < 0 ? -0.95 : 0.34);
-    knee.rotation.x = 0.055 + step * (0.12 + bend * (0.48 + 0.88 * run)) + air * (s < 0 ? 0.9 : 1.1);
-    const sweep = swing * 0.41 * step + 0.06;
-    arm.rotation.x = sweep * (1 - run - air) + run * (1.06 + 0.052 * beat + s * 0.034 * stride) - air * 1.19;
+    // 左腿前迈时右臂同步前摆、左臂后摆，保持自然对侧协调
+    leg.rotation.x = step * (-swing * (drive + run * (coat ? 0.11 : 0.29)) - 0.065 - run * (coat ? 0.09 : 0.22)) + air * (s < 0 ? -0.95 : 0.34);
+    knee.rotation.x = 0.052 + step * (0.115 + bend * (0.46 + 0.82 * run)) + air * (s < 0 ? 0.9 : 1.1);
+    const sweep = swing * 0.43 * step + 0.055;
+    arm.rotation.x = sweep * (1 - run - air) + run * (1.02 + 0.048 * beat + s * 0.034 * stride) - air * 1.19;
     arm.rotation.z = s * (0.098 + run * 0.32 + air * 0.44);
-    elbow.rotation.x = -0.15 - 0.19 * step * (1 - run) + run * 0.09 - air * 0.27;
+    elbow.rotation.x = -0.14 - 0.21 * step * (1 - run) * (0.55 + 0.45 * Math.max(0, -swing)) + run * 0.09 - air * 0.27;
   }
 }
 
-// 10 位楼前向导（含 8 位老师）：分岗位自然日常动作 + 迎宾微笑招手 + 交谈神态
+// 10 位楼前向导（含 8 位老师）：先侧头看人、短暂驻顿、再自然招手；黄金角错峰周期避免全校同步动作
 export function poseGuide(person, t, wave, opts = {}) {
   const style = opts.style || '';
   const talking = Boolean(opts.talking);
   const near = Boolean(opts.near) || wave > 0.05 || talking;
-  const breath = Math.sin(t * 2.1);
-  const sway = Math.sin(t * 0.72);
-  // 每 11 秒触发一次持续约 3.2 秒的岗位生活微动作（避开正在打招呼瞬间）
-  const idleSlot = ((t * 0.9 + (person.face?.blinkSeed || 0)) % 11.2);
-  const rawAct = idleSlot < 3.2 ? Math.sin((idleSlot / 3.2) * Math.PI) : 0;
+  const seed = (person.face?.blinkSeed || 0) + (opts.phaseSeed || 0);
+  const period = 9.8 + ((seed * 3.17) % 4.6);
+  const breathFreq = 1.92 + ((seed * 0.41) % 0.46);
+  const swayFreq = 0.58 + ((seed * 0.29) % 0.34);
+  const breath = Math.sin(t * breathFreq + seed * 1.3);
+  const sway = Math.sin(t * swayFreq + seed * 2.1);
+  // 错峰周期触发持续约 3.1 秒的岗位生活微动作（同一路段 30 秒内各向导相位互不重合）
+  const idleSlot = ((t * 0.88 + seed * 2.73) % period);
+  const rawAct = idleSlot < 3.1 ? Math.sin((idleSlot / 3.1) * Math.PI) : 0;
   const act = rawAct * (1 - Math.min(1, wave * 1.4)) * (talking ? 0.2 : 1);
+  // 迎宾先侧头看人、停顿再抬手招手（wave < 0.28 时以目光侧头为主，超过阈值再流畅抬臂）
+  const lookWeight = Math.min(1, wave * 2.2);
+  const armWave = Math.max(0, Math.min(1, (wave - 0.16) / 0.84));
+  const yieldSide = Math.max(0, Math.min(1, opts.yieldSide || 0));
 
-  person.pivot.position.y = 0.795 + 0.0045 * breath;
+  person.pivot.position.y = (person.pivotBaseY || 0.795) + 0.0045 * breath;
+  person.pivot.rotation.set(0, yieldSide * 0.36, 0);
   person.torso.rotation.set(
-    0.015 * breath + (talking ? 0.025 * Math.sin(t * 2.6) : 0),
-    0.048 * sway * (1 - wave * 0.6),
-    0.014 * Math.sin(t * 0.55)
+    0.015 * breath + (talking ? 0.025 * Math.sin(t * 2.6 + seed) : 0),
+    0.048 * sway * (1 - lookWeight * 0.6) + yieldSide * 0.22,
+    0.014 * Math.sin(t * 0.55 + seed)
   );
   // 站姿重心微调
   for (const { s, leg, knee } of person.sides) {
@@ -687,9 +761,9 @@ export function poseGuide(person, t, wave, opts = {}) {
     knee.rotation.set(0.045 + Math.max(0, -s * sway) * 0.04, 0, 0);
   }
 
-  let headPitch = 0.028 * Math.sin(t * 1.6);
-  let headYaw = (near ? 0.035 : 0.14) * Math.sin(t * 0.68);
-  let headRoll = -0.055 * wave + (talking ? 0.03 * Math.sin(t * 1.9) : 0);
+  let headPitch = 0.028 * Math.sin(t * (1.42 + (seed % 0.38)) + seed);
+  let headYaw = (near ? 0.04 : 0.15) * Math.sin(t * (0.56 + (seed % 0.31)) + seed * 1.7) + (lookWeight * (1 - armWave) * 0.14) - yieldSide * 0.18;
+  let headRoll = -0.055 * armWave + (talking ? 0.03 * Math.sin(t * 1.9 + seed) : 0);
   let focusAmt = 0;
 
   if (style === 'briefcase' && act > 0.02) {
@@ -702,32 +776,34 @@ export function poseGuide(person, t, wave, opts = {}) {
     focusAmt = act;
   } else if (style === 'sport' && act > 0.02) {
     // 体育老师：巡视操场左右环望
-    headYaw += 0.22 * Math.sin(t * 1.5) * act;
+    headYaw += 0.22 * Math.sin(t * 1.5 + seed) * act;
   } else if (style === 'skirt' && act > 0.02) {
     // 幼教/附小老师：温柔微歪头微笑
     headRoll += 0.09 * act;
   }
-  if (wave > 0.04) {
-    headPitch += wave * 0.055 * (1 + Math.sin(t * 4.2));
+  if (armWave > 0.04) {
+    headPitch += armWave * 0.055 * (1 + Math.sin(t * 4.2 + seed));
   }
   if (talking) {
-    headPitch += 0.045 * Math.sin(t * 3.4);
+    headPitch += 0.045 * Math.sin(t * 3.4 + seed);
   }
   person.head.rotation.set(headPitch, headYaw, headRoll);
-  poseFace(person, t, {
-    smile: Math.max(wave, talking ? 0.92 : (near ? 0.58 : (style === 'skirt' || style === 'badge' ? 0.38 : 0.18))),
-    talking,
-    focus: focusAmt,
-  });
+  if (near) {
+    poseFace(person, t, {
+      smile: Math.max(lookWeight * 0.85, talking ? 0.92 : (near ? 0.58 : (style === 'skirt' || style === 'badge' ? 0.38 : 0.18))),
+      talking,
+      focus: focusAmt,
+    });
+  }
 
-  if (person.tail) person.tail.rotation.z = 0.05 * Math.sin(t * 1.8) + 0.04 * headRoll;
+  if (person.tail) person.tail.rotation.z = 0.05 * Math.sin(t * 1.8 + seed) + 0.04 * headRoll;
   if (person.twinTails) {
-    for (const { s, node } of person.twinTails) node.rotation.z = s * 0.05 + 0.04 * Math.sin(t * 1.8);
+    for (const { s, node } of person.twinTails) node.rotation.z = s * 0.05 + 0.04 * Math.sin(t * 1.8 + seed);
   }
 
   for (const { s, arm, elbow } of person.sides) {
     const isRight = s > 0;
-    const w = isRight ? wave : 0;
+    const w = isRight ? armWave : 0;
     if (['briefcase', 'longcoat', 'sport', 'badge', 'skirt', 'security'].includes(style)) {
       // 默认自然放松臂姿
       let ax = 0.05 + 0.02 * breath;

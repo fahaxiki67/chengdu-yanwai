@@ -132,6 +132,17 @@ export function buildOutlook(root, scene, fac, classroom) {
   for(let j=0;j<48;j++){
     outSnow.push([0xf4f9ff, random()*28-14, -1.5+random()*11, -4.5-random()*15, .13, .13, .13]);
   }
+  // v92 窗外年代联动远景剪影（严格位于窗外 z=-18..-22，0 新增纹理：昔日老泳池碧蓝水池+遮阳篷 ↔ 今日下沉图书馆木格栅+湖蓝顶）
+  const oldEraItems = [
+    [0xede8dc, -16, ground + 0.35, -20, 10.5, 0.7, 7.2],
+    [0x3c97be, -16, ground + 0.72, -20, 9.2, 0.08, 5.8],
+    [0x2f6da3, -16, ground + 1.85, -23.2, 8.8, 0.16, 1.8],
+  ];
+  const newEraItems = [
+    [0xebe5da, -16, ground + 2.6, -20.5, 7.4, 5.2, 6.2],
+    [0x5e4332, -16, ground + 2.6, -17.35, 6.8, 4.6, 0.18],
+    [0x3d6ba8, -10.4, ground + 1.35, -19.8, 4.2, 2.5, 5.2],
+  ];
   const cube=fac.boxGeo(1,1,1), sphere=new T.IcosahedronGeometry(1,1);
   const solid=fac.stdMat(0xffffff,{unique:true});
   const crownMat=fac.stdMat(0xffffff,{unique:true});
@@ -150,6 +161,9 @@ export function buildOutlook(root, scene, fac, classroom) {
   }
   batch(rects,cube);
   batch(crowns,sphere,false,crownMat);
+  const eraOldMesh = batch(oldEraItems, cube);
+  const eraNewMesh = batch(newEraItems, cube);
+  eraNewMesh.visible = false;
   const glow=batch(lights,cube,true);
   const cloud=batch(clouds,sphere,true);
   const star=batch(stars,sphere,true);
@@ -158,14 +172,20 @@ export function buildOutlook(root, scene, fac, classroom) {
   rainMesh.visible=false;
   snowMesh.visible=false;
   let amount=0;
+  let lastEraOld = true;
+  let lastSunDir = [0.4, 0.8, 0.4];
   return {
     plain,
     light(nightOrEnv){
       const env = (typeof nightOrEnv === 'object' && nightOrEnv)
         ? nightOrEnv
-        : { night: Boolean(nightOrEnv), simMin: nightOrEnv ? 1210 : 725, weatherMode: 'sunny' };
+        : { night: Boolean(nightOrEnv), simMin: nightOrEnv ? 1210 : 725, weatherMode: 'sunny', isOldEra: true };
       const mMin = Number.isFinite(env.simMin) ? env.simMin : (env.night ? 1210 : 725);
       const wx = env.weatherMode || 'sunny';
+      if (typeof env.isOldEra === 'boolean') lastEraOld = env.isOldEra;
+      if (Array.isArray(env.sunDir) && env.sunDir.length === 3) lastSunDir = env.sunDir.map((n) => Number(n) || 0);
+      eraOldMesh.visible = lastEraOld;
+      eraNewMesh.visible = !lastEraOld;
       const isNight = Boolean(env.night) || mMin >= 1150;
       const isRain = wx === 'rain';
       const isSnow = wx === 'snow';
@@ -216,8 +236,14 @@ export function buildOutlook(root, scene, fac, classroom) {
       glow.instanceColor.needsUpdate=true;
     },
     getIndoorWeatherCheck(){
-      // 严守：窗外雨雪均位于组内 z <= -4.5（室外），室内区域 (group local z > 0) 零雪花零雨丝
-      return { rainVisible: rainMesh.visible, snowVisible: snowMesh.visible, indoorParticles: 0 };
+      // 严守：窗外雨雪与年代远景均位于组内 z <= -4.5（室外），室内区域 (group local z > 0) 零雪花零雨丝
+      return {
+        rainVisible: rainMesh.visible,
+        snowVisible: snowMesh.visible,
+        indoorParticles: 0,
+        isOldEra: lastEraOld,
+        sunDir: lastSunDir,
+      };
     },
     update(dt,open){
       amount+=((open?1:0)-amount)*(1-Math.exp(-dt*7));

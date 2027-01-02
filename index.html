@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/yanwai-serif-sb.woff?v=83" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/yanwai-wenkai.woff?v=83" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=91">
+<link rel="stylesheet" href="style.css?v=92">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}
 </script>
@@ -216,11 +216,12 @@
             <span><i class="lg-dot lg-me"></i>你</span>
             <span><i class="lg-dot lg-npc"></i>向导</span>
             <span><i class="lg-dot lg-shop"></i>小卖部</span>
-            <span class="lg-tip">点建筑可导航</span>
+            <span><i class="lg-dot lg-mem"></i>记忆</span>
           </div>
           <div id="walkMapSelBar" class="walk-map-selbar" hidden>
             <span id="walkMapSelName">选择建筑</span>
             <div class="walk-map-sel-acts">
+              <button id="walkMapMemBtn" type="button" class="walk-act-btn">🗺 记忆</button>
               <button id="walkMapNavBtn" type="button" class="walk-act-btn">🧭 导航</button>
               <button id="walkMapTpBtn" type="button" class="walk-act-btn alt">⚡ 前往</button>
             </div>
@@ -1351,6 +1352,6 @@
   </div>
 </aside>
 
-<script type="module" src="app.js?v=91"></script>
+<script type="module" src="app.js?v=92"></script>
 </body>
 </html>

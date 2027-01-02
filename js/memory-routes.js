@@ -1,10 +1,10 @@
-// 成都盐外 · v80 五条沉浸式校园回忆路线 3D 运行时引擎
+// 成都盐外 · v92 沉浸式校园回忆路线（「重返盐外的一天」+ 五条经典路线 + 20 秒放学示范片段）3D 运行时引擎
 // 严守：复用唯一 WebGLRenderer 与既有 walkAvatar（绝不重复创建角色与渲染器）、0 新增 WebGL 纹理、
 // 基于真实路径与 pathLift 连续行走（零穿模/零悬空/零倒走）、完整保存与恢复进入前校园状态。
 
 import * as THREE from 'three';
-import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=83';
-import { createMemoryRouteUI } from './memory-route-ui.js?v=83';
+import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=92';
+import { createMemoryRouteUI } from './memory-route-ui.js?v=92';
 
 function angleLerp(cur, target, alpha) {
   let diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -104,6 +104,8 @@ export class YanwaiMemoryRoutesController {
     this.quoteStage = 1;
     this.currentProp = null; // null | 'suitcase' | 'popsicle' | 'tray'
     this.eraCompareIsNew = false;
+    this.epilogueDismissed = false;
+    this.demo20Active = false;
 
     // 单实例复用道具（挂载于 walkAvatar，绝不重复创建人物）
     this.propsGroup = new THREE.Group();
@@ -116,6 +118,11 @@ export class YanwaiMemoryRoutesController {
 
     this.ui = createMemoryRouteUI({
       onSelectRoute: (id) => this.start(id, { keepSnapshot: Boolean(this.snapshot) }),
+      onStartDemo20: (segIdx) => this.startDismissalDemo(segIdx),
+      onDemoJump: (segIdx) => this.jumpDismissalDemo(segIdx),
+      onDemoPause: () => this.toggleDismissalDemoPause(),
+      onDemoSkip: () => this.stopDismissalDemo(true),
+      onDismissEpilogue: () => { this.epilogueDismissed = true; this.ui.sync(this.getUIState()); },
       onPrev: () => this.goToStop(this.stopIdx - 1),
       onNext: () => this.goToStop(this.stopIdx + 1),
       onTogglePause: () => this.togglePause(),
@@ -129,7 +136,83 @@ export class YanwaiMemoryRoutesController {
   }
 
   isActive() {
-    return Boolean(this.activeRoute);
+    return Boolean(this.activeRoute || this.demo20Active);
+  }
+
+  startDismissalDemo(segIdx = 0) {
+    const demo = this.ctx.dismissalDemo;
+    if (!demo) return { ok: false, reason: 'no_demo' };
+    const c = this.ctx;
+    c.ensureCampusView();
+    if (c.exitActiveMoment) c.exitActiveMoment();
+    if (this.activeRoute) this.exit(false);
+    if (!this.snapshot) this._captureSnapshot();
+    if (c.isTourOn()) c.setTour(false, true);
+    if (c.isWalkOn()) c.setWalk(false);
+    c.setEra(true);
+    c.setDayTemp(5);
+    c.setSimMin(1020); // 17:00 周五放学斜阳
+    c.setWeatherTemp('sunny');
+    c.setPaused(false);
+    this.demo20Active = true;
+    this.manualCamera = false;
+    const st = demo.start(segIdx);
+    this._applyDemoCamera(st, 0, true);
+    this.ui.hide();
+    this.ui.syncDemo20(st);
+    return { ok: true, ...st };
+  }
+
+  jumpDismissalDemo(segIdx) {
+    const demo = this.ctx.dismissalDemo;
+    if (!demo) return null;
+    if (!this.demo20Active) return this.startDismissalDemo(segIdx);
+    const st = demo.jumpToSegment(segIdx);
+    this.manualCamera = false;
+    this._applyDemoCamera(st, 0, true);
+    this.ui.syncDemo20(st);
+    return st;
+  }
+
+  toggleDismissalDemoPause() {
+    const demo = this.ctx.dismissalDemo;
+    if (!demo || !this.demo20Active) return null;
+    const cur = demo.getState();
+    if (cur.ended) {
+      const st = demo.start(0);
+      this._applyDemoCamera(st, 0, true);
+      this.ui.syncDemo20(st);
+      return st;
+    }
+    demo.togglePause();
+    const st = demo.getState();
+    this.ui.syncDemo20(st);
+    return st;
+  }
+
+  stopDismissalDemo(restore = true) {
+    if (!this.demo20Active) return;
+    this.demo20Active = false;
+    this.ctx.dismissalDemo?.stop();
+    this.ui.syncDemo20({ active: false });
+    if (restore) this._restoreSnapshot();
+  }
+
+  _applyDemoCamera(st, dt, instant = false) {
+    if (!st || !st.camLocal || this.manualCamera && !instant) return;
+    const c = this.ctx;
+    c.campus.updateMatrixWorld(true);
+    const camW = new THREE.Vector3(...st.camLocal).applyMatrix4(c.campus.matrixWorld);
+    const tgtW = new THREE.Vector3(...st.tgtLocal).applyMatrix4(c.campus.matrixWorld);
+    if (instant || dt <= 0) {
+      c.camera.position.copy(camW);
+      c.controls.target.copy(tgtW);
+    } else {
+      const k = 1 - Math.exp(-Math.min(0.1, dt) * 4.5);
+      c.camera.position.lerp(camW, k);
+      c.controls.target.lerp(tgtW, k);
+    }
+    c.controls.update();
   }
 
   _resolveSchoolbookProfile() {
@@ -310,10 +393,15 @@ export class YanwaiMemoryRoutesController {
       this.ctx.setSimMin(stop.simMinTarget);
     }
     this.eraCompareIsNew = false;
+    this.epilogueDismissed = false;
     this.ui.sync(this.getUIState());
   }
 
   start(routeId, opts = {}) {
+    if (String(routeId || '').toLowerCase() === 'dismissal20') {
+      return this.startDismissalDemo(opts.stopIndex || 0);
+    }
+    if (this.demo20Active) this.stopDismissalDemo(false);
     const route = getMemoryRouteById(routeId) || MEMORY_ROUTES[0];
     const c = this.ctx;
     c.ensureCampusView();
@@ -410,11 +498,16 @@ export class YanwaiMemoryRoutesController {
   }
 
   exit(restore = true) {
+    if (this.demo20Active) {
+      this.stopDismissalDemo(restore);
+      return;
+    }
     if (!this.activeRoute) return;
     this.activeRoute = null;
     this.phase = 'idle';
     this.paused = false;
     this.manualCamera = false;
+    this.epilogueDismissed = false;
     this._setProp(null);
     if (this.ctx.walkAvatar) this.ctx.walkAvatar.visible = false;
     this.ui.hide();
@@ -499,6 +592,14 @@ export class YanwaiMemoryRoutesController {
   }
 
   update(dt) {
+    if (this.demo20Active && this.ctx.dismissalDemo) {
+      const st = this.ctx.dismissalDemo.update(dt);
+      if (st) {
+        this._applyDemoCamera(st, dt, false);
+        this.ui.syncDemo20(st);
+      }
+      return;
+    }
     if (!this.activeRoute) return;
     const route = this.activeRoute;
     const stop = route.stops[this.stopIdx];
@@ -705,6 +806,8 @@ export class YanwaiMemoryRoutesController {
     const gradBanner = (this.activeRoute.id === 'graduation' && stop.isEnding)
       ? `成都盐外 · ${prof.rangeText}`
       : '';
+    const epilogueQuote = (stop.isEnding && (stop.epilogueQuote || this.activeRoute.epilogueQuote)) || '';
+    const showEpilogue = Boolean(epilogueQuote && this.phase === 'ended' && !this.epilogueDismissed);
     return {
       routeId: this.activeRoute.id,
       routeName: this.activeRoute.name,
@@ -723,6 +826,8 @@ export class YanwaiMemoryRoutesController {
       eraCompareIsNew: this.eraCompareIsNew,
       quote,
       gradBanner,
+      epilogueQuote,
+      showEpilogue,
       interiorHook: stop.interiorHook || null,
       interactions: stop.interactions || [],
       pos: { x: Number(this.curPos.x.toFixed(2)), z: Number(this.curPos.z.toFixed(2)) },

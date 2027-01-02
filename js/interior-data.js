@@ -73,6 +73,11 @@ export const INTERIORS = {
         label: '📋 查看课程表与班级倒计时',
         x: 2.85, z: -3.40, radius: 3.0,
       },
+      {
+        id: 'view_blackboard_duty',
+        label: '📌 黑板报与值日表（匿名）',
+        x: -2.40, z: 4.10, radius: 3.2,
+      },
     ],
     photoRefs: [
       'photos/2c/2cc7aeb51766c490efad16ed635c961d.webp',

@@ -1,6 +1,6 @@
 // 二层回廊与折返梯。局部坐标中，楼梯在 -Z，房间在 +X。教室与寝室各自保留原始房间坐标。
 import * as T from 'three';
-import { isInteriorPosBlocked } from './interior-data.js?v=85';
+import { isInteriorPosBlocked } from './interior-data.js?v=92';
 
 const H=3.8, A=-10, B=-13.52, L=-16, W=1.8, D=14, steps=11;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -58,7 +58,7 @@ export class SchoolWing {
     if(v<A) return u<0?'flight1':'flight2';
     return pos.y < -H/2 ? 'lower':'upper';
   }
-  // Substeps prevent diagonal movement from crossing the central rail.
+  // Substeps prevent diagonal movement from crossing the central rail; landing corner auto-glides around central post.
   move(pos,dx,dz) {
     const count=Math.ceil(Math.hypot(dx,dz)/.075)||1;
     const tryOne=(x,z)=>{
@@ -71,7 +71,16 @@ export class SchoolWing {
     for(let i=0;i<count;i++) {
       const x=pos.x+dx/count,z=pos.z+dz/count;
       if(tryOne(x,z) || (dx && tryOne(x,pos.z)) || (dz && tryOne(pos.x,z))) moved=true;
-      else break;
+      else {
+        // 折返楼梯半平台转角防卡墙：靠近中柱端头时自动向可行通道侧做微小滑动让位
+        const loc = this.local(pos.x, pos.z);
+        if (loc.v <= A + 0.35 && loc.v >= L + 0.35 && Math.abs(loc.u) < 0.42) {
+          const nudgeU = loc.u >= 0 ? 0.08 : -0.08;
+          const nudged = this.world(loc.u + nudgeU, loc.v - 0.05);
+          if (tryOne(nudged.x, nudged.z)) { moved = true; continue; }
+        }
+        break;
+      }
     }
     return moved;
   }
@@ -268,12 +277,23 @@ export function buildWing(cfg,root,scene,disposables) {
       if(j===2||j===6) plant(-1.465,y,z+.3,.95);
     }
     if(!school) {
-      // Notice board, parcel cubbies and slippers distinguish the dormitory from the classroom wing.
+      // Notice board, parcel cubbies, slippers and hung blue-white school uniforms distinguish the dormitory wing.
       for(const z of [2,10]){
         block(0x735041,1.57,y+.44,z,.44,.88,1.48);
         for(let a=0;a<3;a++)for(let b=0;b<3;b++){
           block(0x493e32,1.343,y+.163+a*.27,z+(b-1)*.46,.032,.22,.415);
           for(const s of [-1,1])block([0xc4dfdf,0xe4b871,0xded6c6][(a+b)%3],1.322,y+.11+a*.27,z+(b-1)*.46+s*.082,.062,.083,.126);
+        }
+      }
+      // 宿舍走廊窗侧晾衣杆与晾晒的盐外蓝白校服（纯 InstancedMesh 几何，0 新增纹理）
+      for (const hz of [-1.2, 6.2]) {
+        block(0xb6bec4, -1.56, y + 2.34, hz, 0.032, 0.032, 1.56);
+        for (const off of [-0.36, 0.34]) {
+          // 衣架横梁 + 白衫主体 + 蓝肩袖片（对应盐外经典蓝白校服）
+          block(0xd6c9b2, -1.56, y + 2.24, hz + off, 0.024, 0.024, 0.42);
+          block(0xf5f4ec, -1.56, y + 1.92, hz + off, 0.055, 0.56, 0.38);
+          block(0x23477c, -1.56, y + 2.12, hz + off, 0.062, 0.14, 0.42);
+          block(0x1f3554, -1.56, y + 1.52, hz + off, 0.050, 0.26, 0.32);
         }
       }
     }

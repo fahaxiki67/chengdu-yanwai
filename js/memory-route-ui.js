@@ -1,7 +1,7 @@
-// 成都盐外 · v80 五条沉浸式校园回忆路线 UI 控制器（含手机单行导览条、路线选择面板与无 WebGL 图文降级）
-// 严守：复用底缘空间、不增加顶部工具栏、手机端单行 `02/05 站点 ‹ 暂停 › ⋯`、暖米白纸张风格与深色模式适配。
+// 成都盐外 · v92 沉浸式校园回忆路线与 20 秒放学示范片段 UI 控制器（含手机单行导览条、尾幕温情浮层、路线选择面板与无 WebGL 图文降级）
+// 严守：复用底缘空间、不增加顶部工具栏、手机端单行 `02/08 站点 ‹ 暂停 › ⋯`、暖米白纸张风格与深色模式适配。
 
-import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=83';
+import { MEMORY_ROUTES, getMemoryRouteById } from './memory-route-data.js?v=92';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -28,7 +28,7 @@ export function createMemoryRouteUI(handlers) {
       </div>
 
       <div id="mrouteMoreMenu" class="mroute-more-menu" hidden>
-        <button type="button" id="mrouteSwitchBtn">🧭 换条路（5 条路线）</button>
+        <button type="button" id="mrouteSwitchBtn">🧭 换条路（6 条路线＋20 秒片段）</button>
         <button type="button" id="mrouteViewBtn">👁 切换第一人称视角</button>
         <button type="button" id="mrouteReducedBtn">🖼 减少动态（静止机位）</button>
         <button type="button" id="mrouteFollowBtn" hidden>🎯 恢复自动跟随</button>
@@ -45,7 +45,7 @@ export function createMemoryRouteUI(handlers) {
           <button type="button" id="mroutePrevBtn" aria-label="上一站" title="上一站">‹</button>
           <button type="button" id="mroutePauseBtn" title="暂停或继续">暂停</button>
           <button type="button" id="mrouteNextBtn" aria-label="下一站" title="下一站">›</button>
-          <button type="button" id="mrouteSwitchInlineBtn" class="mroute-desktop-only" title="切换五条校园回忆路线">换条路</button>
+          <button type="button" id="mrouteSwitchInlineBtn" class="mroute-desktop-only" title="切换校园回忆路线">换条路</button>
           <button type="button" id="mrouteMoreBtn" aria-expanded="false" aria-label="更多路线操作" title="视角、换条路、静态机位、分享与退出">⋯</button>
         </div>
       </div>
@@ -53,7 +53,56 @@ export function createMemoryRouteUI(handlers) {
     stage.appendChild(deck);
   }
 
-  // 2) 五条路线选择暖纸弹窗
+  // 1b) 「重返盐外的一天」尾幕渐暗温情浮层
+  let epilogue = document.getElementById('mrouteEpilogue');
+  if (!epilogue && stage) {
+    epilogue = document.createElement('div');
+    epilogue.id = 'mrouteEpilogue';
+    epilogue.className = 'mroute-epilogue';
+    epilogue.hidden = true;
+    epilogue.innerHTML = `
+      <div class="mroute-epilogue-card">
+        <span class="mroute-epilogue-tag">22:00 · 成都盐外 · 机场路土桥段 76 号</span>
+        <p id="mrouteEpilogueText" class="mroute-epilogue-text"></p>
+        <div class="mroute-epilogue-acts">
+          <button type="button" id="mrouteEpilogueReplay" class="btn-primary">再走一遍</button>
+          <button type="button" id="mrouteEpilogueWalk" class="btn-soft">留在夜色校园</button>
+          <button type="button" id="mrouteEpilogueClose" class="btn-soft">收起尾幕</button>
+        </div>
+      </div>
+    `;
+    stage.appendChild(epilogue);
+  }
+
+  // 1c) 规划书第 10 页 · 20 秒放学示范片段控制条（三段独立可点击、可暂停、可跳过）
+  let demoDeck = document.getElementById('dismissalDemoDeck');
+  if (!demoDeck && stage) {
+    demoDeck = document.createElement('div');
+    demoDeck.id = 'dismissalDemoDeck';
+    demoDeck.className = 'dismissal-demo-deck';
+    demoDeck.hidden = true;
+    demoDeck.innerHTML = `
+      <div class="ddemo-caption">
+        <span class="ddemo-badge">20 秒放学示范片段</span>
+        <span id="ddemoClock" class="ddemo-clock">00.0 / 20s</span>
+        <p id="ddemoDesc" class="ddemo-desc"></p>
+      </div>
+      <div class="ddemo-bar" role="region" aria-label="20 秒放学示范片段控制条">
+        <div class="ddemo-segs">
+          <button type="button" class="ddemo-seg-btn" data-ddemo-seg="0">0–5s 老师让行</button>
+          <button type="button" class="ddemo-seg-btn" data-ddemo-seg="1">5–12s 回头等同伴</button>
+          <button type="button" class="ddemo-seg-btn" data-ddemo-seg="2">12–20s 梧桐道会合</button>
+        </div>
+        <div class="ddemo-ctrls">
+          <button type="button" id="ddemoPauseBtn">暂停</button>
+          <button type="button" id="ddemoSkipBtn">跳过</button>
+        </div>
+      </div>
+    `;
+    stage.appendChild(demoDeck);
+  }
+
+  // 2) 校园回忆路线选择暖纸弹窗（含旗舰「重返盐外的一天」、五条经典路线与 20 秒放学示范片段入口）
   let picker = document.getElementById('memoryRoutePickerModal');
   if (!picker) {
     picker = document.createElement('div');
@@ -61,7 +110,7 @@ export function createMemoryRouteUI(handlers) {
     picker.className = 'card-modal mroute-picker-modal';
     picker.setAttribute('aria-hidden', 'true');
     picker.setAttribute('role', 'dialog');
-    picker.setAttribute('aria-label', '再走一遍 · 五条校园回忆路线');
+    picker.setAttribute('aria-label', '再走一遍 · 校园回忆路线');
     picker.innerHTML = `
       <div class="card-dialog mroute-picker-dialog">
         <div class="card-dialog-head">
@@ -71,9 +120,16 @@ export function createMemoryRouteUI(handlers) {
           </div>
           <button id="mroutePickerClose" type="button" class="btn-icon" aria-label="关闭">✕</button>
         </div>
+        <div class="mroute-demo-banner">
+          <div>
+            <strong>🎬 20 秒放学示范片段</strong>
+            <span>0–5s 老师侧身让行 → 5–12s 同学回头等同伴 → 12–20s 避让行人汇入梧桐道（三段可点、可暂停、可跳过）</span>
+          </div>
+          <button type="button" id="mrouteStartDemo20Btn" class="btn-soft">播放 20 秒片段</button>
+        </div>
         <div id="mroutePickerGrid" class="mroute-picker-grid">
           ${MEMORY_ROUTES.map((r) => `
-            <button type="button" class="mroute-card" data-mroute-id="${esc(r.id)}">
+            <button type="button" class="mroute-card${r.isFlagship ? ' is-flagship' : ''}" data-mroute-id="${esc(r.id)}">
               <div class="mroute-card-cover">
                 <img loading="eager" decoding="async" src="${esc(r.cover)}" alt="${esc(r.name)}">
                 <span class="mroute-card-num">${esc(r.num)}</span>
@@ -151,6 +207,10 @@ export function createMemoryRouteUI(handlers) {
     picker.dataset.bound = '1';
     picker.querySelector('#mroutePickerClose')?.addEventListener('click', closePicker);
     picker.addEventListener('click', (e) => { if (e.target === picker) closePicker(); });
+    picker.querySelector('#mrouteStartDemo20Btn')?.addEventListener('click', () => {
+      closePicker();
+      handlers.onStartDemo20?.(0);
+    });
     picker.querySelector('#mroutePickerGrid')?.addEventListener('click', (e) => {
       const card = e.target?.closest?.('.mroute-card');
       if (!card) return;
@@ -161,6 +221,35 @@ export function createMemoryRouteUI(handlers) {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && picker.classList.contains('open')) closePicker();
     });
+  }
+
+  if (epilogue && !epilogue.dataset.bound) {
+    epilogue.dataset.bound = '1';
+    epilogue.addEventListener('pointerdown', (e) => e.stopPropagation());
+    epilogue.addEventListener('click', (e) => e.stopPropagation());
+    epilogue.querySelector('#mrouteEpilogueReplay')?.addEventListener('click', () => {
+      epilogue.hidden = true;
+      handlers.onInteraction('replay_route');
+    });
+    epilogue.querySelector('#mrouteEpilogueWalk')?.addEventListener('click', () => {
+      epilogue.hidden = true;
+      handlers.onInteraction('free_walk');
+    });
+    epilogue.querySelector('#mrouteEpilogueClose')?.addEventListener('click', () => {
+      epilogue.hidden = true;
+      handlers.onDismissEpilogue?.();
+    });
+  }
+
+  if (demoDeck && !demoDeck.dataset.bound) {
+    demoDeck.dataset.bound = '1';
+    demoDeck.addEventListener('pointerdown', (e) => e.stopPropagation());
+    demoDeck.addEventListener('click', (e) => e.stopPropagation());
+    demoDeck.querySelectorAll('[data-ddemo-seg]').forEach((btn) => {
+      btn.addEventListener('click', () => handlers.onDemoJump?.(Number(btn.dataset.ddemoSeg)));
+    });
+    demoDeck.querySelector('#ddemoPauseBtn')?.addEventListener('click', () => handlers.onDemoPause?.());
+    demoDeck.querySelector('#ddemoSkipBtn')?.addEventListener('click', () => handlers.onDemoSkip?.());
   }
 
   function sync(st) {
@@ -214,11 +303,39 @@ export function createMemoryRouteUI(handlers) {
       actsEl.innerHTML = items.join('');
       actsEl.hidden = items.length === 0;
     }
+    if (epilogue) {
+      const showEp = Boolean(st.showEpilogue && st.epilogueQuote);
+      epilogue.hidden = !showEp;
+      epilogue.classList.toggle('show', showEp);
+      const epTxt = epilogue.querySelector('#mrouteEpilogueText');
+      if (epTxt && st.epilogueQuote) epTxt.textContent = st.epilogueQuote;
+    }
+  }
+
+  function syncDemo20(st) {
+    if (!demoDeck) return;
+    if (!st || !st.active) {
+      demoDeck.hidden = true;
+      return;
+    }
+    demoDeck.hidden = false;
+    const tourDeck = document.getElementById('tourDeck');
+    if (tourDeck) tourDeck.hidden = true;
+    const clk = demoDeck.querySelector('#ddemoClock');
+    const dsc = demoDeck.querySelector('#ddemoDesc');
+    const pBtn = demoDeck.querySelector('#ddemoPauseBtn');
+    if (clk) clk.textContent = `${st.elapsed.toFixed(1)} / ${st.duration}s`;
+    if (dsc) dsc.textContent = st.segDesc || '';
+    if (pBtn) pBtn.textContent = st.paused ? '继续' : (st.ended ? '重播' : '暂停');
+    demoDeck.querySelectorAll('[data-ddemo-seg]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.ddemoSeg) === st.segIdx);
+    });
   }
 
   return {
     show(st) {
       if (deck) deck.hidden = false;
+      if (demoDeck) demoDeck.hidden = true;
       const tourDeck = document.getElementById('tourDeck');
       if (tourDeck) tourDeck.hidden = true;
       sync(st);
@@ -229,8 +346,13 @@ export function createMemoryRouteUI(handlers) {
         const mm = deck.querySelector('#mrouteMoreMenu');
         if (mm) mm.hidden = true;
       }
+      if (epilogue) {
+        epilogue.hidden = true;
+        epilogue.classList.remove('show');
+      }
     },
     sync,
+    syncDemo20,
     openPicker,
     closePicker,
   };

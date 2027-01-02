@@ -2,6 +2,11 @@
 // 严禁虚构任何假投稿、假署名、假点赞或假评论；所有文本纯文本安全转义防 XSS。
 
 import { REAL_GAP_YEARS, CONTRIBUTE_PRIORITY_SPOTS } from './contribute.js?v=83';
+import {
+  renderMemoryMapBoard,
+  openMemorySpotModal,
+  buildMemoryMapPins,
+} from './memory-map.js?v=92';
 
 function escText(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -15,7 +20,7 @@ export async function renderAlumniStoriesSection(deps = {}) {
 
   let payload = { verifiedCount: 0, stories: [], notice: '' };
   try {
-    const res = await fetch('alumni-stories.json?v=83');
+    const res = await fetch('alumni-stories.json?v=92');
     if (res.ok) payload = await res.json();
   } catch (_) {}
 
@@ -24,6 +29,18 @@ export async function renderAlumniStoriesSection(deps = {}) {
     getData: () => payload,
     // 供隐私/XSS 自动化脚本在内存中安全测试转义渲染（绝不污染持久化数据）
     renderPreviewForTest: (testPayload) => renderIntoHost(host, testPayload, deps),
+  };
+  window.__yanwaiMemoryMap = {
+    getPins: (override) => buildMemoryMapPins(override || payload),
+    openSpot: (spotId, override) => openMemorySpotModal(spotId, {
+      payloadOverride: override || payload,
+      openContribute: deps.openSiteContribute,
+    }),
+    renderPreviewForTest: (testPayload) => {
+      const board = host.querySelector('#alumniMemoryMapBoard');
+      if (board) renderMemoryMapBoard(board, testPayload, deps);
+      return buildMemoryMapPins(testPayload);
+    },
   };
   return payload;
 }
@@ -86,10 +103,14 @@ function renderIntoHost(host, payload, deps) {
         <div class="gap-spot-grid">${gapSpotsHtml}</div>
       </div>
     </div>
+    <div id="alumniMemoryMapBoard" class="mm-board-section"></div>
     <div class="stories-wrap">
       ${storiesHtml}
     </div>
   `;
+
+  const mmBoard = host.querySelector('#alumniMemoryMapBoard');
+  if (mmBoard) renderMemoryMapBoard(mmBoard, payload, deps);
 
   host.querySelectorAll('[data-gap-year]').forEach((btn) => {
     btn.addEventListener('click', () => {

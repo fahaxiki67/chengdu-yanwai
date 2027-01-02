@@ -6,15 +6,15 @@
 // 4. 完整打通五处建筑必做互动与 v80 路线联动（周五取箱、周日放箱/晚自习、夏天冰棍、中午食堂、毕业老教室/音乐厅）。
 
 import * as THREE from 'three';
-import {buildWing} from './school-wing.js?v=85';
-import { makePerson, poseWalk } from './people.js?v=89';
-import { fitCabinets, buildOutlook } from './window-view.js?v=90';
+import {buildWing} from './school-wing.js?v=92';
+import { makePerson, poseWalk } from './people.js?v=92';
+import { fitCabinets, buildOutlook } from './window-view.js?v=92';
 import {
   INTERIORS,
   INTERIOR_LIST,
   getInteriorConfig,
   isInteriorPosBlocked,
-} from './interior-data.js?v=85';
+} from './interior-data.js?v=92';
 import { SHOP_ITEMS } from './campus-shop-data.js?v=83';
 
 let gltfLoaderPromise = null;
@@ -431,9 +431,40 @@ export class YanwaiInteriorController {
       studyPt.position.set(0, 2.9, 0);
       scene.add(studyPt);
 
+      // v92 寄宿生活细节：老教室后墙实体 3D 匿名黑板报＋值日表（0 新增纹理，退出自动释放，绝无真实学生姓名）
+      const bbBack = new THREE.Group();
+      bbBack.position.set(0.25, 1.82, 4.92);
+      fac.addBox(bbBack, 0x6b472d, 0, 0, 0, 3.66, 1.24, 0.08);
+      fac.addBox(bbBack, 0x1e4438, 0, 0, -0.045, 3.48, 1.08, 0.03);
+      // 粉笔色彩区块（主题报头 + 三栏板报插画框 + 粉笔文字横条示意）
+      fac.addBox(bbBack, 0xe89b52, 0, 0.36, -0.068, 1.38, 0.14, 0.012);
+      fac.addBox(bbBack, 0x7bc2a8, -1.05, 0.02, -0.068, 0.88, 0.56, 0.012);
+      fac.addBox(bbBack, 0xf2e4c4, 0.05, 0.02, -0.068, 0.96, 0.56, 0.012);
+      fac.addBox(bbBack, 0xe6a89c, 1.08, 0.02, -0.068, 0.82, 0.56, 0.012);
+      for (let ln = 0; ln < 4; ln++) {
+        fac.addBox(bbBack, 0xfaf6ea, 0.05, 0.18 - ln * 0.11, -0.076, 0.72, 0.022, 0.008);
+      }
+      // 匿名值日表白板框（紧邻黑板报西侧，仅标「值日小组」格线，严禁姓名）
+      fac.addBox(bbBack, 0xd8d2c4, -2.52, -0.02, -0.02, 0.92, 1.06, 0.05);
+      fac.addBox(bbBack, 0x265e51, -2.52, 0.38, -0.052, 0.84, 0.14, 0.012);
+      for (let row = 0; row < 5; row++) {
+        fac.addBox(bbBack, 0x9aa4a0, -2.52, 0.22 - row * 0.15, -0.052, 0.78, 0.016, 0.008);
+      }
+      scene.add(bbBack);
+
       refs.lampMat = lampMat;
       refs.studyPt = studyPt;
     } else if (id === 'dorm') {
+      // v92 寄宿生活细节：寝室阳台上方晾衣杆与晾晒的盐外蓝白校服（纯几何 0 新增纹理，退出 100% 释放）
+      const dryGroup = new THREE.Group();
+      fac.addBox(dryGroup, 0xc0c8ce, 0, 2.38, -2.68, 3.45, 0.032, 0.032, { metalness: 0.55, roughness: 0.35 });
+      for (const hx of [-0.95, 0.85]) {
+        fac.addBox(dryGroup, 0xd8cab2, hx, 2.28, -2.68, 0.44, 0.024, 0.024);
+        fac.addBox(dryGroup, 0xf6f4ec, hx, 1.96, -2.68, 0.40, 0.56, 0.06);
+        fac.addBox(dryGroup, 0x23477c, hx, 2.15, -2.68, 0.44, 0.14, 0.068);
+        fac.addBox(dryGroup, 0x1e3352, hx, 1.56, -2.68, 0.32, 0.28, 0.055);
+      }
+      scene.add(dryGroup);
       // 可动画开关的左侧储物柜门（绕铰链旋转 95°）
       const doorPivot = new THREE.Group();
       doorPivot.position.set(1.48, 1.02, 2.28);
@@ -603,17 +634,25 @@ export class YanwaiInteriorController {
     if (!id || !refs) return;
     const simMin = typeof this.ctx?.getSimMin === 'function' ? this.ctx.getSimMin() : null;
     const weatherMode = typeof this.ctx?.getWeatherMode === 'function' ? this.ctx.getWeatherMode() : 'sunny';
+    const isOldEra = typeof this.ctx?.isOldEra === 'function' ? this.ctx.isOldEra() : true;
+    const sunDir = typeof this.ctx?.getSunDir === 'function' ? this.ctx.getSunDir() : [0.45, 0.78, 0.42];
     const isNightEnv = simMin !== null ? simMin >= 1145 : (id === 'classroom' ? this.roomState.classroomNight : this.roomState.dormLightOff);
     const isRainEnv = weatherMode === 'rain';
     const isSnowEnv = weatherMode === 'snow';
     const isSunsetEnv = !isNightEnv && simMin !== null && simMin >= 960 && simMin < 1145;
     const isEarlyEnv = !isNightEnv && simMin !== null && simMin < 510;
 
+    if (refs.dir && Array.isArray(sunDir) && sunDir.length === 3) {
+      refs.dir.position.set(sunDir[0] * 10, Math.max(3.5, sunDir[1] * 10), sunDir[2] * 10);
+    }
+
     this.wing?.setNight(id === 'classroom' ? (this.roomState.classroomNight || isNightEnv) : (this.roomState.dormLightOff || isNightEnv));
     refs.outlook?.light({
       night: id === 'classroom' ? (this.roomState.classroomNight || isNightEnv) : (this.roomState.dormLightOff || isNightEnv),
       simMin: simMin !== null ? simMin : ((id === 'classroom' ? this.roomState.classroomNight : this.roomState.dormLightOff) ? 1210 : 725),
       weatherMode,
+      isOldEra,
+      sunDir,
     });
 
     if (id === 'classroom') {
@@ -1403,6 +1442,18 @@ export class YanwaiInteriorController {
       `);
       return { ok: true, action: actId };
     }
+    if (actId === 'view_blackboard_duty') {
+      this.openModal('📌 后墙黑板报与值日表（匿名回忆示意）', `
+        <div class="int-schedule-grid">
+          <div><b>黑板报主题</b><span>「青春起航 · 新学期班级风采」（彩色粉笔手绘示意）</span></div>
+          <div><b>周一 / 周二</b><span>第一组、第二组 · 擦黑板、清扫讲台与过道</span></div>
+          <div><b>周三 / 周四</b><span>第三组、第四组 · 摆齐课桌、清理窗台与绿植浇水</span></div>
+          <div><b>周五放学前</b><span>第五组 · 关窗、断电、锁好前后门</span></div>
+        </div>
+        <p class="int-nb-note">隐私说明：值日表严格匿名，仅展示寄宿制班级轮值安排，不包含任何真实学生姓名或个人信息。</p>
+      `);
+      return { ok: true, action: actId };
+    }
 
     // === 2. 学生寝室互动 ===
     if (actId === 'toggle_locker') {
@@ -1701,6 +1752,26 @@ export class YanwaiInteriorController {
     this.pitch = this.pitchTarget = pitch;
     this._syncCamera(0, true);
     return true;
+  }
+
+  // v92 室内切换年代时给出清晰友好提示，并同步更新窗外远景与对应年代安全出口
+  onEraChanged(isOldEra) {
+    if (!this.isActive() || !this.activeCfg) return null;
+    this._applyRoomVisualStates();
+    const eraName = isOldEra ? '昔日盐外（2011–2020）' : '今日盐外（2021–2026）';
+    const matchingEnt = this.activeCfg.outdoorEntrances?.find(
+      (e) => !e.era || e.era === (isOldEra ? 'old' : 'new')
+    );
+    if (matchingEnt) this.activeEntrance = matchingEnt;
+    let tip = `🕰 已切换为${eraName}，窗外远景已同步更新，走出建筑即可看到校园变化。`;
+    if (this.activeId === 'shop') {
+      tip = isOldEra
+        ? '🕰 已切回昔日盐外：走出门即是北走廊旁朝向男生宿舍的校园小卖部。'
+        : '🕰 已切至今日盐外：原小卖部现为后勤服务部，出门后将自动回到对应安全入口。';
+    }
+    this.lastEraNotice = tip;
+    if (this.ctx.showToast) this.ctx.showToast(tip, 3600);
+    return { eraOld: isOldEra, notice: tip, returnEntrance: this.activeEntrance?.id || null };
   }
 
   syncEnvForTest() {

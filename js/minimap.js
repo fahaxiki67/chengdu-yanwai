@@ -156,6 +156,27 @@ const LABEL_OFFSETS = {
   hall:    [0, -4.5],
 };
 
+// 从像素坐标命中校园记忆地图标点（若点击记忆气泡优先触发记忆卡弹窗）
+export function hitTestMinimapMemoryPin(canvasEl, clientX, clientY, memoryPins) {
+  if (!canvasEl || !Array.isArray(memoryPins) || !memoryPins.length) return null;
+  const rect = canvasEl.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const cx = ((clientX - rect.left) / rect.width) * LOGICAL_W;
+  const cy = ((clientY - rect.top) / rect.height) * LOGICAL_H;
+  let best = null;
+  let bestD = 11.5;
+  for (const pin of memoryPins) {
+    const [px, py] = mapToCanvas(pin.x, pin.z);
+    // 气泡偏移在右上角 (+6, -6)，避免完全盖住地标中心点击
+    const d = Math.hypot(cx - (px + 6), cy - (py - 6));
+    if (d < bestD) {
+      bestD = d;
+      best = pin;
+    }
+  }
+  return best;
+}
+
 // 从像素坐标命中最近 POI（优先矩形内部命中，再按中心距兜底）
 export function hitTestMinimapPoi(canvasEl, clientX, clientY, pois, isOldEra) {
   const rect = canvasEl.getBoundingClientRect();
@@ -219,6 +240,8 @@ export function renderCampusMinimap(cv, state) {
     metNpcs,
     npcQuestTargetId,
     activeNavGoal,
+    memoryPins = null,
+    showMemoryPins = true,
     playerX,
     playerZ,
     viewAng,
@@ -668,6 +691,39 @@ export function renderCampusMinimap(cv, state) {
       ctx.fill();
       ctx.stroke();
     }
+  }
+
+  // 10b) v92 纯静态「校园记忆地图」地标记忆标点（有经审核故事亮琥珀金气泡，征集中显示柔和素雅圆环）
+  if (showMemoryPins && Array.isArray(memoryPins) && memoryPins.length) {
+    ctx.save();
+    for (const pin of memoryPins) {
+      const [px, py] = mapToCanvas(pin.x, pin.z);
+      const bx = px + 6;
+      const by = py - 6;
+      if (pin.count > 0) {
+        ctx.fillStyle = '#D9822B';
+        ctx.strokeStyle = '#FFFDF8';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.arc(bx, by, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFDF8';
+        ctx.font = '700 6.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pin.count > 9 ? '9+' : String(pin.count), bx, by + 0.4);
+      } else {
+        ctx.fillStyle = isDark ? 'rgba(244, 212, 146, 0.20)' : 'rgba(168, 70, 44, 0.14)';
+        ctx.strokeStyle = isDark ? 'rgba(244, 212, 146, 0.72)' : 'rgba(168, 70, 44, 0.62)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   // 11) 动态流光导航金线 + 终点定位水滴标
