@@ -20,8 +20,8 @@ import {
   getPhoto3DTarget,
   formatPhotoEvidenceNote,
 } from './js/photo-meta.js?v=91';
-import { createCampusAudioSystem } from './js/campus-audio.js?v=83';
-import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=89';
+import { createCampusAudioSystem } from './js/campus-audio.js?v=98';
+import { initMobileSceneSheet } from './js/mobile-scene-sheet.js?v=98';
 import {
   initWelcomeCard,
   getSavedSchoolProfile,
@@ -2531,9 +2531,44 @@ function showWebglFallbackUI(err) {
     const sfxTxt = $('#audioSfxVolTxt');
     const zoneEl = $('#audioZoneStatus');
     const allMuteBtn = $('#audioAllMuteBtn');
+    const trackListEl = $('#audioTrackList');
+
+    const FALLBACK_BGM_TITLES = [
+      '水边的阿狄丽娜',
+      '起风了',
+      '梦中的婚礼',
+      '献给爱丽丝',
+      '把回忆拼好给你',
+    ];
+
+    function renderAudioTrackList() {
+      if (!trackListEl) return;
+      const ctl = window.__yanwaiBgmControl;
+      const tracks = ctl?.getTracks ? ctl.getTracks() : FALLBACK_BGM_TITLES.map((title, idx) => ({ idx, title }));
+      const curIdx = ctl?.getCurrentIndex ? ctl.getCurrentIndex() : 0;
+      const isPlaying = ctl?.isPlaying ? ctl.isPlaying() : false;
+      trackListEl.innerHTML = tracks.map((tr, i) => {
+        const active = i === curIdx;
+        const cls = `audio-track-item${active ? ' active' : ''}${active && isPlaying ? ' playing' : ''}`;
+        return `<button type="button" class="${cls}" role="option" aria-selected="${active ? 'true' : 'false'}" data-track-idx="${i}">
+          <span class="atk-num">${i + 1}</span>
+          <span class="atk-title">${esc(tr.title)}</span>
+          <span class="atk-ind" aria-hidden="true">${active && isPlaying ? '<i></i><i></i><i></i>' : (active ? '当前' : '点播')}</span>
+        </button>`;
+      }).join('');
+      trackListEl.querySelectorAll('[data-track-idx]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const idx = Number(btn.dataset.trackIdx || 0);
+          window.__yanwaiBgmControl?.selectTrack?.(idx);
+          setTimeout(syncAudioPanelUI, 60);
+        });
+      });
+    }
 
     function syncAudioPanelUI() {
       const st = campusAudio.getState();
+      renderAudioTrackList();
       if (ambBtn) {
         ambBtn.textContent = st.ambientEnabled ? '开' : '关（默认）';
         ambBtn.classList.toggle('active', st.ambientEnabled);
@@ -2551,9 +2586,11 @@ function showWebglFallbackUI(err) {
         allMuteBtn.textContent = st.allMuted ? '🔇 已全部静音（已锁定）' : '🔇 全部静音';
       }
       if (zoneEl) {
-        zoneEl.textContent = st.indoorId
-          ? `室内声景：${st.currentZoneName}（室外低通衰减）`
-          : `当前区域：${st.currentZoneName || '校园'}`;
+        if (st.indoorId) {
+          zoneEl.textContent = `室内声景：${st.atmosphereLabel || st.currentZoneName}（室外低通衰减）`;
+        } else {
+          zoneEl.textContent = `当前声景：${st.atmosphereLabel || st.currentZoneName || '校园'}`;
+        }
       }
       const bMute = $('#bgmMute');
       if (bMute) {
@@ -2670,7 +2707,7 @@ async function ensureCampusInitialized(opts = {}) {
 
   campus3dPromise = (async () => {
     try {
-      const mod = await import('./js/campus-3d.js?v=96');
+      const mod = await import('./js/campus-3d.js?v=98');
       updateLoadingOverlay('loading', '正在唤醒建筑、林荫道与校园光影…');
       campus3dLoadCount += 1;
       campus3dApi = mod.mountCampus3D({

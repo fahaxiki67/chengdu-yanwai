@@ -1,5 +1,6 @@
-// 成都盐外 · 「场景」二级设置抽屉面板控制器（v89 升级版）
+// 成都盐外 · 「场景」二级设置抽屉面板控制器（v98 收口 safe-storage）
 // 收纳天气、作息、画质、弹幕、彩蛋、模式切换、自动淡出与减弱动态，收起后记住用户选择，不覆盖分享直链参数。
+import { safeGet, safeSet } from './safe-storage.js?v=93';
 
 const PREFS_STORAGE_KEY = 'yanwai_scene_prefs_v89';
 
@@ -16,7 +17,7 @@ const PERIOD_DEFS_FALLBACK = [
 
 export function loadScenePrefs() {
   try {
-    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    const raw = safeGet(PREFS_STORAGE_KEY, null);
     if (!raw) return {};
     const obj = JSON.parse(raw);
     return obj && typeof obj === 'object' ? obj : {};
@@ -28,7 +29,7 @@ export function loadScenePrefs() {
 export function saveScenePref(patch) {
   try {
     const cur = loadScenePrefs();
-    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...cur, ...patch }));
+    safeSet(PREFS_STORAGE_KEY, JSON.stringify({ ...cur, ...patch }));
   } catch {}
 }
 

@@ -1,6 +1,6 @@
 // 二层回廊与折返梯。局部坐标中，楼梯在 -Z，房间在 +X。教室与寝室各自保留原始房间坐标。
 import * as T from 'three';
-import { isInteriorPosBlocked } from './interior-data.js?v=92';
+import { isInteriorPosBlocked } from './interior-data.js?v=98';
 
 const H=3.8, A=-10, B=-13.52, L=-16, W=1.8, D=14, steps=11;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

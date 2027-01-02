@@ -1,4 +1,4 @@
-// 成都盐外 · 3D 双年代校园核心引擎模块（v96 桌面顶栏瘦身 + 校外天际线去白盒 + 草地雨路写实 + 下沉馆与室内烟火气）
+// 成都盐外 · 3D 双年代校园核心引擎模块（v98 电影级听觉声景 × 空气光影氛围 × 室内光影与可弹钢琴升级）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
 import {
@@ -7,6 +7,7 @@ import {
   buildOrganicShrubGeoV95,
   installCampusRealismV94,
 } from './realism-v94.js?v=96';
+import { createCampusAtmosphereV98 } from './atmosphere-v98.js?v=98';
 import { runStaticCampusBatcher } from './static-batcher-v95.js?v=95';
 import { schoolDay, breakAt, prepareWalker, posePupil, pullCase, createDismissalDemo } from './school-day.js?v=92';
 import {
@@ -39,7 +40,7 @@ import {
 import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=83';
 import { YanwaiMemoryRoutesController } from './memory-routes.js?v=92';
 import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=92';
-import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=92';
+import { findNearbyOutdoorEntrance, INTERIOR_LIST, getInteriorConfig } from './interior-data.js?v=98';
 import {
   loadVerifiedCampusMemories,
   buildMemoryMapPins,
@@ -5501,15 +5502,15 @@ const rainLines = new THREE.LineSegments(rainGeo, rainMat);
 rainLines.visible = false;
 campus.add(rainLines);
 
-// 雨天高空闪电折线（雷雨天每隔 8–14 秒在远空自然闪现一道分支电光，伴随天空瞬时电闪与极轻远雷！）
-const boltPos = new Float32Array(12 * 3);
+// 雨天高空分叉闪电折线（主干 11 段 + 2 条分支电弧 = 19 线段，零新增纹理，伴随统一三层立体声远雷！）
+const boltPos = new Float32Array(19 * 2 * 3);
 const boltGeo = new THREE.BufferGeometry();
 boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPos, 3));
 const boltMat = new THREE.LineBasicMaterial({ color: 0xEEF6FF, transparent: true, opacity: 0.95, fog: false });
-const lightningBolt = new THREE.Line(boltGeo, boltMat);
+const lightningBolt = new THREE.LineSegments(boltGeo, boltMat);
 lightningBolt.visible = false;
 scene.add(lightningBolt);
-let lightningFlash = 0, nextLightningAt = 4500, lightningDouble = false, thunderAudioCtx = null;
+let lightningFlash = 0, nextLightningAt = 4500, lightningDouble = false;
 
 // 春日樱花花瓣粒子系统（舒朗清雅 115 片，自然轻盈不糊屏）
 const PETAL_COUNT = 115;
@@ -5662,32 +5663,44 @@ autumnGroundMesh.visible = false;
 campus.add(autumnGroundMesh);
 function buildBoltAt(bx, bz) {
   const arr = boltGeo.attributes.position.array;
-  let cx = bx, cy = 115, cz = bz;
-  for (let i = 0; i < 12; i++) {
-    arr[i * 3] = cx; arr[i * 3 + 1] = cy; arr[i * 3 + 2] = cz;
-    cx += (Math.random() - 0.5) * 9.5;
-    cy -= 7.2 + Math.random() * 2.5;
-    cz += (Math.random() - 0.5) * 5.0;
+  let seg = 0;
+  const pushSeg = (x0, y0, z0, x1, y1, z1) => {
+    const o = seg * 6;
+    arr[o] = x0; arr[o + 1] = y0; arr[o + 2] = z0;
+    arr[o + 3] = x1; arr[o + 4] = y1; arr[o + 5] = z1;
+    seg++;
+  };
+  let cx = bx, cy = 118, cz = bz;
+  let fork1 = null, fork2 = null;
+  for (let i = 0; i < 11; i++) {
+    const nx = cx + (Math.random() - 0.5) * 9.2;
+    const ny = cy - (7.4 + Math.random() * 2.6);
+    const nz = cz + (Math.random() - 0.5) * 4.8;
+    pushSeg(cx, cy, cz, nx, ny, nz);
+    if (i === 3) fork1 = [nx, ny, nz];
+    if (i === 6) fork2 = [nx, ny, nz];
+    cx = nx; cy = ny; cz = nz;
+  }
+  for (const [fk, dirSign] of [[fork1, 1], [fork2, -1]]) {
+    let fx = fk[0], fy = fk[1], fz = fk[2];
+    for (let j = 0; j < 4; j++) {
+      const nx = fx + dirSign * (3.5 + Math.random() * 4.5);
+      const ny = fy - (5.2 + Math.random() * 2.4);
+      const nz = fz + (Math.random() - 0.5) * 3.8;
+      pushSeg(fx, fy, fz, nx, ny, nz);
+      fx = nx; fy = ny; fz = nz;
+    }
   }
   boltGeo.attributes.position.needsUpdate = true;
 }
 function playSoftThunder() {
-  if (typeof window.__yanwaiBgmMuted === 'function' && window.__yanwaiBgmMuted()) return;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!thunderAudioCtx) thunderAudioCtx = new AC();
-    if (thunderAudioCtx.state === 'suspended') return;
-    const ctx = thunderAudioCtx, dur = 2.6, sr = ctx.sampleRate;
-    const buf = ctx.createBuffer(1, Math.floor(sr * dur), sr);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.95));
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(115, ctx.currentTime); lp.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + dur);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.001, ctx.currentTime); g.gain.linearRampToValueAtTime(0.085, ctx.currentTime + 0.18); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    src.connect(lp); lp.connect(g); g.connect(ctx.destination);
-    src.start();
-  } catch {}
+  if (campusAudio && typeof campusAudio.playThunder === 'function') {
+    campusAudio.playThunder({
+      indoor: Boolean(interiorCtrl && interiorCtrl.isActive()),
+      distance: 0.35 + Math.random() * 0.4,
+      allowWithBgm: true,
+    });
+  }
 }
 
 /* ---------- [10] 校园活体群像：升旗仪仗方阵、上下午体育课、打球、雨天彩色小雨伞、6 位老师 & 扎马尾女生主角 ---------- */
@@ -6029,6 +6042,9 @@ const buildingDoors = [];
   window.__applyV41GardenSeason('summer');
 }
 
+// v98 电影级校园空气感与微光氛围（斜阳丁达尔光束、梧桐金尘、夏夜水畔萤火虫、雷雨落地水花微环，严格 +0 WebGL 纹理）
+const atmosphereV98 = createCampusAtmosphereV98({ parent: campus, isMobile: IS_MOBILE });
+
 // v95 全校静态安全合批（在 6000+ 行动态师生/玩法生成前执行，天然隔离全部动态角色，严格守恒 doors=21 / snow=240 / win=74 / 21 组 GLB LOD / 四季 / 点击！）
 const v95BatchStats = runStaticCampusBatcher({
   scene,
@@ -6052,6 +6068,7 @@ const v95BatchStats = runStaticCampusBatcher({
     snowFlakeMesh,
     leafMesh,
     autumnGroundMesh,
+    atmosphereV98?.root,
     skyDome,
     nightSkyGroup,
     v56Surroundings?.surroundRoot,
@@ -11430,6 +11447,18 @@ function animate(now) {
       camX: camera.position.x, camZ: camera.position.z, camYaw: walkYaw,
       isCampusActive: true, interiorId,
     });
+    if (campusAudio.syncPlane) {
+      campusAudio.syncPlane({
+        active: Boolean(planeSys?.active),
+        progress: planeSys?.active ? (planeSys.t / Math.max(1, planeSys.dur)) : 0,
+        x: planeSys?.g?.position?.x || 0,
+        z: planeSys?.g?.position?.z || 0,
+        camX: camera.position.x,
+        camZ: camera.position.z,
+        camYaw: walkYaw,
+        indoor: true,
+      });
+    }
     if ($('#view-campus').classList.contains('active')) {
       renderer.render(interiorCtrl.getActiveScene(), camera);
     }
@@ -11582,6 +11611,18 @@ function animate(now) {
   );
   avenueDay.skyCol.copy(lit.horizon);
   if (realismV94) realismV94.update({ nowSec: now * 0.001, weatherMode, nightK: dusk });
+  if (atmosphereV98) {
+    atmosphereV98.update({
+      nowSec: now * 0.001,
+      dt,
+      weatherMode,
+      simMin: m,
+      lit,
+      camY: camera.position.y,
+      qualityMode,
+      reducedMotion: document.body.classList.contains('reduce-motion'),
+    });
+  }
   if (dtSim > 0) {
     if (waterBumpTex) {
       waterBumpTex.offset.x = (waterBumpTex.offset.x + dt * 0.045) % 1;
@@ -11613,7 +11654,8 @@ function animate(now) {
     // 阶梯阅读同学：周六空校、雷雨天、深夜(>=21:30)自动室内避雨/回寝室，其余白天与黄昏惬意读书
     sunkenReadersGroup.visible = !isRain && simDay !== 6 && m >= 450 && m <= 1290;
   }
-  const haloOp = Math.max(dusk * 0.34, isRain ? 0.16 : 0);
+  const lampBreath = 0.93 + 0.07 * Math.sin(now * 0.0022);
+  const haloOp = Math.max(dusk * 0.40 * lampBreath, isRain ? 0.19 : 0);
   lampHalos.forEach((hm) => { hm.opacity = haloOp; });
   lampLights.forEach((pl) => { pl.intensity = Math.max(dusk * 18, isRain ? 4.5 : 0); });
 
@@ -11708,6 +11750,19 @@ function animate(now) {
         planeSys.navGrn.visible = navVis;
         planeSys.strobe.visible = navVis && ((now % 1100) < 120);
       }
+    }
+    if (campusAudio && typeof campusAudio.syncPlane === 'function') {
+      const pCamYaw = walkOn ? walkYaw : Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z);
+      campusAudio.syncPlane({
+        active: Boolean(planeSys.active),
+        progress: planeSys.active ? (planeSys.t / Math.max(1, planeSys.dur)) : 0,
+        x: planeSys.g.position.x,
+        z: planeSys.g.position.z,
+        camX: camera.position.x,
+        camZ: camera.position.z,
+        camYaw: pCamYaw,
+        indoor: false,
+      });
     }
   }
   carHeadMats.forEach((cm) => { cm.emissiveIntensity = Math.max(dusk * 3.0, isRain ? 1.4 : 0); });
@@ -13117,12 +13172,22 @@ function animate(now) {
       const approxSpeed = dt > 0.0001 ? (movedDist / dt) : 0;
       const onStairsNow = Math.abs(lift) > 0.04 && Math.abs(lift) < 0.36;
       const routeProp = memoryRoutes?.getDebugState?.()?.prop || null;
+      const detectSurface = (px, pz) => {
+        if (weatherMode === 'snow') return 'snow';
+        if (weatherMode === 'rain') return 'rain_puddle';
+        if (px >= 22.0 && px <= 44.0 && pz >= 58.0 && pz <= 82.0) return 'brick';
+        if (Math.abs(px) <= 10.6 && pz >= -22.5 && pz <= 19.0) return 'grass';
+        if (Math.abs(px) <= 18.6 && pz >= -34.5 && pz <= 28.5) return 'track';
+        if (px >= -16.0 && px <= 12.0 && pz >= 86.0 && pz <= 112.0) return 'grass';
+        return 'asphalt';
+      };
       campusAudio.syncMovement({
         moving: isMovingNow && !inAirNow,
         speed: approxSpeed,
         dt,
         onStairs: onStairsNow,
         pullingSuitcase: routeProp === 'suitcase',
+        surface: detectSurface(walkPos.x, walkPos.z),
       });
     }
     walkAnim.move += (Number(isMovingNow) - walkAnim.move) * kAnim;
@@ -13657,7 +13722,7 @@ let interiorLoadPromise = null;
 async function ensureInteriorController() {
   if (interiorCtrl) return interiorCtrl;
   if (!interiorLoadPromise) {
-    interiorLoadPromise = import('./campus-interiors.js?v=96').then(({ YanwaiInteriorController }) => {
+    interiorLoadPromise = import('./campus-interiors.js?v=98').then(({ YanwaiInteriorController }) => {
       interiorCtrl = new YanwaiInteriorController({
         renderer,
         camera,
@@ -14524,6 +14589,11 @@ window.__yanwaiDebug = {
   let bgmIdx = 0, bgmPlaying = false, bgmUserPaused = false, bgmMuted = false, bgmFadeTimer = null, bgmAutoBlocked = false;
   const btnToggle = $('#bgmToggle'), btnMute = $('#bgmMute'), btnNext = $('#bgmNext');
 
+  const BGM_ICON_PLAY = '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7Z" fill="currentColor" stroke="none"/></svg>';
+  const BGM_ICON_PAUSE = '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7ZM13.5 5H17v14h-3.5Z" fill="currentColor" stroke="none"/></svg>';
+  const BGM_ICON_SOUND = '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+  let bgmDuckScale = 1.0;
+
   function updateBgmUI() {
     const t = BGM_TRACKS[bgmIdx];
     if (btnToggle) {
@@ -14532,11 +14602,11 @@ window.__yanwaiDebug = {
       btnToggle.classList.toggle('playing', activePlay);
       btnToggle.classList.toggle('need-tap', !bgmPlaying && !bgmUserPaused && !bgmMuted && bgmAutoBlocked);
       if (bgmPlaying) {
-        btnToggle.innerHTML = `⏸ <span id="bgmTrackName">${esc(t.title)}</span>`;
+        btnToggle.innerHTML = `${BGM_ICON_PAUSE}<span id="bgmTrackName">${esc(t.title)}</span>`;
       } else if (bgmAutoBlocked && !bgmUserPaused) {
-        btnToggle.innerHTML = `🔊 <span class="bgm-play-prefix">点此开声 · </span><span id="bgmTrackName">${esc(t.title)}</span>`;
+        btnToggle.innerHTML = `${BGM_ICON_SOUND}<span class="bgm-play-prefix">点此开声 · </span><span id="bgmTrackName">${esc(t.title)}</span>`;
       } else {
-        btnToggle.innerHTML = `▶ <span class="bgm-play-prefix">播放 · </span><span id="bgmTrackName">${esc(t.title)}</span>`;
+        btnToggle.innerHTML = `${BGM_ICON_PLAY}<span class="bgm-play-prefix">播放 · </span><span id="bgmTrackName">${esc(t.title)}</span>`;
       }
       btnToggle.title = bgmPlaying ? '点击暂停背景轻音乐' : '点击播放背景轻音乐（浏览器限制自动发声时轻点任意处即自动响起）';
     }
@@ -14547,6 +14617,9 @@ window.__yanwaiDebug = {
         : '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
       btnMute.innerHTML = bgmMuted ? `${mIcon}<span class="bgm-mute-txt">已静音</span>` : `${mIcon}<span class="bgm-mute-txt">静音</span>`;
       btnMute.title = bgmMuted ? '点击恢复声音' : '一键静音（同步静音雷声）';
+    }
+    if (typeof window.__yanwaiSyncAudioUI === 'function') {
+      try { window.__yanwaiSyncAudioUI(); } catch {}
     }
   }
 
@@ -14571,7 +14644,16 @@ window.__yanwaiDebug = {
   }
 
   function scaledTrackVol(tr) {
-    return Math.max(0, Math.min(1, (tr?.vol ?? 0.18) * bgmVolScale));
+    return Math.max(0, Math.min(1, (tr?.vol ?? 0.18) * bgmVolScale * bgmDuckScale));
+  }
+
+  if (campusAudio && typeof campusAudio.onBgmDuckChange === 'function') {
+    campusAudio.onBgmDuckChange((isDuck) => {
+      bgmDuckScale = isDuck ? 0.18 : 1.0;
+      if (bgmPlaying && !bgmMuted) {
+        fadeVolumeTo(scaledTrackVol(BGM_TRACKS[bgmIdx]), isDuck ? 360 : 950);
+      }
+    });
   }
 
   if (campusAudio && typeof campusAudio.onBgmPrefChange === 'function') {
@@ -14677,9 +14759,22 @@ window.__yanwaiDebug = {
   // 微信与手机/桌面浏览器最强自动播放兼容（进站立即尝试 + 微信 WeixinJSBridgeReady 自动播 + 任意首次触碰/点击/按键/滚轮捕获即刻响起！）
   window.__yanwaiBgmMuted = () => bgmMuted || bgmUserPaused || !bgmPlaying;
   window.__yanwaiSoundMuted = () => bgmMuted;
+  window.__yanwaiBgmControl = {
+    getTracks: () => BGM_TRACKS.map((tr, idx) => ({ idx, title: tr.title })),
+    getCurrentIndex: () => bgmIdx,
+    isPlaying: () => Boolean(bgmPlaying && !bgmMuted),
+    selectTrack: (idx) => {
+      bgmUserPaused = false;
+      if (bgmMuted) {
+        bgmMuted = false;
+        bgmAudio.muted = false;
+        campusAudio.setAllMuted ? campusAudio.setAllMuted(false) : campusAudio.setMuted(false);
+      }
+      playTrack(idx, true);
+    },
+  };
   function tryAutoStart(e) {
     if (bgmMuted) return; // 红线：全部静音严格锁定，绝不因后续点击页面重新拉响！
-    if (thunderAudioCtx && thunderAudioCtx.state === 'suspended') { try { thunderAudioCtx.resume(); } catch {} }
     campusAudio.unlock();
     if (bgmUserPaused || bgmMuted || bgmPlaying) return;
     if (e && e.target && e.target.closest && e.target.closest('#bgmBar')) return;
@@ -15361,6 +15456,19 @@ if (window.__yanwaiDebug) {
       triangles: renderer.info.render.triangles,
     };
   };
+  window.__yanwaiDebug.v98 = () => ({
+    atmosphere: atmosphereV98 ? atmosphereV98.getAudit() : null,
+    audio: campusAudio ? campusAudio.getState() : null,
+    bgmTracks: window.__yanwaiBgmControl ? window.__yanwaiBgmControl.getTracks() : [],
+    bgmCurrentIndex: window.__yanwaiBgmControl ? window.__yanwaiBgmControl.getCurrentIndex() : -1,
+    doors: buildingDoors.length,
+    snow: snowMeshes.length,
+    win: openWindows.length,
+    textures: renderer.info.memory.textures,
+    geometries: renderer.info.memory.geometries,
+    drawCalls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+  });
   window.__yanwaiDebug.getRenderLoopState = () => ({
     rafRunning: _rafId !== 0,
     loopRunning: _loopRunning,

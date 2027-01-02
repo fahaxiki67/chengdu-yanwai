@@ -6,7 +6,7 @@
 // 4. 完整打通五处建筑必做互动与 v80 路线联动（周五取箱、周日放箱/晚自习、夏天冰棍、中午食堂、毕业老教室/音乐厅）。
 
 import * as THREE from 'three';
-import {buildWing} from './school-wing.js?v=92';
+import {buildWing} from './school-wing.js?v=98';
 import { makePerson, poseWalk } from './people.js?v=92';
 import { fitCabinets, buildOutlook } from './window-view.js?v=92';
 import {
@@ -14,7 +14,7 @@ import {
   INTERIOR_LIST,
   getInteriorConfig,
   isInteriorPosBlocked,
-} from './interior-data.js?v=92';
+} from './interior-data.js?v=98';
 import { SHOP_ITEMS } from './campus-shop-data.js?v=83';
 
 let gltfLoaderPromise = null;
@@ -131,6 +131,7 @@ export class YanwaiInteriorController {
       shopFreezerOpen: false,
       shopPickedItem: null, // 'pudding' | 'greenice' | itemId
       hallShowMode: false,
+      hallPianoOpen: false,
     };
 
     // 室内拖拽环视状态
@@ -268,6 +269,144 @@ export class YanwaiInteriorController {
     modal.addEventListener('click', (e) => {
       if (e.target === modal) this.closeModal();
     });
+
+    // 4. v98 音乐厅可弹三角钢琴迷你琴台（仅在音乐厅点击「弹奏舞台三角钢琴」时显示，支持触屏与键盘 A-K 及 3 首校园曲目）
+    let pianoDock = document.getElementById('hallPianoDock');
+    if (!pianoDock) {
+      const PIANO_KEYS = [
+        { midi: 60, note: 'do', key: 'A', code: 'KeyA' },
+        { midi: 62, note: 're', key: 'S', code: 'KeyS' },
+        { midi: 64, note: 'mi', key: 'D', code: 'KeyD' },
+        { midi: 65, note: 'fa', key: 'F', code: 'KeyF' },
+        { midi: 67, note: 'sol', key: 'G', code: 'KeyG' },
+        { midi: 69, note: 'la', key: 'H', code: 'KeyH' },
+        { midi: 71, note: 'si', key: 'J', code: 'KeyJ' },
+        { midi: 72, note: 'do\'', key: 'K', code: 'KeyK' },
+      ];
+      pianoDock = document.createElement('div');
+      pianoDock.id = 'hallPianoDock';
+      pianoDock.className = 'hall-piano-dock';
+      pianoDock.hidden = true;
+      pianoDock.innerHTML = `
+        <div class="hall-piano-head">
+          <strong>舞台三角钢琴 · 音乐厅立体声混响</strong>
+          <button type="button" id="hallPianoCloseBtn" class="interior-modal-close" aria-label="收起钢琴">✕</button>
+        </div>
+        <div class="hall-piano-songs" role="group" aria-label="校园旋律自动演奏">
+          <button type="button" class="hall-piano-song-btn" data-piano-song="farewell">送别 · 毕业季</button>
+          <button type="button" class="hall-piano-song-btn" data-piano-song="afterschool">梧桐道放学小品</button>
+          <button type="button" class="hall-piano-song-btn" data-piano-song="twinkle">星光琴房小调</button>
+          <button type="button" class="hall-piano-song-btn" id="hallPianoStopBtn" hidden>停止演奏</button>
+        </div>
+        <div class="hall-piano-keys" role="group" aria-label="八键钢琴键盘">
+          ${PIANO_KEYS.map((k, idx) => `<button type="button" class="piano-key" data-midi="${k.midi}" data-kidx="${idx}" data-kcode="${k.code}"><b>${k.note}</b><small>${k.key}</small></button>`).join('')}
+        </div>
+        <p class="hall-piano-tip"><span>点按琴键或按键盘 A–K 试弹（弹琴自动调柔背景音乐）</span><span id="hallPianoStatus">待演奏</span></p>
+      `;
+      stage.appendChild(pianoDock);
+
+      const pressKeyByIdx = (idx, midi) => {
+        window.__yanwaiAudio?.playPianoNote?.(midi, 1.45, 0.76);
+        this._pulsePianoKey3D(idx);
+        const keyBtn = pianoDock.querySelector(`.piano-key[data-kidx="${idx}"]`);
+        if (keyBtn) {
+          keyBtn.classList.add('is-pressed');
+          setTimeout(() => keyBtn.classList.remove('is-pressed'), 180);
+        }
+      };
+
+      pianoDock.querySelectorAll('.piano-key').forEach((btn) => {
+        btn.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+          pressKeyByIdx(Number(btn.dataset.kidx || 0), Number(btn.dataset.midi || 60));
+          const stEl = pianoDock.querySelector('#hallPianoStatus');
+          if (stEl) stEl.textContent = `弹奏：${btn.querySelector('b')?.textContent || ''}`;
+        });
+      });
+
+      const stopBtn = pianoDock.querySelector('#hallPianoStopBtn');
+      const syncSongBtns = (activeId = null) => {
+        pianoDock.querySelectorAll('[data-piano-song]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.pianoSong === activeId);
+        });
+        if (stopBtn) stopBtn.hidden = !activeId;
+        const stEl = pianoDock.querySelector('#hallPianoStatus');
+        if (stEl) {
+          const songTitle = activeId ? (window.__yanwaiAudio?.pianoSongs?.[activeId]?.title || '演奏中') : '待演奏';
+          stEl.textContent = activeId ? `自动演奏：${songTitle}` : '待演奏';
+        }
+      };
+      this._syncPianoSongBtns = syncSongBtns;
+
+      pianoDock.querySelectorAll('[data-piano-song]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const songId = btn.dataset.pianoSong;
+          const ok = window.__yanwaiAudio?.playPianoSong?.(
+            songId,
+            (midi) => {
+              const mapMidi = { 59: 6, 60: 0, 62: 1, 64: 2, 65: 3, 67: 4, 69: 5, 71: 6, 72: 7, 74: 7 };
+              const kIdx = mapMidi[midi] ?? (midi % 8);
+              this._pulsePianoKey3D(kIdx);
+              const kb = pianoDock.querySelector(`.piano-key[data-kidx="${kIdx}"]`);
+              if (kb) {
+                kb.classList.add('is-pressed');
+                setTimeout(() => kb.classList.remove('is-pressed'), 180);
+              }
+            },
+            () => syncSongBtns(null)
+          );
+          if (ok) syncSongBtns(songId);
+          else if (this.ctx.showToast) this.ctx.showToast('当前已开启全部静音，解除静音后即可听见钢琴声。', 2600);
+        });
+      });
+
+      stopBtn?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        window.__yanwaiAudio?.stopPianoSong?.();
+        syncSongBtns(null);
+      });
+
+      pianoDock.querySelector('#hallPianoCloseBtn')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this._setHallPianoOpen(false);
+      });
+
+      window.addEventListener('keydown', (ev) => {
+        if (!this.isActive() || this.activeId !== 'hall' || !this.roomState.hallPianoOpen) return;
+        if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        const hit = PIANO_KEYS.findIndex((k) => k.code === ev.code);
+        if (hit >= 0) {
+          ev.preventDefault();
+          pressKeyByIdx(hit, PIANO_KEYS[hit].midi);
+        }
+      });
+    }
+    this.pianoDockEl = pianoDock;
+  }
+
+  _pulsePianoKey3D(kIdx = 0) {
+    const refs = this.dynamicRefs;
+    if (refs?.pianoKeys && refs.pianoKeys[kIdx]) {
+      refs.pianoKeys[kIdx].userData.press = 1.0;
+    }
+    if (refs?.pianoAura) {
+      refs.pianoAura.userData.glow = 1.0;
+    }
+  }
+
+  _setHallPianoOpen(open) {
+    const next = Boolean(open && this.activeId === 'hall');
+    this.roomState.hallPianoOpen = next;
+    if (this.pianoDockEl) this.pianoDockEl.hidden = !next;
+    if (next) {
+      const wt = document.getElementById('walkToast');
+      if (wt) wt.hidden = true;
+    } else {
+      window.__yanwaiAudio?.stopPianoSong?.();
+      this._syncPianoSongBtns?.(null);
+    }
+    this._renderHUD();
   }
 
   _bindCanvasLook() {
@@ -484,6 +623,50 @@ export class YanwaiInteriorController {
       fac.addBox(crSmoke, 0xd4b678, -3.24, 0.10, 4.86, 0.16, 0.20, 0.06, { rz: 0.12 });
       scene.add(crSmoke);
 
+      // v98 教室窗边斜阳丁达尔光束 + 空中飘浮粉笔微尘 + 同步校园时间的墙面挂钟（0 新增纹理，全部自动释放）
+      const crSunGroup = new THREE.Group();
+      const beamMat = fac.stdMat(0xffe9b5, { emissive: 0xffd98a, emissiveIntensity: 0.65, opacity: 0.075, doubleSide: true, unique: true });
+      beamMat.depthWrite = false;
+      for (const bz of [-2.4, 0.0, 2.4]) {
+        const shaft = new THREE.Mesh(fac.boxGeo(3.6, 0.12, 1.55), beamMat);
+        shaft.position.set(2.55, 1.72, bz);
+        shaft.rotation.z = 0.44;
+        crSunGroup.add(shaft);
+      }
+      const dustMotes = [];
+      const moteMat = fac.stdMat(0xfff4cf, { emissive: 0xffe49c, emissiveIntensity: 0.9, opacity: 0.42, unique: true });
+      moteMat.depthWrite = false;
+      const moteGeo = fac.boxGeo(0.022, 0.022, 0.022);
+      for (let mi = 0; mi < 16; mi++) {
+        const m = new THREE.Mesh(moteGeo, moteMat);
+        const bx = 0.9 + (mi % 4) * 0.82;
+        const by = 1.15 + ((mi * 37) % 10) * 0.14;
+        const bz = -2.8 + (mi / 16) * 5.6;
+        m.position.set(bx, by, bz);
+        m.userData = { bx, by, bz, ph: mi * 0.78 };
+        crSunGroup.add(m);
+        dustMotes.push(m);
+      }
+      scene.add(crSunGroup);
+
+      // 黑板右上方空白墙面走动挂钟（指针同步校园 simMin，避开红横幅与右侧原墙框）
+      const clockGroup = new THREE.Group();
+      clockGroup.position.set(2.15, 2.78, -4.90);
+      fac.addBox(clockGroup, 0x3b4846, 0, 0, 0, 0.34, 0.34, 0.04);
+      fac.addBox(clockGroup, 0xfaf6ec, 0, 0, 0.022, 0.28, 0.28, 0.01);
+      const hourHand = new THREE.Group();
+      hourHand.position.set(0, 0, 0.032);
+      fac.addBox(hourHand, 0x22282a, 0, 0.038, 0, 0.016, 0.08, 0.008);
+      const minHand = new THREE.Group();
+      minHand.position.set(0, 0, 0.036);
+      fac.addBox(minHand, 0x9e3a2c, 0, 0.052, 0, 0.011, 0.11, 0.008);
+      clockGroup.add(hourHand, minHand);
+      scene.add(clockGroup);
+
+      refs.sunbeams = crSunGroup;
+      refs.dustMotes = dustMotes;
+      refs.clockHour = hourHand;
+      refs.clockMin = minHand;
       refs.lampMat = lampMat;
       refs.studyPt = studyPt;
     } else if (id === 'dorm') {
@@ -559,6 +742,17 @@ export class YanwaiInteriorController {
       const deskPt = new THREE.PointLight(0xffcb78, 0.2, 5.5, 1.6);
       deskPt.position.set(-1.55, 1.18, 2.95);
       scene.add(deskPt);
+
+      // v98 寝室熄灯后窗帘缝隙静谧银蓝月光束（仅熄灯且非雨天显示，0 新增纹理）
+      const moonMat = fac.stdMat(0x9fc2f0, { emissive: 0x7ea8e6, emissiveIntensity: 0.72, opacity: 0.095, doubleSide: true, unique: true });
+      moonMat.depthWrite = false;
+      const moonBeam = new THREE.Mesh(fac.boxGeo(1.18, 0.08, 3.35), moonMat);
+      moonBeam.position.set(0, 1.38, -1.62);
+      moonBeam.rotation.x = 0.42;
+      moonBeam.visible = false;
+      scene.add(moonBeam);
+
+      refs.moonBeam = moonBeam;
       refs.lampMat = lampMat;
       refs.deskLampMat = deskLampMat;
       refs.mainPt = mainPt;
@@ -734,13 +928,33 @@ export class YanwaiInteriorController {
       }
       // 舞台左侧立式/三角钢琴简影与琴凳（位于 x=-4.4, z=-4.8 绝不挡中央主舞台动线）
       fac.addBox(hallSmoke, 0x1c2026, -4.35, 1.56, -4.85, 1.32, 0.34, 1.62, { roughness: 0.24, metalness: 0.18 });
-      fac.addBox(hallSmoke, 0xfaf8f2, -4.35, 1.46, -4.06, 1.18, 0.06, 0.24);
+      fac.addBox(hallSmoke, 0x14171c, -4.35, 1.82, -4.96, 1.24, 0.05, 1.25, { rx: 0.28, roughness: 0.22, metalness: 0.22 }); // 微微撑开的三角钢琴琴盖
+      fac.addBox(hallSmoke, 0x262a30, -4.35, 1.44, -4.08, 1.22, 0.04, 0.28);
+      // v98 8 枚可同步按下微动的 3D 白键与温暖音符光晕（0 新增纹理，全部自动释放）
+      const pianoKeys = [];
+      for (let ki = 0; ki < 8; ki++) {
+        const km = fac.stdMat(0xfcfaf4, { roughness: 0.28, emissive: 0xffcf7a, emissiveIntensity: 0.0, unique: true });
+        const kMesh = new THREE.Mesh(fac.boxGeo(0.125, 0.042, 0.22), km);
+        const kx = -4.84 + ki * 0.14;
+        kMesh.position.set(kx, 1.485, -4.04);
+        kMesh.userData = { baseY: 1.485, press: 0 };
+        hallSmoke.add(kMesh);
+        pianoKeys.push(kMesh);
+      }
+      const pianoAuraMat = fac.stdMat(0xffd98c, { emissive: 0xffca68, emissiveIntensity: 0.9, opacity: 0.0, doubleSide: true, unique: true });
+      pianoAuraMat.depthWrite = false;
+      const pianoAura = new THREE.Mesh(fac.boxGeo(1.18, 0.06, 0.28), pianoAuraMat);
+      pianoAura.position.set(-4.35, 1.54, -4.04);
+      pianoAura.userData = { glow: 0 };
+      hallSmoke.add(pianoAura);
       for (const [lx, lz] of [[-4.85, -4.20], [-3.85, -4.20], [-4.35, -5.48]]) {
         fac.addBox(hallSmoke, 0x1c2026, lx, 1.14, lz, 0.09, 0.60, 0.09);
       }
       fac.addBox(hallSmoke, 0x262a30, -4.35, 1.10, -3.52, 0.68, 0.50, 0.34);
       scene.add(hallSmoke);
 
+      refs.pianoKeys = pianoKeys;
+      refs.pianoAura = pianoAura;
       refs.footLampMat = footLampMat;
       refs.hallMainPt = hallMainPt;
       refs.stagePt = stagePt;
@@ -792,6 +1006,16 @@ export class YanwaiInteriorController {
         refs.studyPt.color.setHex(night ? 0xffe9be : 0xfff8ea);
       }
       if (refs.lampMat) refs.lampMat.emissiveIntensity = night ? 1.35 : (isRainEnv ? 0.65 : 0.28);
+      if (refs.sunbeams) {
+        refs.sunbeams.visible = !night && !isRainEnv && !isSnowEnv;
+      }
+      if (refs.clockHour && refs.clockMin) {
+        const curM = simMin !== null ? simMin : (night ? 1210 : 600);
+        const hAng = -((curM % 720) / 720) * Math.PI * 2;
+        const mAng = -((curM % 60) / 60) * Math.PI * 2;
+        refs.clockHour.rotation.z = hAng;
+        refs.clockMin.rotation.z = mAng;
+      }
     } else if (id === 'dorm') {
       const off = this.roomState.dormLightOff || isNightEnv;
 
@@ -806,6 +1030,7 @@ export class YanwaiInteriorController {
       if (refs.deskPt) refs.deskPt.intensity = off ? 1.25 : 0.18;
       if (refs.lampMat) refs.lampMat.emissiveIntensity = off ? 0.06 : 0.85;
       if (refs.deskLampMat) refs.deskLampMat.emissiveIntensity = off ? 1.15 : 0.10;
+      if (refs.moonBeam) refs.moonBeam.visible = Boolean(off && !isRainEnv);
       if (refs.suitcase) {
         if (this.roomState.dormSuitcaseTaken) {
           refs.suitcase.position.set(0.32, 0, 0.58);
@@ -1007,6 +1232,11 @@ export class YanwaiInteriorController {
 
   _disposeActiveScene() {
     this.closeModal();
+    this.roomState.hallPianoOpen = false;
+    if (this.pianoDockEl) this.pianoDockEl.hidden = true;
+    window.__yanwaiAudio?.stopPianoSong?.();
+    window.__yanwaiAudio?.stopMovement?.();
+    this._syncPianoSongBtns?.(null);
     this.wing?.dispose();
     this.wing=null;
     this._dragActive=false;
@@ -1257,6 +1487,19 @@ export class YanwaiInteriorController {
       }
     }
 
+    // 室内脚步声实时同步（带房间混响，停步瞬间归零）
+    if (window.__yanwaiAudio?.syncMovement) {
+      const onStairs = this.wing?.zone === 'flight1' || this.wing?.zone === 'flight2';
+      window.__yanwaiAudio.syncMovement({
+        moving,
+        speed: moving ? ((keys.ShiftLeft || keys.ShiftRight) ? 5.6 : 3.2) : 0,
+        dt: safeDt,
+        onStairs,
+        pullingSuitcase: false,
+        surface: 'indoor',
+      });
+    }
+
     // 室内角色轻步行摆臂动画
     if (this.avatarGroup?.visible && this.avatarGroup?.userData) {
       const rig=this.avatarGroup.userData.rig;
@@ -1264,12 +1507,34 @@ export class YanwaiInteriorController {
       poseWalk(rig,this.avatarPhase,moving?1:0,0,0,0,performance.now()*.001,true);
     }
 
-    // 动态建筑构件微动画（吊扇旋转、储物柜门平滑开合、冰柜盖平滑推拉、小卖部阿姨点头）
+    // 动态建筑构件微动画（吊扇旋转、微尘缓漂、钢琴琴键回弹、储物柜门平滑开合、冰柜盖平滑推拉、小卖部阿姨点头）
     const refs = this.dynamicRefs;
     refs.outlook?.update(safeDt, this.roomState.windowOpen);
     if (refs.fans) {
       const spin = safeDt * 2.2;
       for (const f of refs.fans) f.rotation.y += spin;
+    }
+    if (refs.dustMotes && refs.sunbeams?.visible) {
+      const tSec = performance.now() * 0.001;
+      for (const m of refs.dustMotes) {
+        const u = m.userData;
+        m.position.x = u.bx + Math.sin(tSec * 0.48 + u.ph) * 0.14;
+        m.position.y = u.by + Math.sin(tSec * 0.36 + u.ph * 1.4) * 0.12;
+        m.position.z = u.bz + Math.cos(tSec * 0.42 + u.ph) * 0.14;
+      }
+    }
+    if (refs.pianoKeys) {
+      for (const km of refs.pianoKeys) {
+        if (km.userData.press > 0.001) {
+          km.userData.press = Math.max(0, km.userData.press - safeDt * 4.2);
+          km.position.y = km.userData.baseY - km.userData.press * 0.022;
+          if (km.material) km.material.emissiveIntensity = km.userData.press * 0.95;
+        }
+      }
+    }
+    if (refs.pianoAura && refs.pianoAura.userData.glow > 0.001) {
+      refs.pianoAura.userData.glow = Math.max(0, refs.pianoAura.userData.glow - safeDt * 1.6);
+      if (refs.pianoAura.material) refs.pianoAura.material.opacity = refs.pianoAura.userData.glow * 0.22;
     }
     if (refs.steamPuffs) {
       const tSec = performance.now() * 0.001;
@@ -1413,6 +1678,7 @@ export class YanwaiInteriorController {
         else if (act.id === 'toggle_dorm_light') active = this.roomState.dormLightOff;
         else if (act.id === 'shop_freezer') active = this.roomState.shopFreezerOpen;
         else if (act.id === 'hall_show_light') active = this.roomState.hallShowMode;
+        else if (act.id === 'hall_piano') active = this.roomState.hallPianoOpen;
 
         btn.classList.toggle('is-active', active);
         btn.textContent = (active && act.activeLabel) ? act.activeLabel : act.label;
@@ -1835,6 +2101,15 @@ export class YanwaiInteriorController {
       toast(this.roomState.hallShowMode ? '✨ 已切换演出灯光模式：观众席压暗，舞台追光亮起！' : '💡 已恢复音乐厅正常照明。');
       return { ok: true, showMode: this.roomState.hallShowMode };
     }
+    if (actId === 'hall_piano') {
+      const next = !this.roomState.hallPianoOpen;
+      if (next) {
+        this._focus(-2.45, -3.65, -1.97, -0.28);
+      }
+      this._setHallPianoOpen(next);
+      if (!next) toast('🎹 已收起钢琴琴键。');
+      return { ok: true, pianoOpen: this.roomState.hallPianoOpen };
+    }
     if (actId === 'hall_photos') {
       this._openBuildingPhotos(cfg.photoRefs, (p) => !p.f && /音乐厅|艺术节|毕业典礼|合唱|元旦晚会/.test(p.t || ''));
       return { ok: true, action: actId };
@@ -1866,6 +2141,15 @@ export class YanwaiInteriorController {
       camPos: cam ? [Number(cam.position.x.toFixed(2)), Number(cam.position.y.toFixed(2)), Number(cam.position.z.toFixed(2))] : null,
       camInside,
       roomState: { ...this.roomState },
+      v98Features: {
+        hasSunbeams: Boolean(this.dynamicRefs?.sunbeams),
+        sunbeamsVisible: Boolean(this.dynamicRefs?.sunbeams?.visible),
+        hasWallClock: Boolean(this.dynamicRefs?.clockHour && this.dynamicRefs?.clockMin),
+        hasMoonBeam: Boolean(this.dynamicRefs?.moonBeam),
+        moonBeamVisible: Boolean(this.dynamicRefs?.moonBeam?.visible),
+        pianoKeysCount: this.dynamicRefs?.pianoKeys?.length || 0,
+        pianoDockOpen: Boolean(this.roomState.hallPianoOpen && this.pianoDockEl && !this.pianoDockEl.hidden),
+      },
       loadCount: this.loadCount,
       enterCount: this.enterCount,
       disposableGeos: this.disposables.geometries.length,

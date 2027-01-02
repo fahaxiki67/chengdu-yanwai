@@ -331,6 +331,13 @@ export const INTERIORS = {
         global: true,
       },
       {
+        id: 'hall_piano',
+        label: '🎹 弹奏舞台三角钢琴',
+        activeLabel: '🎹 收起钢琴琴键',
+        x: -3.2, z: -4.2, radius: 4.5,
+        global: true,
+      },
+      {
         id: 'hall_photos',
         label: '🎞 查看艺术节与毕业典礼历史照片',
         x: 0.0, z: 0.0, radius: 5.0,
