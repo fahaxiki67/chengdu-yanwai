@@ -328,12 +328,13 @@ export function makeBoughs() {
     }
   };
   const P = (...p) => new THREE.Vector3(...p);
-  const joint = P(1.05, 4.2, 0.16), bend = P(2.12, 5.04, 0.22);
-  tube(P(0, 2.46, 0), joint, 0.20, 0.135);
-  tube(joint, bend, 0.139, 0.096);
-  tube(joint, P(1.4, 5.56, -1.2), 0.102, 0.04);
-  tube(bend, P(3.46, 5.92, -0.35), 0.092, 0.032);
-  tube(bend, P(2.82, 5.84, 1.16), 0.074, 0.028);
+  // v95：主枝起点上收嵌入主干分叉点(y=2.78)、管径柔收，彻底杜绝从栏杆侧裸露粗木棍穿帮
+  const joint = P(0.76, 4.18, 0.10), bend = P(1.72, 4.96, 0.16);
+  tube(P(0, 2.78, 0), joint, 0.125, 0.095);
+  tube(joint, bend, 0.098, 0.072);
+  tube(joint, P(1.16, 5.44, -0.88), 0.078, 0.032);
+  tube(bend, P(2.76, 5.82, -0.24), 0.070, 0.026);
+  tube(bend, P(2.24, 5.74, 0.86), 0.060, 0.022);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

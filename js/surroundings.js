@@ -256,6 +256,8 @@ export function buildSurroundings({
   campus,
   outerGround,
   leafClusterGeo,
+  shrubClusterGeo,
+  canopyLeafTexV94,
   surfLeaf,
   surfGrass,
   surfAsphalt,
@@ -265,6 +267,7 @@ export function buildSurroundings({
   lampMats,
   isMobile,
 }) {
+  const solidShrubGeo = shrubClusterGeo || leafClusterGeo;
   const surroundRoot = new THREE.Group();
   surroundRoot.name = 'v56SurroundingsRoot';
   world.add(surroundRoot);
@@ -861,12 +864,21 @@ export function buildSurroundings({
   makeIM(trunkWWGeo, trunkMatVC, wwOutM, { cast: false, name: 'v56OutTrunksWW' });
   makeIM(trunkBrGeo, trunkMatVC, brOutM, { cast: false, name: 'v56OutTrunksBr' });
 
-  const outCrownMat = new THREE.MeshStandardMaterial({
-    color: 0xFFFFFF,
-    map: surfLeaf ? surfLeaf.map : null,
-    vertexColors: true,
-    roughness: 0.86,
-  });
+  const outCrownMat = canopyLeafTexV94 && canopyLeafTexV94.map
+    ? new THREE.MeshStandardMaterial({
+        color: 0xFFFFFF,
+        map: canopyLeafTexV94.map,
+        alphaTest: 0.42,
+        side: THREE.DoubleSide,
+        vertexColors: true,
+        roughness: 0.86,
+      })
+    : new THREE.MeshStandardMaterial({
+        color: 0xFFFFFF,
+        map: surfLeaf ? surfLeaf.map : null,
+        vertexColors: true,
+        roughness: 0.86,
+      });
   const outCrownIM = new THREE.InstancedMesh(leafClusterGeo, outCrownMat, Math.max(1, crownOutMeta.length));
   outCrownIM.receiveShadow = true;
   outCrownIM.name = 'v56OutCrowns';
@@ -901,7 +913,7 @@ export function buildSurroundings({
     vertexColors: true,
     roughness: 0.87,
   });
-  const outShrubIM = new THREE.InstancedMesh(leafClusterGeo, outShrubMat, Math.max(1, outShrubMeta.length));
+  const outShrubIM = new THREE.InstancedMesh(solidShrubGeo, outShrubMat, Math.max(1, outShrubMeta.length));
   outShrubIM.receiveShadow = true;
   outShrubIM.name = 'v56AirportRoadShrubs';
   outShrubMeta.forEach((s, i) => outShrubIM.setMatrixAt(i, s.mat));
@@ -945,7 +957,7 @@ export function buildSurroundings({
   // 批量 InstancedMesh 覆盖全部其余近围墙屋顶与校外行道树雪帽（随 surroundSnowGroup 一键显隐）
   makeIM(hipRoofGeo, snowOutMat, hipSnowM, { parent: surroundSnowGroup, name: 'v56OutHipRoofSnow' });
   makeIM(noBotGeo, snowOutMat, flatSnowM, { parent: surroundSnowGroup, name: 'v56OutFlatRoofSnow' });
-  makeIM(leafClusterGeo, snowOutMat, crownSnowM, { parent: surroundSnowGroup, name: 'v56OutCrownSnow' });
+  makeIM(solidShrubGeo, snowOutMat, crownSnowM, { parent: surroundSnowGroup, name: 'v56OutCrownSnow' });
 
   // =========================================================================
   // 2E. 校外四季与昼夜联动回调
@@ -1055,11 +1067,13 @@ export function buildCampusTreePitsAndWaves({
   campus,
   treePitCandidates,
   leafClusterGeo,
+  shrubClusterGeo,
   surfLeaf,
   isSafeGarden,
   walkNpcs,
   parkourRoads,
 }) {
+  const waveGeo = shrubClusterGeo || leafClusterGeo;
   const pitCurbGeo = createTreePitCurbGeometry(1.32, 0.14, 0.17);
   const soilGeo = createNoBottomBoxGeometry();
 
@@ -1168,14 +1182,14 @@ export function buildCampusTreePitsAndWaves({
   });
   let waveIM = null;
   if (waveSpots.length > 0) {
-    waveIM = new THREE.InstancedMesh(leafClusterGeo, waveMat, waveSpots.length);
+    waveIM = new THREE.InstancedMesh(waveGeo, waveMat, waveSpots.length);
     waveIM.receiveShadow = true;
     waveIM.castShadow = false;
     waveIM.name = 'v56CampusWaveShrubs';
     waveSpots.forEach((sp, i) => {
-      p3.set(sp.x, 0.56 + sp.r * 0.42, sp.z);
+      p3.set(sp.x, 0.56 + sp.r * 0.34, sp.z);
       q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 0.83);
-      s3.set(sp.r * 1.24, sp.r * 0.68, sp.r * 1.12);
+      s3.set(sp.r * 1.18, sp.r * 0.62, sp.r * 1.08);
       m4.compose(p3, q4, s3);
       waveIM.setMatrixAt(i, m4);
     });

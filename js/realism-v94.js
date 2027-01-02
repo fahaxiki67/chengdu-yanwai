@@ -1,8 +1,9 @@
-// 成都盐外 · v94 全校写实画质与生态升级模块（吸收蓬溪 v41 / 成理 v48 写实标杆，严格 +0 新增 WebGL 纹理）
-// 1. 原地替换 surfLeaf：512×512（手机 256×256）透明底镂空分叉枝叶簇真树冠贴图
-// 2. 重构 leafClusterGeo：7 片（手机 5 片）交叉微拱枝叶扇面替代 384 面实心球壳（面数降 70%+，真叶缝透天光 + 顶亮底荫 AO）
-// 3. 树冠迎阳次表面暖绿透光（SSS）+ 微风轻颤着色器（冬雪天自动收敛）
-// 4. 全校沥青/水泥/广场路面雷雨与夜间湿润水洼镜面反光着色器（切回晴天 100% 零残留）
+// 成都盐外 · v94/v95 全校写实画质与生态升级模块（严格 +0 新增 WebGL 纹理）
+// 1. 512×512（手机 256×256）透明底饱满阔叶分叉枝叶簇真树冠图集（v95 优化叶片宽高比去细长毛刺感）
+// 2. 交叉微拱枝叶扇面几何体 leafClusterGeo（专配透明镂空贴图，7 片桌面 / 5 片手机，外向球心法线 + 顶亮底荫 AO）
+// 3. 平滑有机体积灌木/雪帽几何体 buildOrganicShrubGeoV95（专配不透明 surfLeaf/雪材质，彻底根治 v94 刺球灌木穿帮）
+// 4. 树冠迎阳次表面暖绿透光（SSS）+ 微风轻颤着色器（兼容 InstancedMesh，冬雪天自动收敛）
+// 5. 全校沥青/水泥/广场路面雷雨与夜间湿润水洼镜面反光着色器（切回晴天 100% 零残留）
 import * as THREE from 'three';
 
 function makeRand(seedInit = 940076) {
@@ -22,47 +23,47 @@ export function buildRealismLeafTextureV94(isMobile = false) {
   ctx.scale(size / 512, size / 512);
   ctx.clearRect(0, 0, 512, 512);
 
-  const rnd = makeRand(940761);
+  const rnd = makeRand(950761);
   const cx = 256, cy = 256;
 
-  function drawLeaf(x, y, len, wid, ang, shade, alpha = 1) {
-    const g = Math.max(76, Math.min(255, Math.round(shade * 255)));
-    const r = Math.max(66, Math.min(252, Math.round(shade * 246)));
-    const b = Math.max(60, Math.min(242, Math.round(shade * 234)));
+  function drawBroadLeaf(x, y, len, wid, ang, shade, alpha = 1) {
+    const g = Math.max(82, Math.min(255, Math.round(shade * 255)));
+    const r = Math.max(70, Math.min(250, Math.round(shade * 244)));
+    const b = Math.max(64, Math.min(238, Math.round(shade * 228)));
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang);
     ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
     ctx.beginPath();
-    ctx.moveTo(-len, 0);
-    ctx.quadraticCurveTo(-len * 0.12, -wid, len, 0);
-    ctx.quadraticCurveTo(-len * 0.12, wid, -len, 0);
+    ctx.moveTo(-len * 0.85, 0);
+    ctx.bezierCurveTo(-len * 0.45, -wid * 1.08, len * 0.48, -wid * 0.92, len, 0);
+    ctx.bezierCurveTo(len * 0.48, wid * 0.92, -len * 0.45, wid * 1.08, -len * 0.85, 0);
     ctx.closePath();
     ctx.fill();
-    if (len > 15) {
-      ctx.strokeStyle = `rgba(255,255,244,${(0.11 * alpha).toFixed(2)})`;
-      ctx.lineWidth = 1.1;
+    if (len > 14) {
+      ctx.strokeStyle = `rgba(255,255,242,${(0.14 * alpha).toFixed(2)})`;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(-len * 0.65, 0);
+      ctx.moveTo(-len * 0.62, 0);
       ctx.lineTo(len * 0.72, 0);
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  // 1. 中心放射状细枝与二级分叉骨架
+  // 1. 内收柔和棕褐放射状细枝骨架（不外戳超出叶团，自然托叶）
   const twigTips = [];
   ctx.lineCap = 'round';
-  for (let i = 0; i < 11; i++) {
-    const a = (i / 11) * Math.PI * 2 + (rnd() - 0.5) * 0.28;
-    const len = 132 + rnd() * 68;
-    const mx = cx + Math.cos(a) * len * 0.52 + (rnd() - 0.5) * 20;
-    const my = cy + Math.sin(a) * len * 0.52 + (rnd() - 0.5) * 20;
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + (rnd() - 0.5) * 0.30;
+    const len = 108 + rnd() * 58;
+    const mx = cx + Math.cos(a) * len * 0.54 + (rnd() - 0.5) * 16;
+    const my = cy + Math.sin(a) * len * 0.54 + (rnd() - 0.5) * 16;
     const ex = cx + Math.cos(a) * len;
     const ey = cy + Math.sin(a) * len;
 
-    ctx.strokeStyle = 'rgba(102,94,82,0.92)';
-    ctx.lineWidth = 4.4;
+    ctx.strokeStyle = 'rgba(116,102,84,0.88)';
+    ctx.lineWidth = 4.0;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.quadraticCurveTo(mx, my, ex, ey);
@@ -70,12 +71,12 @@ export function buildRealismLeafTextureV94(isMobile = false) {
     twigTips.push({ x: mx, y: my }, { x: ex, y: ey });
 
     for (const side of [-1, 1]) {
-      const sa = a + side * (0.42 + rnd() * 0.34);
-      const sl = 48 + rnd() * 52;
+      const sa = a + side * (0.48 + rnd() * 0.32);
+      const sl = 42 + rnd() * 44;
       const sx = mx + Math.cos(sa) * sl;
       const sy = my + Math.sin(sa) * sl;
-      ctx.strokeStyle = 'rgba(114,106,92,0.86)';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(128,114,94,0.82)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(mx, my);
       ctx.lineTo(sx, sy);
@@ -84,38 +85,37 @@ export function buildRealismLeafTextureV94(isMobile = false) {
     }
   }
 
-  // 2. 内层深荫叶 + 中层主叶簇 + 外缘迎阳锯齿碎叶
-  for (let i = 0; i < 160; i++) {
-    const t = twigTips[Math.floor(rnd() * twigTips.length)];
-    const ja = rnd() * Math.PI * 2;
-    const jr = 16 + rnd() * 48;
-    const lx = t.x + Math.cos(ja) * jr * 0.72;
-    const ly = t.y + Math.sin(ja) * jr * 0.72;
-    const dist = Math.hypot(lx - cx, ly - cy);
-    if (dist > 226) continue;
-    const len = 9 + rnd() * 10;
-    drawLeaf(lx, ly, len, len * (0.34 + rnd() * 0.14), Math.atan2(ly - cy, lx - cx) + (rnd() - 0.5) * 1.1, 0.62 + (dist / 240) * 0.14 + (rnd() - 0.5) * 0.08, 0.96);
+  // 2. 内心厚实深荫阔叶底团（防近看漏空碎成杂丝）
+  for (let i = 0; i < 150; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(rnd()) * 142;
+    const lx = cx + Math.cos(a) * r;
+    const ly = cy + Math.sin(a) * r;
+    const len = 14 + rnd() * 11;
+    drawBroadLeaf(lx, ly, len, len * (0.54 + rnd() * 0.16), a + (rnd() - 0.5) * 1.4, 0.64 + (r / 220) * 0.16 + (rnd() - 0.5) * 0.08, 0.98);
   }
-  for (let i = 0; i < 255; i++) {
+  // 3. 中层围绕枝梢簇生的自然阔叶簇
+  for (let i = 0; i < 240; i++) {
     const t = twigTips[Math.floor(rnd() * twigTips.length)];
     const ja = rnd() * Math.PI * 2;
-    const jr = 10 + rnd() * 56;
+    const jr = 10 + rnd() * 58;
     const lx = t.x + Math.cos(ja) * jr;
     const ly = t.y + Math.sin(ja) * jr;
     const dist = Math.hypot(lx - cx, ly - cy);
-    if (dist > 236) continue;
-    const len = 9 + rnd() * 11;
-    drawLeaf(lx, ly, len, len * (0.32 + rnd() * 0.15), Math.atan2(ly - cy, lx - cx) + (rnd() - 0.5) * 0.95, 0.78 + (dist / 245) * 0.16 + (rnd() - 0.5) * 0.09, 0.98);
+    if (dist > 224) continue;
+    const len = 12 + rnd() * 11;
+    drawBroadLeaf(lx, ly, len, len * (0.52 + rnd() * 0.18), Math.atan2(ly - cy, lx - cx) + (rnd() - 0.5) * 1.15, 0.78 + (dist / 245) * 0.16 + (rnd() - 0.5) * 0.09, 0.98);
   }
-  for (let i = 0; i < 165; i++) {
+  // 4. 外缘云朵状自然透天光迎阳阔叶边
+  for (let i = 0; i < 155; i++) {
     const a = rnd() * Math.PI * 2;
-    const lobe = 0.86 + 0.16 * Math.sin(a * 5.0 + 0.7) + 0.09 * Math.cos(a * 8.0 - 0.4);
-    const r = (128 + rnd() * 104) * lobe;
-    if (r > 240) continue;
+    const lobe = 0.85 + 0.14 * Math.sin(a * 5.0 + 0.7) + 0.08 * Math.cos(a * 7.0 - 0.4);
+    const r = (128 + rnd() * 94) * lobe;
+    if (r > 232) continue;
     const lx = cx + Math.cos(a) * r;
     const ly = cy + Math.sin(a) * r;
-    const len = 8 + rnd() * 10;
-    drawLeaf(lx, ly, len, len * (0.30 + rnd() * 0.14), a + (rnd() - 0.5) * 0.85, 0.88 + (rnd() - 0.4) * 0.14, 0.96);
+    const len = 10 + rnd() * 10;
+    drawBroadLeaf(lx, ly, len, len * (0.50 + rnd() * 0.18), a + (rnd() - 0.5) * 1.05, 0.88 + (rnd() - 0.4) * 0.14, 0.96);
   }
 
   const map = new THREE.CanvasTexture(c);
@@ -127,7 +127,7 @@ export function buildRealismLeafTextureV94(isMobile = false) {
 }
 
 /**
- * 交叉微拱枝叶扇面几何体（替代 384 面实心球壳，7 片桌面 / 5 片手机，外向球心法线 + 顶亮底荫 AO）。
+ * 交叉微拱枝叶扇面几何体（专配透明镂空贴图 canopyLeafTexV94，7 片桌面 / 5 片手机，外向球心法线 + 顶亮底荫 AO）。
  */
 export function buildRealismCanopyGeoV94(isMobile = false) {
   const cardCount = isMobile ? 5 : 7;
@@ -138,13 +138,13 @@ export function buildRealismCanopyGeoV94(isMobile = false) {
   const indices = [];
 
   const configs = [
-    { rx: 0.12, ry: 0.0, rz: 0.08, ox: 0, oy: 0.02, oz: 0, s: 0.96 },
-    { rx: -0.14, ry: Math.PI / 3, rz: -0.10, ox: 0.05, oy: 0.03, oz: -0.04, s: 0.94 },
-    { rx: 0.15, ry: (Math.PI * 2) / 3, rz: 0.12, ox: -0.05, oy: 0.00, oz: 0.05, s: 0.94 },
-    { rx: Math.PI * 0.44, ry: 0.25, rz: 0.05, ox: 0, oy: 0.26, oz: 0, s: 0.88 },
-    { rx: -Math.PI * 0.38, ry: 1.1, rz: -0.08, ox: 0.03, oy: -0.20, oz: -0.03, s: 0.84 },
-    { rx: 0.56, ry: Math.PI * 0.18, rz: -0.22, ox: -0.09, oy: 0.14, oz: 0.08, s: 0.82 },
-    { rx: -0.52, ry: Math.PI * 0.78, rz: 0.20, ox: 0.09, oy: 0.12, oz: -0.09, s: 0.82 },
+    { rx: 0.10, ry: 0.0, rz: 0.06, ox: 0, oy: 0.02, oz: 0, s: 1.04 },
+    { rx: -0.12, ry: Math.PI / 3, rz: -0.08, ox: 0.04, oy: 0.03, oz: -0.04, s: 1.02 },
+    { rx: 0.12, ry: (Math.PI * 2) / 3, rz: 0.10, ox: -0.04, oy: 0.00, oz: 0.04, s: 1.02 },
+    { rx: Math.PI * 0.45, ry: 0.25, rz: 0.05, ox: 0, oy: 0.24, oz: 0, s: 0.96 },
+    { rx: -Math.PI * 0.40, ry: 1.1, rz: -0.08, ox: 0.02, oy: -0.18, oz: -0.02, s: 0.92 },
+    { rx: 0.54, ry: Math.PI * 0.18, rz: -0.18, ox: -0.08, oy: 0.14, oz: 0.08, s: 0.92 },
+    { rx: -0.50, ry: Math.PI * 0.78, rz: 0.16, ox: 0.08, oy: 0.12, oz: -0.08, s: 0.92 },
   ];
 
   const v = new THREE.Vector3();
@@ -163,18 +163,15 @@ export function buildRealismCanopyGeoV94(isMobile = false) {
       for (let ix = 0; ix <= seg; ix++) {
         const px = -1 + ix * step;
         const py = -1 + iy * step;
-        // 中心略外拱形成自然枝叶蓬松体积
         const arch = (1 - (px * px + py * py) * 0.24) * 0.16;
         v.set(px * cfg.s, py * cfg.s, arch).applyQuaternion(q);
         v.x += cfg.ox; v.y += cfg.oy; v.z += cfg.oz;
         positions.push(v.x, v.y, v.z);
 
-        // 球心外向法线，避免交叉片出现锐利暗折缝
         nrm.copy(v).normalize();
         normals.push(nrm.x, nrm.y, nrm.z);
         uvs.push(ix / seg, iy / seg);
 
-        // 顶受阳暖亮、底枝荫微 AO
         const h01 = Math.max(0, Math.min(1, v.y * 0.5 + 0.52));
         const r = 0.68 + 0.44 * h01;
         const g = 0.74 + 0.40 * h01;
@@ -203,6 +200,34 @@ export function buildRealismCanopyGeoV94(isMobile = false) {
   return geo;
 }
 
+/**
+ * 平滑有机起伏灌木/花境/雪帽几何体（专配不透明 surfLeaf 或雪材质，彻底根治交叉方片套不透明图导致的尖刺穿帮！）。
+ */
+export function buildOrganicShrubGeoV95(isMobile = false) {
+  const geo = new THREE.SphereGeometry(1, isMobile ? 10 : 14, isMobile ? 8 : 10);
+  const pos = geo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const bump = 1.0
+      + 0.11 * Math.sin(v.x * 4.2 + v.y * 3.1) * Math.cos(v.z * 3.8 - v.y * 2.4)
+      + 0.06 * Math.sin(v.z * 6.5 - v.x * 4.4);
+    v.multiplyScalar(bump);
+    // 底部柔和压平贴地，减少悬浮圆球感
+    if (v.y < -0.55) v.y = -0.55 + (v.y + 0.55) * 0.42;
+    pos.setXYZ(i, v.x, v.y, v.z);
+
+    const h01 = Math.max(0, Math.min(1, v.y * 0.52 + 0.54));
+    cols[i * 3] = Math.min(1.12, 0.64 + 0.46 * h01);
+    cols[i * 3 + 1] = Math.min(1.12, 0.70 + 0.40 * h01);
+    cols[i * 3 + 2] = Math.min(1.06, 0.68 + 0.30 * h01);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile = false }) {
   const sharedUniforms = {
     uTime: { value: 0 },
@@ -214,11 +239,11 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
   let patchedLeafCount = 0;
   let patchedRoadCount = 0;
 
-  // 1. 树冠材质：开启镂空 alphaTest + DoubleSide + 迎阳暖绿次表面透光 + 微风轻颤
+  // 1. 树冠材质：开启镂空 alphaTest + DoubleSide + 迎阳暖绿次表面透光 + 微风轻颤（兼容 InstancedMesh）
   for (const m of leafMats) {
     if (!m || m.userData?.realismV94Leaf) continue;
     m.userData = { ...(m.userData || {}), realismV94Leaf: true };
-    m.alphaTest = 0.40;
+    m.alphaTest = 0.42;
     m.side = THREE.DoubleSide;
     m.roughness = 0.86;
     if (!isMobile) {
@@ -230,11 +255,15 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
         shader.vertexShader = shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-          vec4 lwp = modelMatrix * vec4(transformed, 1.0);
-          float sway = sin(uTime * 1.9 + lwp.x * 0.35 + lwp.z * 0.28) * 0.045 * uWind * max(0.0, position.y + 0.5);
+          vec4 lwp = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            lwp = instanceMatrix * lwp;
+          #endif
+          lwp = modelMatrix * lwp;
+          float sway = sin(uTime * 1.9 + lwp.x * 0.35 + lwp.z * 0.28) * 0.042 * uWind * max(0.0, position.y + 0.5);
           transformed.x += sway;
           transformed.z += sway * 0.6;
-          vLeafWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+          vLeafWPos = lwp.xyz;`
         );
         shader.fragmentShader = `uniform float uNight;\nvarying vec3 vLeafWPos;\n` + shader.fragmentShader;
         shader.fragmentShader = shader.fragmentShader.replace(
@@ -260,7 +289,11 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
       shader.vertexShader = shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vRoadWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+        vec4 rwp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          rwp = instanceMatrix * rwp;
+        #endif
+        vRoadWPos = (modelMatrix * rwp).xyz;`
       );
       shader.fragmentShader = `uniform float uRain;\nuniform float uNight;\nvarying vec3 vRoadWPos;\n` + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -268,10 +301,10 @@ export function installCampusRealismV94({ leafMats = [], roadMats = [], isMobile
         `float wetAmt = max(uRain, uNight * 0.28);
         if (wetAmt > 0.02) {
           float n1 = sin(vRoadWPos.x * 0.19 + sin(vRoadWPos.z * 0.13) * 1.8) * cos(vRoadWPos.z * 0.17 - vRoadWPos.x * 0.09);
-          float puddle = smoothstep(0.18, 0.68, n1 * 0.5 + 0.5) * uRain;
-          vec3 skyRefl = mix(vec3(0.42, 0.50, 0.58), vec3(0.14, 0.20, 0.30), uNight);
-          vec3 lampWarm = vec3(0.95, 0.74, 0.42) * uNight * (0.12 + puddle * 0.22);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.74 + skyRefl * 0.30 + lampWarm, clamp(puddle * 0.72 + uNight * 0.12, 0.0, 0.80));
+          float puddle = smoothstep(0.14, 0.62, n1 * 0.5 + 0.5) * uRain;
+          vec3 skyRefl = mix(vec3(0.46, 0.54, 0.64), vec3(0.14, 0.20, 0.30), uNight);
+          vec3 lampWarm = vec3(0.95, 0.74, 0.42) * uNight * (0.14 + puddle * 0.24);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.68 + skyRefl * 0.36 + lampWarm, clamp(puddle * 0.76 + uNight * 0.12, 0.0, 0.84));
         }
         #include <dithering_fragment>`
       );

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dressFacades } from './campus-light.js?v=90';
+import { dressFacades } from './campus-light.js?v=95';
 
 // 成都盐外 3D 校园 · 双年代 / 四季兼容型轻量化近景 LOD 引擎
 // 0 新增纹理：全局共享单位立方体、圆柱和拱券截面 + 1 份不透明 PBR 材质 + 1 份玻璃反光材质
@@ -542,6 +542,16 @@ export function installBuildingLOD({
     };
   }
 
+  function getProtectedNodes() {
+    const out = [];
+    for (const e of entries.values()) {
+      for (const lp of e.lowProxies) if (lp) out.push(lp);
+      for (const ex of e.nearExtras) if (ex) out.push(ex);
+      if (e.group) out.push(e.group);
+    }
+    return out;
+  }
+
   return {
     registerTarget,
     update,
@@ -549,5 +559,6 @@ export function installBuildingLOD({
     prepareForCapture,
     setMode,
     getStats,
+    getProtectedNodes,
   };
 }

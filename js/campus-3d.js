@@ -1,7 +1,13 @@
-// 成都盐外 · 3D 双年代校园核心引擎模块（v94 全校写实镂空真树冠/返潮雨痕/湿路水洼反光 + v93 轻量化动态画质与兜底）
+// 成都盐外 · 3D 双年代校园核心引擎模块（v95 树冠灌木穿帮根治 + 手机立面图集压纹理 + 全校静态合批降 DrawCalls + v94 写实画质）
 // 100% 完整保留原有 3D 建筑、21 组 GLB LOD、双年代、校门独立切换、四季天气、漫步、小卖部、童年奇遇、小地图、明信片与声景。
 import * as THREE from 'three';
-import { buildRealismLeafTextureV94, buildRealismCanopyGeoV94, installCampusRealismV94 } from './realism-v94.js?v=94';
+import {
+  buildRealismLeafTextureV94,
+  buildRealismCanopyGeoV94,
+  buildOrganicShrubGeoV95,
+  installCampusRealismV94,
+} from './realism-v94.js?v=95';
+import { runStaticCampusBatcher } from './static-batcher-v95.js?v=95';
 import { schoolDay, breakAt, prepareWalker, posePupil, pullCase, createDismissalDemo } from './school-day.js?v=92';
 import {
   makeCrown,
@@ -11,9 +17,9 @@ import {
   DEMO_PLANE_SPECS,
   matchDemoPlaneSpec,
   applyRedBrickYardShader,
-} from './campus-light.js?v=90';
+} from './campus-light.js?v=95';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { installBuildingLOD } from './building-lod.js?v=90';
+import { installBuildingLOD } from './building-lod.js?v=95';
 import {
   BODY_TIERS,
   makePerson as makeSculptPerson,
@@ -29,7 +35,7 @@ import {
   createBranchedTrunkGeometry,
   buildSurroundings,
   buildCampusTreePitsAndWaves,
-} from './surroundings.js?v=83';
+} from './surroundings.js?v=95';
 import { YanwaiMemoryMoments, MOMENT_DEFS, VALID_MOMENT_IDS } from './memory-moments.js?v=83';
 import { YanwaiMemoryRoutesController } from './memory-routes.js?v=92';
 import { VALID_MEMORY_ROUTE_IDS } from './memory-route-data.js?v=92';
@@ -813,9 +819,56 @@ const lampHaloTex = (() => {
   return tex;
 })();
 
-// 高效写实建筑立面纹理（按签名去重缓存 + 分通道分级分辨率 + 夜灯通道独立去重，画质丝毫不减、显存直降防手机 OOM！）
+// 高效写实建筑立面纹理（按签名去重缓存 + 分通道分级分辨率 + 夜灯通道独立去重 + v95 手机端同源图集，41+36 张立面纹理合并为 2 张 GPU 纹理！）
 const facadeMatCache = new Map();
 const facadeEmissiveCache = new Map();
+function createMobileFacadeAtlas(cols = 8, rows = 8, cellW = 256, cellH = 128) {
+  if (!IS_MOBILE) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * cellW;
+  canvas.height = rows * cellH;
+  const ctx = canvas.getContext('2d');
+  const baseTex = new THREE.CanvasTexture(canvas);
+  baseTex.colorSpace = THREE.SRGBColorSpace;
+  baseTex.anisotropy = 1;
+  baseTex.generateMipmaps = false;
+  baseTex.minFilter = THREE.LinearFilter;
+  baseTex.magFilter = THREE.LinearFilter;
+  return { cols, rows, cellW, cellH, canvas, ctx, baseTex, nextSlot: 0 };
+}
+const MOBILE_FACADE_COLOR_ATLAS = createMobileFacadeAtlas(8, 8, 256, 128);
+const MOBILE_FACADE_EMISSIVE_ATLAS = createMobileFacadeAtlas(8, 8, 256, 128);
+
+function allocMobileFacadeAtlasSubTex(atlas, drawCb, logicalW, logicalH) {
+  if (!atlas || atlas.nextSlot >= atlas.cols * atlas.rows) return null;
+  const slot = atlas.nextSlot++;
+  const col = slot % atlas.cols;
+  const row = Math.floor(slot / atlas.cols);
+  const { cellW, cellH, cols, rows, ctx, baseTex } = atlas;
+  const ox = col * cellW, oy = row * cellH;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox, oy, cellW, cellH);
+  ctx.clip();
+  ctx.translate(ox, oy);
+  ctx.scale(cellW / logicalW, cellH / logicalH);
+  drawCb(ctx);
+  ctx.restore();
+  baseTex.needsUpdate = true;
+  const subTex = baseTex.clone();
+  subTex.source = baseTex.source;
+  subTex.colorSpace = THREE.SRGBColorSpace;
+  subTex.anisotropy = 1;
+  subTex.generateMipmaps = false;
+  subTex.minFilter = THREE.LinearFilter;
+  subTex.magFilter = THREE.LinearFilter;
+  const padU = 1 / (cols * cellW);
+  const padV = 1 / (rows * cellH);
+  subTex.repeat.set(1 / cols - padU * 2, 1 / rows - padV * 2);
+  subTex.offset.set(col / cols + padU, 1 - (row + 1) / rows + padV);
+  return subTex;
+}
+
 function makeFacadeMat({ floors = 5, cols = 10, wall = '#F3EFE6', win = '#7697AF', grid = false, tealStripes = false, kind = 'teaching', motto = null }) {
   const cacheKey = `${floors}|${cols}|${wall}|${win}|${grid ? 1 : 0}|${tealStripes ? 1 : 0}|${kind}|${motto || ''}`;
   if (facadeMatCache.has(cacheKey)) return facadeMatCache.get(cacheKey);
@@ -824,140 +877,142 @@ function makeFacadeMat({ floors = 5, cols = 10, wall = '#F3EFE6', win = '#7697AF
     const isEmissive = mode === 'emissive';
     const isRough = mode === 'rough';
     const isBump = mode === 'bump';
-    // 逻辑绘制坐标统一按 1024×512 精绘，真实画布按通道精准缩放到最优分辨率（彻底根治手机显存爆炸！）
+    // 逻辑绘制坐标统一按 1024×512 精绘，手机端走同源图集压缩显存纹理数，桌面端保高分独立贴图
     const W = 1024, H = 512;
+    const paintFacade = (ctx) => {
+      ctx.fillStyle = isEmissive ? '#000000' : (isRough ? '#DEDEDE' : (isBump ? '#B6B6B6' : wall));
+      ctx.fillRect(0, 0, W, H);
+      const fh = H / floors, cw = W / cols;
+      if (mode === 'color') {
+        // 细微瓷砖横竖拼缝质感
+        ctx.fillStyle = 'rgba(115,108,98,0.08)';
+        for (let y = 0; y < H; y += 14) ctx.fillRect(0, y, W, 1.5);
+        for (let x = 0; x < W; x += 28) ctx.fillRect(x, 0, 1, H);
+        for (let f = 0; f < floors; f++) {
+          ctx.fillStyle = grid ? 'rgba(85,82,76,0.36)' : 'rgba(105,98,88,0.20)';
+          ctx.fillRect(0, f * fh, W, grid ? 9 : 5);
+          if (tealStripes) {
+            ctx.fillStyle = '#3B7E74';
+            ctx.fillRect(0, f * fh + 4, W, 9);
+          }
+        }
+        // v94 全校写实细节（+0 新增纹理）：檐口向下细微淡雨痕 + 底层墙根柔和返潮暗带
+        const dampGrad = ctx.createLinearGradient(0, H * 0.86, 0, H);
+        dampGrad.addColorStop(0, 'rgba(68,62,52,0)');
+        dampGrad.addColorStop(1, 'rgba(54,50,42,0.22)');
+        ctx.fillStyle = dampGrad;
+        ctx.fillRect(0, H * 0.86, W, H * 0.14);
+        const streakGrad = ctx.createLinearGradient(0, 0, 0, fh * 0.42);
+        streakGrad.addColorStop(0, 'rgba(72,68,60,0.12)');
+        streakGrad.addColorStop(1, 'rgba(72,68,60,0)');
+        ctx.fillStyle = streakGrad;
+        for (let sx = 18; sx < W; sx += 56) {
+          ctx.fillRect(sx, 0, 6 + ((sx * 7) % 10), fh * 0.40);
+        }
+      } else if (isBump) {
+        ctx.fillStyle = '#929292';
+        for (let y = 0; y < H; y += 14) ctx.fillRect(0, y, W, 1.5);
+        for (let f = 0; f < floors; f++) {
+          ctx.fillStyle = '#DCDCDC';
+          ctx.fillRect(0, f * fh, W, grid ? 9 : 5);
+        }
+      }
+      for (let f = 0; f < floors; f++) {
+        for (let i = 0; i < cols; i++) {
+          if (motto && i >= cols - 2) continue;
+          const padX = Math.min(11, cw * 0.16), padY = Math.min(tealStripes ? 19 : (grid ? 14 : 15), fh * 0.20);
+          const wx = i * cw + padX, wy = f * fh + padY;
+          const ww = cw - padX * 2, wh = fh - padY * 1.55;
+          if (isEmissive) {
+            const lit = ((f * 7 + i * 11) % 5) !== 0;
+            if (lit) {
+              // v94 三色温错落夜景暖灯（暖黄/米白/淡琥珀）
+              const toneIdx = (f * 3 + i * 5) % 3;
+              ctx.fillStyle = toneIdx === 0 ? '#FFE9B2' : (toneIdx === 1 ? '#FFCA6E' : '#F6B862');
+              ctx.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
+              ctx.fillStyle = '#FFF9E4';
+              ctx.fillRect(wx + ww * 0.2, wy + wh * 0.16, ww * 0.6, 5);
+            }
+          } else if (isRough) {
+            ctx.fillStyle = '#1E1E1E';
+            ctx.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+            ctx.fillStyle = '#D4D4D4';
+            ctx.strokeStyle = '#D4D4D4'; ctx.lineWidth = 4;
+            ctx.strokeRect(wx, wy, ww, wh);
+            ctx.fillRect(wx, wy + wh * 0.26, ww, 3.5);
+            ctx.fillRect(wx + ww * 0.34, wy, 3.2, wh);
+            ctx.fillRect(wx + ww * 0.66, wy, 3.2, wh);
+          } else if (isBump) {
+            ctx.fillStyle = '#2E2E2E';
+            ctx.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+            ctx.fillStyle = '#E2E2E2';
+            ctx.fillRect(wx - 4, wy + wh - 2, ww + 8, 7);
+            ctx.fillRect(wx, wy + wh * 0.26, ww, 3.5);
+            ctx.fillRect(wx + ww * 0.34, wy, 3.2, wh);
+            ctx.fillRect(wx + ww * 0.66, wy, 3.2, wh);
+            if (grid) { ctx.fillStyle = '#E6E6E6'; ctx.fillRect(i * cw - 4, 0, 8, H); }
+          } else {
+            ctx.fillStyle = 'rgba(42,38,32,0.22)';
+            ctx.fillRect(wx - 3, wy + wh + 3, ww + 6, 6);
+            const gg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+            gg.addColorStop(0, '#2A4458');
+            gg.addColorStop(0.28, win);
+            gg.addColorStop(0.75, '#4A6E88');
+            gg.addColorStop(1, '#2D465A');
+            ctx.fillStyle = gg;
+            ctx.fillRect(wx, wy, ww, wh);
+            ctx.fillStyle = 'rgba(14,22,30,0.42)';
+            ctx.fillRect(wx, wy, ww, wh * 0.14);
+            if ((f * 3 + i * 5) % 3 !== 0) {
+              ctx.fillStyle = 'rgba(232,226,214,0.22)';
+              ctx.fillRect(wx + 4, wy + wh * 0.26, ww * 0.22, wh * 0.70);
+              ctx.fillRect(wx + ww * 0.76, wy + wh * 0.26, ww * 0.20, wh * 0.70);
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.beginPath();
+            ctx.moveTo(wx + 4, wy + wh * 0.44); ctx.lineTo(wx + ww * 0.42, wy + 6);
+            ctx.lineTo(wx + ww * 0.60, wy + 6); ctx.lineTo(wx + 4, wy + wh * 0.62);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#ECEAE2'; ctx.lineWidth = 4;
+            ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
+            ctx.fillStyle = '#E6E3DA';
+            ctx.fillRect(wx, wy + wh * 0.26, ww, 3.2);
+            ctx.fillRect(wx + ww * 0.34, wy, 3.0, wh);
+            ctx.fillRect(wx + ww * 0.66, wy, 3.0, wh);
+            ctx.fillStyle = '#DCD6C9';
+            ctx.fillRect(wx - 4, wy + wh - 1, ww + 8, 5);
+            if (grid) {
+              ctx.fillStyle = '#DAD5CB';
+              ctx.fillRect(i * cw - 4, 0, 8, H);
+            }
+          }
+        }
+      }
+      if (mode === 'color' && motto) {
+        const baseX = (cols - 1.55) * cw;
+        ctx.fillStyle = '#5C3928';
+        ctx.font = 'bold 32px "Songti SC", "STSong", serif';
+        ctx.textAlign = 'center';
+        motto.split('|').forEach((line, li) => {
+          const lx = baseX + li * 50;
+          for (let ci = 0; ci < line.length; ci++) ctx.fillText(line[ci], lx, 68 + ci * 44);
+        });
+      }
+    };
+
+    if (IS_MOBILE && (mode === 'color' || isEmissive)) {
+      const targetAtlas = isEmissive ? MOBILE_FACADE_EMISSIVE_ATLAS : MOBILE_FACADE_COLOR_ATLAS;
+      const subTex = allocMobileFacadeAtlasSubTex(targetAtlas, paintFacade, W, H);
+      if (subTex) return subTex;
+    }
+
     const realW = mode === 'color' ? (IS_MOBILE ? 384 : 512) : 256;
     const realH = mode === 'color' ? (IS_MOBILE ? 192 : 256) : 128;
     const c = document.createElement('canvas');
     c.width = realW; c.height = realH;
     const ctx = c.getContext('2d');
     ctx.scale(realW / W, realH / H);
-    ctx.fillStyle = isEmissive ? '#000000' : (isRough ? '#DEDEDE' : (isBump ? '#B6B6B6' : wall));
-    ctx.fillRect(0, 0, W, H);
-    const fh = H / floors, cw = W / cols;
-    if (mode === 'color') {
-      // 细微瓷砖横竖拼缝质感
-      ctx.fillStyle = 'rgba(115,108,98,0.08)';
-      for (let y = 0; y < H; y += 14) ctx.fillRect(0, y, W, 1.5);
-      for (let x = 0; x < W; x += 28) ctx.fillRect(x, 0, 1, H);
-      for (let f = 0; f < floors; f++) {
-        ctx.fillStyle = grid ? 'rgba(85,82,76,0.36)' : 'rgba(105,98,88,0.20)';
-        ctx.fillRect(0, f * fh, W, grid ? 9 : 5);
-        if (tealStripes) {
-          ctx.fillStyle = '#3B7E74';
-          ctx.fillRect(0, f * fh + 4, W, 9);
-        }
-      }
-      // v94 全校写实细节（+0 新增纹理）：檐口向下细微淡雨痕 + 底层墙根柔和返潮暗带
-      const dampGrad = ctx.createLinearGradient(0, H * 0.86, 0, H);
-      dampGrad.addColorStop(0, 'rgba(68,62,52,0)');
-      dampGrad.addColorStop(1, 'rgba(54,50,42,0.22)');
-      ctx.fillStyle = dampGrad;
-      ctx.fillRect(0, H * 0.86, W, H * 0.14);
-      const streakGrad = ctx.createLinearGradient(0, 0, 0, fh * 0.42);
-      streakGrad.addColorStop(0, 'rgba(72,68,60,0.12)');
-      streakGrad.addColorStop(1, 'rgba(72,68,60,0)');
-      ctx.fillStyle = streakGrad;
-      for (let sx = 18; sx < W; sx += 56) {
-        ctx.fillRect(sx, 0, 6 + ((sx * 7) % 10), fh * 0.40);
-      }
-    } else if (isBump) {
-      ctx.fillStyle = '#929292';
-      for (let y = 0; y < H; y += 14) ctx.fillRect(0, y, W, 1.5);
-      for (let f = 0; f < floors; f++) {
-        ctx.fillStyle = '#DCDCDC';
-        ctx.fillRect(0, f * fh, W, grid ? 9 : 5);
-      }
-    }
-    for (let f = 0; f < floors; f++) {
-      for (let i = 0; i < cols; i++) {
-        if (motto && i >= cols - 2) continue;
-        const padX = Math.min(11, cw * 0.16), padY = Math.min(tealStripes ? 19 : (grid ? 14 : 15), fh * 0.20);
-        const wx = i * cw + padX, wy = f * fh + padY;
-        const ww = cw - padX * 2, wh = fh - padY * 1.55;
-        if (isEmissive) {
-          const lit = ((f * 7 + i * 11) % 5) !== 0;
-          if (lit) {
-            // v94 三色温错落夜景暖灯（暖黄/米白/淡琥珀）
-            const toneIdx = (f * 3 + i * 5) % 3;
-            ctx.fillStyle = toneIdx === 0 ? '#FFE9B2' : (toneIdx === 1 ? '#FFCA6E' : '#F6B862');
-            ctx.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
-            // 隐约室内灯管亮条
-            ctx.fillStyle = '#FFF9E4';
-            ctx.fillRect(wx + ww * 0.2, wy + wh * 0.16, ww * 0.6, 5);
-          }
-        } else if (isRough) {
-          ctx.fillStyle = '#1E1E1E';
-          ctx.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
-          ctx.fillStyle = '#D4D4D4';
-          ctx.strokeStyle = '#D4D4D4'; ctx.lineWidth = 4;
-          ctx.strokeRect(wx, wy, ww, wh);
-          ctx.fillRect(wx, wy + wh * 0.26, ww, 3.5);
-          ctx.fillRect(wx + ww * 0.34, wy, 3.2, wh);
-          ctx.fillRect(wx + ww * 0.66, wy, 3.2, wh);
-        } else if (isBump) {
-          // 窗洞深凹陷 + 外窗框/窗台石板外凸
-          ctx.fillStyle = '#2E2E2E';
-          ctx.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
-          ctx.fillStyle = '#E2E2E2';
-          ctx.fillRect(wx - 4, wy + wh - 2, ww + 8, 7);
-          ctx.fillRect(wx, wy + wh * 0.26, ww, 3.5);
-          ctx.fillRect(wx + ww * 0.34, wy, 3.2, wh);
-          ctx.fillRect(wx + ww * 0.66, wy, 3.2, wh);
-          if (grid) { ctx.fillStyle = '#E6E6E6'; ctx.fillRect(i * cw - 4, 0, 8, H); }
-        } else {
-          // 1) 窗洞外围微深收口与外窗台下方投影
-          ctx.fillStyle = 'rgba(42,38,32,0.22)';
-          ctx.fillRect(wx - 3, wy + wh + 3, ww + 6, 6);
-          // 2) 玻璃深蓝渐变 + 室内暗部层次（不再扁平塑料块！）
-          const gg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-          gg.addColorStop(0, '#2A4458');
-          gg.addColorStop(0.28, win);
-          gg.addColorStop(0.75, '#4A6E88');
-          gg.addColorStop(1, '#2D465A');
-          ctx.fillStyle = gg;
-          ctx.fillRect(wx, wy, ww, wh);
-          // 3) 顶部凹进深阴影（模拟真实 20cm 窗洞厚度！）
-          ctx.fillStyle = 'rgba(14,22,30,0.42)';
-          ctx.fillRect(wx, wy, ww, wh * 0.14);
-          // 4) 隐约室内浅米色窗帘折痕（部分窗口拉半帘，瞬间有生活真实感！）
-          if ((f * 3 + i * 5) % 3 !== 0) {
-            ctx.fillStyle = 'rgba(232,226,214,0.22)';
-            ctx.fillRect(wx + 4, wy + wh * 0.26, ww * 0.22, wh * 0.70);
-            ctx.fillRect(wx + ww * 0.76, wy + wh * 0.26, ww * 0.20, wh * 0.70);
-          }
-          // 5) 玻璃斜向天空反光高光
-          ctx.fillStyle = 'rgba(255,255,255,0.22)';
-          ctx.beginPath();
-          ctx.moveTo(wx + 4, wy + wh * 0.44); ctx.lineTo(wx + ww * 0.42, wy + 6);
-          ctx.lineTo(wx + ww * 0.60, wy + 6); ctx.lineTo(wx + 4, wy + wh * 0.62);
-          ctx.closePath(); ctx.fill();
-          // 6) 立体白色铝合金外框 + 上亮窗横挺 + 推拉竖棂 + 微凸石窗台
-          ctx.strokeStyle = '#ECEAE2'; ctx.lineWidth = 4;
-          ctx.strokeRect(wx + 1, wy + 1, ww - 2, wh - 2);
-          ctx.fillStyle = '#E6E3DA';
-          ctx.fillRect(wx, wy + wh * 0.26, ww, 3.2);
-          ctx.fillRect(wx + ww * 0.34, wy, 3.0, wh);
-          ctx.fillRect(wx + ww * 0.66, wy, 3.0, wh);
-          ctx.fillStyle = '#DCD6C9';
-          ctx.fillRect(wx - 4, wy + wh - 1, ww + 8, 5);
-          if (grid) {
-            ctx.fillStyle = '#DAD5CB';
-            ctx.fillRect(i * cw - 4, 0, 8, H);
-          }
-        }
-      }
-    }
-    if (mode === 'color' && motto) {
-      const baseX = (cols - 1.55) * cw;
-      ctx.fillStyle = '#5C3928';
-      ctx.font = 'bold 32px "Songti SC", "STSong", serif';
-      ctx.textAlign = 'center';
-      motto.split('|').forEach((line, li) => {
-        const lx = baseX + li * 50;
-        for (let ci = 0; ci < line.length; ci++) ctx.fillText(line[ci], lx, 68 + ci * 44);
-      });
-    }
+    paintFacade(ctx);
     const tex = new THREE.CanvasTexture(c);
     if (mode === 'color' || isEmissive) tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = IS_MOBILE ? 1 : 2;
@@ -1302,8 +1357,9 @@ function applyPeopleSeason(season) {
   if (window.__applySculptPeopleSeason) window.__applySculptPeopleSeason(season);
 }
 const swingPivots = [];
-// v94 交叉微拱真枝叶扇面几何体（替代 384 面实心球壳，面数直降 70%+、真叶缝透天光 + 顶亮底荫 AO，0 新增纹理！）
+// v94/v95 交叉微拱真枝叶扇面几何体（专配透明镂空贴图 canopyLeafTexV94）+ 平滑有机灌木/雪帽几何体（专配不透明 surfLeaf/雪）
 const leafClusterGeo = buildRealismCanopyGeoV94(IS_MOBILE);
+const shrubClusterGeo = buildOrganicShrubGeoV95(IS_MOBILE);
 let foliageSeed = 0, vineSeed = 0;
 function registerFoliage(mesh, keepInWinter = false) {
   const idx = foliageSeed++;
@@ -1631,7 +1687,9 @@ function tree(p, x, z, o = {}) {
   if (o.avenue) {
     const branches = new THREE.Mesh(avenueBoughs, TRUNK_VC_MAT);
     branches.rotation.y = (x > 17.5 ? Math.PI : 0) + (Math.abs(z - 84) < 2.5 ? 0.62 : (dSpec ? dSpec.rotOffset : 0.13 * Math.sin(tid)));
-    if (dSpec) branches.scale.set(1, th / 3.65, 1);
+    // v95：全校所有梧桐高枝统一按 th/3.65 与主干粗细同步缩放，彻底根治非示范段树枝浮空脱节
+    const bScaleXZ = Math.max(0.84, Math.min(1.12, trunkScaleXZ * 0.92));
+    branches.scale.set(bScaleXZ, th / 3.65, bScaleXZ);
     branches.castShadow = branches.receiveShadow = true;
     g.add(branches);
   }
@@ -1644,23 +1702,23 @@ function tree(p, x, z, o = {}) {
   if (o.pit === true && p === campus) {
     campusTreePitCandidates.push({ x, z, y: 0.555, scale: Math.max(0.92, Math.min(1.14, r * 0.58)) });
   }
-  const sy = o.willow ? 1.18 : 0.82;
+  const sy = o.willow ? 1.18 : 0.86;
   const keepInWinter = !o.blossom && !o.willow && !o.deciduous && (tid % 6 === 0);
   const baseLeafMat = o.leaf !== undefined ? MAT(o.leaf, leafVCMatOpts) : summerLeafVCMats[Math.floor(rnd() * summerLeafVCMats.length)];
-  const useDetailedCrown = o.avenue && !IS_MOBILE;
   const addCluster = (cx, cy, cz, cr, csy = sy, cast = true, limb = '') => {
-    const m = new THREE.Mesh(useDetailedCrown ? avenueCrown : campusCrown, baseLeafMat);
+    // v95 根治错配：全校大树树冠统一采用交叉微拱枝叶扇面 leafClusterGeo 配透明镂空 canopyLeafTexV94，杜绝球壳 UV 横向拉伸毛刺！
+    const m = new THREE.Mesh(leafClusterGeo, baseLeafMat);
     // 梧桐的三簇侧冠顺主枝展开；示范段 8 棵样树通过 canopyGap/upperLift 露出枝间透天光，绝不碰门牌与横幅。
     if (o.avenue && limb) {
       const inward = x < 17.5 ? 1 : -1;
       const high = limb === 'upper', front = limb === 'front';
       const gap = dSpec ? dSpec.canopyGap : 0;
       const lift = dSpec ? dSpec.upperLift : 0;
-      cx = inward * ((high ? 3.42 : front ? 2.18 : 0.86) - gap * (high ? 1.35 : 0.72));
-      cy = (high ? 6.46 + lift : front ? 5.92 + lift * 0.55 : 5.66 + lift * 0.35) + 0.25 * Math.cos(tid);
-      cz = (high ? -0.15 : front ? 1.43 : -1.42) + 0.33 * Math.sin(tid * 2);
-      cr = ((high ? 1.96 : 1.82) + 0.15 * Math.sin(tid)) * (1 - gap * 0.36);
-      csy = high ? 0.66 : 0.74;
+      cx = inward * ((high ? 3.05 : front ? 2.02 : 0.82) - gap * (high ? 1.18 : 0.62));
+      cy = (high ? 6.38 + lift : front ? 5.88 + lift * 0.55 : 5.62 + lift * 0.35) + 0.22 * Math.cos(tid);
+      cz = (high ? -0.15 : front ? 1.38 : -1.36) + 0.30 * Math.sin(tid * 2);
+      cr = ((high ? 1.88 : 1.76) + 0.14 * Math.sin(tid)) * (1 - gap * 0.30);
+      csy = high ? 0.78 : 0.84;
     }
     if (o.avenue && Math.abs(z - 84) < 2.5 && limb) {
       // 红横幅上沿 5.18 m，横枝从背面绕过，叶片留出可读空间。
@@ -1668,8 +1726,9 @@ function tree(p, x, z, o = {}) {
       cy += 0.72;
     }
     m.position.set(cx, cy, cz);
-    m.scale.set(cr, cr * csy, cr * (0.92 + rnd() * 0.16));
-    m.rotation.set((rnd() - 0.5) * 0.4, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.4);
+    const kR = cr * 1.12;
+    m.scale.set(kR, kR * Math.max(0.76, csy), kR * (0.94 + rnd() * 0.12));
+    m.rotation.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35);
     m.castShadow = cast; m.receiveShadow = true;
     g.add(m);
     return registerFoliage(m, keepInWinter && !(limb && o.avenue));
@@ -1933,12 +1992,14 @@ const F = {
   box(campus, -55, 1.5, -20, 0.6, 2.2, 150, 0, { mat: wallMat, cast: false });
   box(campus, -4, 1.5, -95, 100, 2.2, 0.6, 0, { mat: wallMat, cast: false });
 
-  // v56 校外周边街区、机场路绿化带、公交站亭与大底盘彻底重塑（彻底移除旧 14 个半透明浅粉尖顶块，0 新增 WebGL 纹理！）
+  // v56/v95 校外周边街区、机场路绿化带、公交站亭与大底盘（校外行道树统一镂空真树冠，灌木与雪帽用平滑有机几何，0 新增纹理！）
   v56Surroundings = buildSurroundings({
     world,
     campus,
     outerGround,
     leafClusterGeo,
+    shrubClusterGeo,
+    canopyLeafTexV94,
     surfLeaf,
     surfGrass,
     surfAsphalt,
@@ -2263,6 +2324,7 @@ let flagRed, flagSchool, flagGate;
   sphere(fntG, -0.5, 2.74, 36.5, 0.38, 0xF4F0E8); // 中央标志性白球雕塑
   const fntSprayG = new THREE.Group();
   fntSprayG.position.set(-0.5, 2.02, 36.5);
+  fntSprayG.userData.noBatch = true;
   fntG.add(fntSprayG);
   const fntWaterMat = MAT(0xEEF9FF, { transparent: true, opacity: 0.78, roughness: 0.12, emissive: 0xB8E4F8, emissiveIntensity: 0.22 });
   const fntDropGeo = new THREE.SphereGeometry(0.062, 6, 5);
@@ -2397,9 +2459,20 @@ let flagRed, flagSchool, flagGate;
     cyl(bigTreeG, 0, 2.2, 0, 0.36, 0.48, 2.9, 0x4E3B2B, { seg: 10 });
     cyl(bigTreeG, 0.55, 3.6, -0.35, 0.18, 0.28, 2.4, 0x4E3B2B, { seg: 8, rz: -0.45, rx: -0.25 });
     cyl(bigTreeG, -0.55, 3.5, 0.25, 0.18, 0.28, 2.3, 0x4E3B2B, { seg: 8, rz: 0.48, rx: 0.20 });
-    registerFoliage(sphere(bigTreeG, 0.2, 5.4, -0.2, 2.9, 0x3A6C3D, { sy: 0.78 }));
-    registerFoliage(sphere(bigTreeG, 1.55, 5.0, -0.85, 2.0, 0x4A7E48, { sy: 0.72, cast: false }));
-    registerFoliage(sphere(bigTreeG, -1.25, 4.9, 0.55, 1.9, 0x457844, { sy: 0.74, cast: false }));
+    // v95：师魂亭红砖大树统一升级为镂空枝叶扇面真树冠（消除实心绿球画风割裂，保留 3 处积雪绝对守恒）
+    const addBigCrown = (cx, cy, cz, cr, sy, cast = true, matIdx = 0) => {
+      const m = new THREE.Mesh(leafClusterGeo, summerLeafVCMats[matIdx % summerLeafVCMats.length]);
+      m.position.set(cx, cy, cz);
+      m.scale.set(cr * 1.12, cr * sy * 1.08, cr * 1.12);
+      m.rotation.set(0.08 * matIdx, matIdx * 1.35, -0.06 * matIdx);
+      m.castShadow = cast; m.receiveShadow = true;
+      bigTreeG.add(m);
+      return registerFoliage(m, true);
+    };
+    addBigCrown(0.2, 5.45, -0.2, 2.75, 0.80, true, 3);
+    addBigCrown(1.55, 5.05, -0.85, 1.98, 0.78, false, 1);
+    addBigCrown(-1.25, 4.95, 0.55, 1.92, 0.78, false, 0);
+    addBigCrown(-0.1, 6.15, 0.35, 1.75, 0.76, false, 2);
     addSnowMesh(bigTreeG, snowCapGeo, 0.2, 5.48, -0.2, { sx: 2.95, sy: 2.30, sz: 2.95 });
     addSnowMesh(bigTreeG, snowCapGeo, 1.55, 5.06, -0.85, { sx: 2.04, sy: 1.48, sz: 2.04 });
     addSnowMesh(bigTreeG, snowCapGeo, -1.25, 4.96, 0.55, { sx: 1.94, sy: 1.44, sz: 1.94 });
@@ -2432,7 +2505,15 @@ let flagRed, flagSchool, flagGate;
     [16.2, 29.5, 5.4, 2.9], [18.4, 32.6, 5.0, 2.6], [12.8, 30.2, 4.7, 2.5],
   ]) {
     const tgBig = tree(campus, tx, tz, { whitewash: true, h: th, r: tr, leaf: tx < 0 ? 0x366639 : 0x3E7041 });
-    registerFoliage(sphere(tgBig, -tr * 0.42, th + tr * 0.52, -tr * 0.25, tr * 0.68, 0x467B48, { cast: false }));
+    // v95：参天巨树补冠同步切换镂空扇面 leafClusterGeo，彻底消除大绿球画风割裂
+    const exCrown = new THREE.Mesh(leafClusterGeo, MAT(0x467B48, leafVCMatOpts));
+    exCrown.position.set(-tr * 0.42, th + tr * 0.56, -tr * 0.25);
+    const ecr = tr * 0.78;
+    exCrown.scale.set(ecr, ecr * 0.86, ecr);
+    exCrown.rotation.set(0.12, tx * 0.7, -0.08);
+    exCrown.castShadow = false; exCrown.receiveShadow = true;
+    tgBig.add(exCrown);
+    registerFoliage(exCrown);
   }
 
   // 中学部（高中/初中教学楼，严格 1:1 对照 2025 卫星图与 2014 规划图：中心 x=-0.5 正对十字喷水池与操场中轴线，东端紧贴行政楼蓝白格广场，背面紧贴一整排浓密树木掩映！）
@@ -2485,8 +2566,16 @@ let flagRed, flagSchool, flagGate;
   cyl(campus, 14.1, 0.78, 60.1, 1.40, 1.48, 0.46, 0xE2DCD2, { seg: 6 });
   cyl(campus, 14.1, 0.96, 60.1, 1.18, 1.22, 0.16, 0x6E5846, { seg: 6, cast: false });
   const wishTree = tree(campus, 14.1, 60.1, { whitewash: true, h: 3.5, r: 2.65, leaf: 0x3D6E41 });
-  registerFoliage(sphere(wishTree, -1.25, 5.2, 0.90, 1.65, 0x497E4B, { sy: 0.82, cast: false }));
-  registerFoliage(sphere(wishTree,  1.15, 5.1, -0.80, 1.55, 0x356439, { sy: 0.84, cast: false }));
+  // v95：许愿大树补冠同步切换镂空真树冠
+  for (const [wx, wy, wz, wr, wcol, wry] of [[-1.25, 5.25, 0.90, 1.85, 0x497E4B, 0.8], [1.15, 5.15, -0.80, 1.75, 0x356439, 2.2]]) {
+    const wc = new THREE.Mesh(leafClusterGeo, MAT(wcol, leafVCMatOpts));
+    wc.position.set(wx, wy, wz);
+    wc.scale.set(wr, wr * 0.84, wr);
+    wc.rotation.set(0.08, wry, -0.06);
+    wc.castShadow = false; wc.receiveShadow = true;
+    wishTree.add(wc);
+    registerFoliage(wc);
+  }
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     box(campus, 14.1 + Math.cos(a) * 1.85, 4.1 + (i % 3) * 0.45, 60.1 + Math.sin(a) * 1.85, 0.14, 0.65, 0.04, 0xE8C39E, { cast: false });
@@ -5845,6 +5934,65 @@ const buildingDoors = [];
   window.__applyV41GardenSeason('summer');
 }
 
+// v95 全校静态安全合批（在 6000+ 行动态师生/玩法生成前执行，天然隔离全部动态角色，严格守恒 doors=21 / snow=240 / win=74 / 21 组 GLB LOD / 四季 / 点击！）
+const v95BatchStats = runStaticCampusBatcher({
+  scene,
+  scopeRoots: [campus, eraOld, eraNew, window.__gateOldGroup, window.__gateNewGroup, world].filter(Boolean),
+  protectedRoots: [
+    ...buildingLOD.getProtectedNodes(),
+    ...openWindows.map((w) => w.piv),
+    ...winterTwigGroups,
+    ...gateBarPivots.map((p) => p?.piv || p),
+    ...swingPivots.map((p) => p?.piv || p),
+    ...staffParkingCars.map((c) => c.g),
+    ...trafficCars.map((c) => c.g),
+    ...skyBirds.map((b) => b.g),
+    playBalls,
+    parentDropG,
+    shuttleBus,
+    kinderBus,
+    planeSys?.g,
+    rainLines,
+    petalMesh,
+    snowFlakeMesh,
+    leafMesh,
+    autumnGroundMesh,
+    skyDome,
+    nightSkyGroup,
+    v56Surroundings?.surroundRoot,
+    v56Surroundings?.surroundSnowGroup,
+  ],
+  protectedMeshes: [
+    ...snowMeshes,
+    ...vineItems.map((v) => v.mesh),
+    ...blossomNodes.map((b) => b.mesh),
+    ...grassItems.map((g) => g.mesh),
+    ...shrubItems.map((s) => s.mesh),
+    ...animatedFlags.map((f) => f.mesh),
+    ...waterReflectMeshes,
+    ...pondIceMeshes,
+    ...pondFloaters.map((f) => f?.mesh || f),
+    ...waterFloaters.map((f) => f?.mesh || f),
+    ...lampHalos.map((h) => h?.mesh || h),
+  ],
+  protectedMaterials: [
+    ...teachingWinMats,
+    ...dormWinMats,
+    ...lampMats,
+    ...carHeadMats,
+    ...carTailMats,
+    ...busLightMats,
+    shuttleHM,
+    shuttleTM,
+    kinderBusObj?.hm,
+    kinderBusObj?.tm,
+    kinderBusObj?.beaconMat,
+  ],
+  clickableMeshes,
+  foliageItems,
+  swayTrees,
+});
+
 // 立体双腿+鞋子+男女 5:5 校服与丰富发型人物工厂（含女生盐外百褶裙+4种发型、男生校裤短发、2位2010s挑染非主流彩蛋、四季换装与迈腿摆臂动画！）
 const shoeWhiteMat = MAT(0xF6F5F0, { roughness: 0.68 });
 const shoeDarkMat = MAT(0x23262C, { roughness: 0.62 });
@@ -5868,35 +6016,101 @@ const P_PONY_GEO = new THREE.ConeGeometry(0.11, 0.44, 6);
 const P_TWIN_GEO = new THREE.ConeGeometry(0.085, 0.36, 5);
 const P_SCARF_RING_GEO = new THREE.CylinderGeometry(0.22, 0.24, 0.13, 8);
 const P_BOB_HAIR_GEO = new THREE.CylinderGeometry(0.24, 0.26, 0.26, 8);
-// 自然清秀五官共享几何体（两颗有神深棕圆豆眼 + 眼高光 + 淡桃微笑嘴 + 可选极淡腮红，彻底告别生硬黑横线！）
+// v95：全校人物五官、鞋袜、领口与短发单网格共享顶点色合批工厂（0 新增纹理，150 名普通师生立省 ~1,400 DrawCalls！）
+function buildMergedColoredGeo(parts) {
+  const pos = [], nrm = [], col = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), m4 = new THREE.Matrix4(), nm3 = new THREE.Matrix3();
+  const q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), eu = new THREE.Euler(), cObj = new THREE.Color();
+  for (const pt of parts) {
+    const g = pt.geo.index ? pt.geo.toNonIndexed() : pt.geo;
+    const pAttr = g.attributes.position;
+    const nAttr = g.attributes.normal;
+    p.set(pt.px || 0, pt.py || 0, pt.pz || 0);
+    eu.set(pt.rx || 0, pt.ry || 0, pt.rz || 0);
+    q.setFromEuler(eu);
+    s.set(pt.sx ?? 1, pt.sy ?? 1, pt.sz ?? 1);
+    m4.compose(p, q, s);
+    nm3.getNormalMatrix(m4);
+    cObj.setHex(pt.color);
+    for (let i = 0; i < pAttr.count; i++) {
+      v.fromBufferAttribute(pAttr, i).applyMatrix4(m4);
+      pos.push(v.x, v.y, v.z);
+      if (nAttr) {
+        n.fromBufferAttribute(nAttr, i).applyMatrix3(nm3).normalize();
+        nrm.push(n.x, n.y, n.z);
+      } else {
+        nrm.push(0, 1, 0);
+      }
+      col.push(cObj.r, cObj.g, cObj.b);
+    }
+    if (g !== pt.geo) g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return out;
+}
+
 const P_EYE_GEO = new THREE.SphereGeometry(0.029, 6, 5);
 const P_EYE_HI_GEO = new THREE.SphereGeometry(0.011, 5, 4);
 const P_BLUSH_GEO = new THREE.SphereGeometry(0.036, 6, 4);
 const P_MOUTH_GEO = new THREE.BoxGeometry(0.068, 0.016, 0.014);
-const faceEyeMat = MAT(0x231A16, { roughness: 0.22 });
-const faceEyeHiMat = MAT(0xFFFFFF, { roughness: 0.15 });
-const faceMouthMat = MAT(0xC86B64, { roughness: 0.65 });
-const faceBlushMat = MAT(0xF0A2A0, { roughness: 0.85, transparent: true, opacity: 0.55 });
-function addFaceFeatures(g, headY, headR = 0.24, isSoft = false) {
-  const ez = headR * 0.92;
+const P_FACE_VC_MAT = MAT(0xFFFFFF, { vertexColors: true, roughness: 0.42 });
+const P_CLOTH_VC_MAT = MAT(0xFFFFFF, { vertexColors: true, roughness: 0.78 });
+
+function buildUnitFaceGeo(isSoft) {
+  const parts = [];
   for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(P_EYE_GEO, faceEyeMat);
-    eye.position.set(sx * headR * 0.34, headY + headR * 0.06, ez);
-    eye.scale.set(0.95, 1.08, 0.65);
-    g.add(eye);
-    const hi = new THREE.Mesh(P_EYE_HI_GEO, faceEyeHiMat);
-    hi.position.set(sx * headR * 0.31 + 0.008, headY + headR * 0.10, ez + 0.018);
-    g.add(hi);
+    parts.push({ geo: P_EYE_GEO, px: sx * 0.34, py: 0.06, pz: 0.92, sx: 0.95 / 0.24, sy: 1.08 / 0.24, sz: 0.65 / 0.24, color: 0x231A16 });
+    parts.push({ geo: P_EYE_HI_GEO, px: sx * 0.31 + 0.008 / 0.24, py: 0.10, pz: 0.92 + 0.018 / 0.24, sx: 1 / 0.24, sy: 1 / 0.24, sz: 1 / 0.24, color: 0xFFFFFF });
     if (isSoft) {
-      const bl = new THREE.Mesh(P_BLUSH_GEO, faceBlushMat);
-      bl.position.set(sx * headR * 0.54, headY - headR * 0.12, ez - 0.02);
-      bl.scale.set(1.1, 0.65, 0.45);
-      g.add(bl);
+      parts.push({ geo: P_BLUSH_GEO, px: sx * 0.54, py: -0.12, pz: 0.92 - 0.02 / 0.24, sx: 1.1 / 0.24, sy: 0.65 / 0.24, sz: 0.45 / 0.24, color: 0xF0A2A0 });
     }
   }
-  const mouth = new THREE.Mesh(P_MOUTH_GEO, faceMouthMat);
-  mouth.position.set(0, headY - headR * 0.30, ez + 0.005);
-  g.add(mouth);
+  parts.push({ geo: P_MOUTH_GEO, px: 0, py: -0.30, pz: 0.92 + 0.005 / 0.24, sx: 1 / 0.24, sy: 1 / 0.24, sz: 1 / 0.24, color: 0xC86B64 });
+  return buildMergedColoredGeo(parts);
+}
+const P_FACE_PLAIN_GEO = buildUnitFaceGeo(false);
+const P_FACE_SOFT_GEO = buildUnitFaceGeo(true);
+
+// 合并女生白袜+鞋（浅鞋/深鞋 2 份共享几何）与男女校服领口+领结（4 份共享几何）与男生双层短发帽（1 份共享几何）
+const P_GIRL_SOCK_SHOE_WHITE = buildMergedColoredGeo([
+  { geo: P_SOCK_GEO, py: -0.40, color: 0xF6F5F0 },
+  { geo: P_SHOE_GEO, py: -0.51, pz: 0.045, color: 0xF6F5F0 },
+]);
+const P_GIRL_SOCK_SHOE_DARK = buildMergedColoredGeo([
+  { geo: P_SOCK_GEO, py: -0.40, color: 0xF6F5F0 },
+  { geo: P_SHOE_GEO, py: -0.51, pz: 0.045, color: 0x23262C },
+]);
+const P_COLLAR_GEOS = {
+  schG: buildMergedColoredGeo([
+    { geo: UNIT_BOX_GEO, py: 1.235, pz: 0.135, sx: 0.20, sy: 0.083, sz: 0.052, color: 0x254572 },
+    { geo: UNIT_BOX_GEO, py: 1.146, pz: 0.17, sx: 0.116, sy: 0.053, sz: 0.026, color: 0xB83A3A },
+  ]),
+  schB: buildMergedColoredGeo([
+    { geo: UNIT_BOX_GEO, py: 1.235, pz: 0.135, sx: 0.20, sy: 0.083, sz: 0.052, color: 0x254572 },
+    { geo: UNIT_BOX_GEO, py: 1.146, pz: 0.17, sx: 0.05, sy: 0.16, sz: 0.026, color: 0x243B5C },
+  ]),
+  casG: buildMergedColoredGeo([
+    { geo: UNIT_BOX_GEO, py: 1.235, pz: 0.135, sx: 0.20, sy: 0.083, sz: 0.052, color: 0xFAF8F3 },
+    { geo: UNIT_BOX_GEO, py: 1.146, pz: 0.17, sx: 0.116, sy: 0.053, sz: 0.026, color: 0xB83A3A },
+  ]),
+  casB: buildMergedColoredGeo([
+    { geo: UNIT_BOX_GEO, py: 1.235, pz: 0.135, sx: 0.20, sy: 0.083, sz: 0.052, color: 0xFAF8F3 },
+    { geo: UNIT_BOX_GEO, py: 1.146, pz: 0.17, sx: 0.05, sy: 0.16, sz: 0.026, color: 0x243B5C },
+  ]),
+};
+const P_BOY_HAIR_CAP_GEO = buildMergedColoredGeo([
+  { geo: UNIT_SPHERE_GEO, py: 1.58, pz: -0.05, sx: 0.252, sy: 0.252 * 0.88, sz: 0.252, color: 0xFFFFFF },
+  { geo: UNIT_SPHERE_GEO, py: 1.65, pz: 0.04, sx: 0.215 * 1.05, sy: 0.215 * 0.52, sz: 0.215 * 0.85, color: 0xFFFFFF },
+]);
+
+function addFaceFeatures(g, headY, headR = 0.24, isSoft = false) {
+  const fm = new THREE.Mesh(isSoft ? P_FACE_SOFT_GEO : P_FACE_PLAIN_GEO, P_FACE_VC_MAT);
+  fm.position.set(0, headY, 0);
+  fm.scale.setScalar(headR);
+  g.add(fm);
 }
 
 function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null, opts = {}) {
@@ -5910,30 +6124,30 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
   const skirtCol = (pidx % 3 === 0) ? 0x7A2E3A : 0x263854; // 盐外经典深蓝/酒红格百褶校服裙
   const legSkinOrTight = isGirl ? skinToneMat : pantNavyMat;
 
-  // 1) 左右立体双腿与小白鞋/皮鞋（支持走路自然迈腿动画！）
+  // 1) 左右立体双腿与小白鞋/皮鞋（支持走路自然迈腿动画！v95 合并女生袜+鞋为单网格减 DrawCall）
   const legL = new THREE.Group(); legL.position.set(-0.125, 0.56, 0);
   const legR = new THREE.Group(); legR.position.set( 0.125, 0.56, 0);
   const makeLeg = (lg) => {
     const legMesh = new THREE.Mesh(P_LEG_GEO, legSkinOrTight);
     legMesh.position.y = -0.24; legMesh.castShadow = !IS_MOBILE; lg.add(legMesh);
     if (isGirl) {
-      const sock = new THREE.Mesh(P_SOCK_GEO, shoeWhiteMat);
-      sock.position.y = -0.40; lg.add(sock);
+      const sockShoe = new THREE.Mesh(pidx % 2 ? P_GIRL_SOCK_SHOE_DARK : P_GIRL_SOCK_SHOE_WHITE, P_CLOTH_VC_MAT);
+      lg.add(sockShoe);
+    } else {
+      const shoe = new THREE.Mesh(P_SHOE_GEO, shoeWhiteMat);
+      shoe.position.set(0, -0.51, 0.045); lg.add(shoe);
     }
-    const shoe = new THREE.Mesh(P_SHOE_GEO, isGirl && pidx % 2 ? shoeDarkMat : shoeWhiteMat);
-    shoe.position.set(0, -0.51, 0.045); lg.add(shoe);
     return legMesh;
   };
   const legMeshL = makeLeg(legL);
   const legMeshR = makeLeg(legR);
   g.add(legL, legR);
 
-  // 2) 合身上衣校服躯干 + 白翻领/领结 + 女生立体百褶短裙
+  // 2) 合身上衣校服躯干 + 合并白翻领/领结 + 女生立体百褶短裙
   const body = new THREE.Mesh(P_TORSO_GEO, bodyMat);
   body.position.y = 0.94; body.castShadow = true; g.add(body);
-  // 白衬衣领口与小领带/红领结
-  box(g, 0, 1.235, 0.135, 0.20, 0.083, 0.052, schoolShirt?0x254572:0xFAF8F3, { cast: false });
-  box(g, 0, 1.146, 0.17, isGirl ? 0.116 : 0.05, isGirl ? 0.053 : 0.16, 0.026, isGirl ? 0xB83A3A : 0x243B5C, { cast: false });
+  const collarKey = (schoolShirt ? 'sch' : 'cas') + (isGirl ? 'G' : 'B');
+  g.add(new THREE.Mesh(P_COLLAR_GEOS[collarKey], P_CLOTH_VC_MAT));
   if (isGirl) {
     const skirt = new THREE.Mesh(P_SKIRT_GEO, MAT(skirtCol, { roughness: 0.84 }));
     skirt.position.y = 0.62; skirt.castShadow = !IS_MOBILE; g.add(skirt);
@@ -5994,9 +6208,10 @@ function makePerson(shirtColor, scale = 0.92, withSkirt = null, customUmb = null
       bob.position.set(0, 1.44, -0.06); g.add(bob);
     }
   } else {
-    // 男生清爽圆润贴合短发帽（告别卡在额前像一条怪直线的横方条！）
-    sphere(g, 0, 1.58, -0.05, 0.252, 0, { mat: hMat, sy: 0.88, cast: false });
-    sphere(g, 0, 1.65,  0.04, 0.215, 0, { mat: hMat, sx: 1.05, sy: 0.52, sz: 0.85, cast: false });
+    // 男生清爽圆润贴合短发帽（v95 双层合并为 1 个共享网格）
+    const boyHair = new THREE.Mesh(P_BOY_HAIR_CAP_GEO, hMat);
+    boyHair.castShadow = false;
+    g.add(boyHair);
   }
 
   const umb = makeUmbrella(customUmb ?? umbCols[umbIdx++ % umbCols.length], customUmb === 0xBCE0F5);
@@ -7658,11 +7873,12 @@ WALK_NPCS.forEach((npc, idx) => {
   npcRings.push({ ring, phase: idx * 1.1, npc });
 });
 
-// v56 校内主干道去底面石砌树池框（深棕树穴土）＋ 校门/林荫道/行政楼三色彩叶波浪花境（0 新增纹理，严避 NPC 与跑酷路网！）
+// v56/v95 校内主干道去底面石砌树池框（深棕树穴土）＋ 三色彩叶波浪花境（采用平滑有机 shrubClusterGeo，0 新增纹理！）
 v56TreePits = buildCampusTreePitsAndWaves({
   campus,
   treePitCandidates: campusTreePitCandidates,
   leafClusterGeo,
+  shrubClusterGeo,
   surfLeaf,
   isSafeGarden: v41IsSafeGardenRef,
   walkNpcs: WALK_NPCS,
@@ -15009,6 +15225,19 @@ if (window.__yanwaiDebug) {
     win: openWindows.length,
     textures: renderer.info.memory.textures,
     geometries: renderer.info.memory.geometries,
+  });
+  window.__yanwaiDebug.v95 = () => ({
+    ...(realismV94 ? realismV94.getAudit() : {}),
+    batch: v95BatchStats,
+    mobileFacadeColorSlots: MOBILE_FACADE_COLOR_ATLAS ? MOBILE_FACADE_COLOR_ATLAS.nextSlot : 0,
+    mobileFacadeEmissiveSlots: MOBILE_FACADE_EMISSIVE_ATLAS ? MOBILE_FACADE_EMISSIVE_ATLAS.nextSlot : 0,
+    doors: buildingDoors.length,
+    snow: snowMeshes.length,
+    win: openWindows.length,
+    textures: renderer.info.memory.textures,
+    geometries: renderer.info.memory.geometries,
+    drawCalls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
   });
   window.__yanwaiDebug.getRenderLoopState = () => ({
     rafRunning: _rafId !== 0,
